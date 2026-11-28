@@ -71,9 +71,9 @@ var GAME = (function (DATA, Roads) {
     var nodes = opt.nodes || Roads.random(rnd).nodes;
     S = { seed: seed, f: f, did: opt.diff || 'normal', diff: diff, theme: theme, ef: enemy, road: buildRoad(nodes),
       wave: 0, phase: 'build', gold: diff.gold + (f.startGold || 0), points: 0, towers: [], enemies: [], shots: [], patches: [], kegs: [], saws: [], minions: [], fx: [], souls: 0,
-      spawnQ: [], spawnT: 0, time: 0, kills: 0, score: 0, scoreHp: 0, scoreTime: 0, fight: 0, real: 0, waveT: 0, par: 0, wn: 0, wt: 0, tid: 1, result: null, banner: null, rerollFree: 1, rerollCost: 60,
+      spawnQ: [], spawnT: 0, time: 0, kills: 0, score: 0, scoreHp: 0, scoreTime: 0, scoreGold: 0, sold: 0, fight: 0, real: 0, waveT: 0, par: 0, wn: 0, wt: 0, tid: 1, result: null, banner: null, rerollFree: 1, rerollCost: 60,
       mods: { tdmg: f.mods.tdmg || 1, cost: f.mods.cost || 1, gold: f.mods.gold || 1, hdmg: f.mods.hdmg || 1, crit: f.mods.crit || 0, xp: f.mods.xp || 1 },
-      hpMax: 20 + (f.hp || 0), hp: 20 + (f.hp || 0), castle: null, buffT: 0, buff: 0, hc: !!diff.hc, ev: [] };
+      hpMax: 20 + (f.hp || 0), hp: 20 + (f.hp || 0), castle: null, buffT: 0, buff: 0, buffMax: 0, hc: !!diff.hc, ev: [] };
     if (S.hc) S.hp = 1;
     S.fields = genFields(mulberry(seed + 7));
     var cc = S.road.castle;
@@ -172,7 +172,7 @@ var GAME = (function (DATA, Roads) {
   function build(type, c, r) {
     if (S.result || buildState(type) || placeState(type, c, r)) return null;
     var price = cost(type);
-    S.gold -= price;
+    spend(price);
     var t = { id: S.tid++, type: type, c: c, r: r, path: null, level: 0, cards: [], mastery: null, spentGold: price, spentPts: 0,
       cd: 0.3, mode: type !== 'legend' && DATA.TOWERS[type].strong ? 'strong' : 'first', offer: null, n: 0, freezeCd: 0, stormCd: 8, kegCd: 0.5, grateCd: 2, grateT: 0, anim: 0 };
     if (type === 'legend') { var sp = gateSpot(c, r); t.k = sp.k; t.o = sp.o; }
@@ -180,11 +180,15 @@ var GAME = (function (DATA, Roads) {
     fx({ k: 'ring', x: c, y: r, max: 0.9, life: 0.4, col: S.f.col });
     return t;
   }
+  /* S.sold: złoto ze sprzedaży od końca poprzedniej fali, jeszcze niewydane; nie daje punktów. Wydatki zużywają je najpierw,
+     więc przebudowa nie odbiera punktów za wcześniejsze oszczędności. */
+  function spend(price) { S.gold -= price; S.sold = Math.max(0, S.sold - price); }
   function removeKegs(t) { S.kegs = S.kegs.filter(function (k) { return k.owner !== t.id; }); }
   function sellValue(t) { return { gold: Math.floor(t.spentGold * 0.7), pts: Math.max(0, t.spentPts - 1) }; }
   function sell(t) {
     var v = sellValue(t);
     S.gold += v.gold;
+    S.sold += v.gold;
     S.points += v.pts;
     removeKegs(t);
     S.towers = S.towers.filter(function (o) { return o !== t; });
@@ -227,7 +231,7 @@ var GAME = (function (DATA, Roads) {
   function reroll(t) {
     if (!canReroll(t)) return false;
     if (S.rerollFree > 0) S.rerollFree--;
-    else { S.gold -= S.rerollCost; S.rerollCost += 40; }
+    else { spend(S.rerollCost); S.rerollCost += 40; }
     t.offer = makeOffer(t);
     return true;
   }
@@ -275,7 +279,7 @@ var GAME = (function (DATA, Roads) {
     var field = leg ? null : S.fields[t.c + ',' + t.r];                       // brama nie korzysta z pól specjalnych
     if (field === 'hill') { s.range *= 1.2; s.notes.push('Wzgórze: +20% zasięgu'); }
     if (field === 'power') { rate *= 1.15; s.notes.push('Pole mocy: +15% tempa'); }
-    if (S.buffT > 0) rate *= 1 + S.buff;
+    if (S.buffT > 0) { rate *= 1 + S.buff; s.notes.push('Wzmocnienie zamku: +' + Math.round(S.buff * 100) + '% tempa'); }
     if (!leg && S.f.leg.atk === 'toll') {
       var toll = nb.filter(function (o) { return o.type === 'legend'; })[0];
       if (toll) { var aura = toll.mastery === 'crew' ? 0.4 : S.f.leg.aura; rate *= 1 + aura; s.notes.push('Załoga Rogatki: +' + Math.round(aura * 100) + '% tempa'); }
@@ -822,18 +826,27 @@ var GAME = (function (DATA, Roads) {
     S.scoreHp += forHp; S.scoreTime += forTime; S.score += forHp + forTime;
     return forHp + forTime;
   }
+  /* punkty za złoto po odpartej fali (po nagrodzie w złocie; ostatnia fala nagrody nie ma) */
+  function goldScore() {
+    var rule = S.hc ? DATA.SCORE.goldHc : DATA.SCORE.gold, pts = Math.floor(Math.max(0, Math.floor(S.gold) - S.sold) * rule.rate + 1e-9);
+    if (rule.max) pts = Math.min(rule.max, pts);
+    S.sold = 0;
+    S.scoreGold += pts; S.score += pts;
+    return pts;
+  }
   function endWave() {
     S.phase = 'build';
     S.shots = []; S.saws = []; S.patches = []; S.minions = [];
     var scored = waveScore();
-    if (S.wave >= DATA.WAVES) { S.result = 'win'; return; }
+    if (S.wave >= DATA.WAVES) { goldScore(); S.result = 'win'; return; }
     var pts = 1 + (S.wave % 5 === 0 ? 2 : 0) + (S.f.extraPts && S.f.extraPts.indexOf(S.wave) >= 0 ? 1 : 0);
     S.points += pts;
     var mine = S.towers.filter(function (t) { return t.type !== 'legend' && S.fields[t.c + ',' + t.r] === 'gold'; }).length * 8;
     var loot = S.f.loot ? Math.min(S.f.loot.max, Math.floor(S.gold * S.f.loot.part)) : 0;      // Łupy: od złota, którego nie wydano
     var bonus = Math.round((24 + S.wave) * S.mods.gold) + mine + loot;
     S.gold += bonus;
-    var msg = 'Fala odparta. +' + pts + (pts > 1 ? ' punkty' : ' punkt') + ' ulepszeń, +' + bonus + ' zł' + (loot ? ' (w tym łupy ' + loot + ')' : '') + ' · wynik +' + scored;
+    var forGold = goldScore();
+    var msg = 'Fala odparta. +' + pts + (pts > 1 ? ' punkty' : ' punkt') + ' ulepszeń, +' + bonus + ' zł' + (loot ? ' (w tym łupy ' + loot + ')' : '') + ' · wynik +' + (scored + forGold) + (forGold ? ' (w tym za złoto ' + forGold + ')' : '');
     var w = nextWave();
     if (DATA.typesAt(w) > DATA.typesAt(w - 1)) {
       var nt = towerName(DATA.typesAt(w) === 5 ? 'legend' : S.f.tw[DATA.typesAt(w) - 1]);
@@ -887,23 +900,33 @@ var GAME = (function (DATA, Roads) {
   }
   var SKILL_CD = { q: 18, e: 22, r: 28 };
   function skillCd(k) { return SKILL_CD[k] * ((S && S.f.skcd) || 1); }
+  /* liczby umiejętności na poziomie L: korzysta z nich sama umiejętność i okienko z opisem */
+  function skillValues(k, L, wave) {
+    if (k === 'q') return { radius: 4.2, dmg: (120 + 130 * L) * S.mods.hdmg * hpScale(wave) * 0.22 };
+    if (k === 'e') return { radius: 4.5, time: 4 + L, slow: 0.3 + 0.04 * L };
+    return { time: 5 + L, buff: 0.25 + 0.07 * L };
+  }
   function skill(k) {
     var c = S.castle, L = c.sk[k];
     if (!L || c.cd[k] > 0 || S.phase !== 'wave') return false;
     c.cd[k] = skillCd(k);
     cue('skill');
+    var v = skillValues(k, L, S.wave);
     if (k === 'q') {
-      fx({ k: 'wave', x: c.x, y: c.y, max: 4.2, life: 0.6, col: S.f.col });
-      var dmg = (120 + 130 * L) * S.mods.hdmg * hpScale(S.wave) * 0.22;
-      S.enemies.filter(alive).forEach(function (e) { if (dist(e.x, e.y, c.x, c.y) <= 4.2) hit(e, dmg, 'phys', null, {}); });
+      fx({ k: 'wave', x: c.x, y: c.y, max: v.radius, life: 0.6, col: S.f.col });
+      S.enemies.filter(alive).forEach(function (e) { if (dist(e.x, e.y, c.x, c.y) <= v.radius) hit(e, v.dmg, 'phys', null, {}); });
     } else if (k === 'e') {
-      S.zone = { x: c.x, y: c.y, r: 4.5, t: 4 + L, slow: 0.3 + 0.04 * L };
+      S.zone = { x: c.x, y: c.y, r: v.radius, t: v.time, slow: v.slow };
     } else {
-      S.buffT = 5 + L; S.buff = 0.25 + 0.07 * L;
+      S.buffT = S.buffMax = v.time; S.buff = v.buff;
       fx({ k: 'wave', x: c.x, y: c.y, max: 2.5, life: 0.6, col: '#ffffff' });
     }
     return true;
   }
+
+  /* pierwszy boss spowalnia wieże w pobliżu (z tej reguły korzystają też oznaczenia na planszy) */
+  var BOSS_SLOW = { range: 2.8, rate: 0.55 };
+  function slowed(t) { return S.enemies.some(function (o) { return o.boss === 'slow' && !o.dead && dist(t.c, t.r, o.x, o.y) <= BOSS_SLOW.range; }); }
 
   /* ---------- aktualizacja ---------- */
   function update(dt) {
@@ -987,7 +1010,6 @@ var GAME = (function (DATA, Roads) {
       if (p.dx > 0.1) { e.dir = 'r'; e.flip = false; } else if (p.dx < -0.1) { e.dir = 'r'; e.flip = true; } else { e.dir = p.dy > 0 ? 'd' : 'u'; e.flip = false; }
     }
 
-    var slowBosses = S.enemies.filter(function (o) { return o.boss === 'slow' && !o.dead; });
     for (i = 0; i < S.towers.length; i++) {
       t = S.towers[i];
       if (t.type === 'legend') gateTick(t, dt);
@@ -996,8 +1018,7 @@ var GAME = (function (DATA, Roads) {
       t.cd -= dt;
       if (t.cd > 0) continue;
       var st = stats(t);
-      var held = slowBosses.some(function (bs) { return dist(t.c, t.r, bs.x, bs.y) <= 2.8; });
-      var rate = st.rate * (held ? 0.55 : 1);
+      var rate = st.rate * (slowed(t) ? BOSS_SLOW.rate : 1);
       if (fire(t, st, dt)) t.cd = (t.type !== 'legend' && DATA.TOWERS[t.type].atk === 'keg' ? 2.5 * DATA.TOWERS.tavern.rate / rate : 1 / rate);
       else t.cd = 0.05;
     }
@@ -1067,7 +1088,7 @@ var GAME = (function (DATA, Roads) {
     if (!S || S.result || S.phase !== 'build') return null;
     var c = S.castle;
     return JSON.stringify({ v: 2, seed: S.seed, faction: S.f.id, diff: S.did, theme: S.theme.id, enemy: S.ef.id, nodes: S.road.nodes, fields: S.fields,
-      wave: S.wave, gold: S.gold, points: S.points, hp: S.hp, hpMax: S.hpMax, kills: S.kills, score: S.score, scoreHp: S.scoreHp, scoreTime: S.scoreTime, fight: S.fight, real: S.real, time: S.time, tid: S.tid, rerollFree: S.rerollFree, rerollCost: S.rerollCost,
+      wave: S.wave, gold: S.gold, points: S.points, hp: S.hp, hpMax: S.hpMax, kills: S.kills, score: S.score, scoreHp: S.scoreHp, scoreTime: S.scoreTime, scoreGold: S.scoreGold, sold: S.sold, fight: S.fight, real: S.real, time: S.time, tid: S.tid, rerollFree: S.rerollFree, rerollCost: S.rerollCost,
       kegs: S.kegs, souls: S.souls, castle: { lvl: c.lvl, xp: c.xp, need: c.need, pending: c.pending, offer: c.offer, sk: c.sk, dmgBonus: c.dmgBonus, gotPoint: c.gotPoint },
       towers: S.towers.map(function (t) { var o = {}; KEEP.forEach(function (k) { o[k] = t[k]; }); return o; }) });
   }
@@ -1077,7 +1098,7 @@ var GAME = (function (DATA, Roads) {
     newGame({ faction: d.faction, diff: d.diff, theme: d.theme, enemy: d.enemy, nodes: d.nodes, seed: d.seed });
     ['wave', 'gold', 'points', 'hp', 'hpMax', 'kills', 'time', 'tid', 'rerollFree', 'rerollCost', 'fields', 'kegs'].forEach(function (k) { S[k] = d[k]; });
     S.souls = d.souls || 0;
-    S.score = d.score || 0; S.scoreHp = d.scoreHp || 0; S.scoreTime = d.scoreTime || 0; S.fight = d.fight || 0; S.real = d.real || 0;
+    S.score = d.score || 0; S.scoreHp = d.scoreHp || 0; S.scoreTime = d.scoreTime || 0; S.scoreGold = d.scoreGold || 0; S.sold = d.sold || 0; S.fight = d.fight || 0; S.real = d.real || 0;
     for (var k in d.castle) S.castle[k] = d.castle[k];
     S.towers = d.towers.map(function (o) { o.cd = 0.3; o.freezeCd = 0; o.stormCd = 8; o.grateCd = 2; o.grateT = 0; o.salvoT = 0; o.souls = 0; o.anim = 0; return o; });
     return S;
@@ -1089,7 +1110,7 @@ var GAME = (function (DATA, Roads) {
     towerAt: towerAt, def: def, stats: stats, sell: sell, sellValue: sellValue, move: move, coveredCells: coveredCells, pathPos: pathPos,
     footprint: footprint, gateSpot: gateSpot, gateSpots: gateSpots, placeState: placeState, zoneCells: zoneCells,
     offer: offer, choose: choose, canUpgrade: canUpgrade, canReroll: canReroll, reroll: reroll, upCost: upCost, maxLevel: maxLevel,
-    castleOffer: castleOffer, castleChoose: castleChoose, skill: skill, skillName: skillName, skillCd: skillCd, towerName: towerName, hpScale: hpScale
+    castleOffer: castleOffer, castleChoose: castleChoose, skill: skill, skillName: skillName, skillCd: skillCd, skillValues: skillValues, slowed: slowed, BOSS_SLOW: BOSS_SLOW, towerName: towerName, hpScale: hpScale
   };
 })(typeof DATA !== 'undefined' ? DATA : require('./data.js'), typeof Roads !== 'undefined' ? Roads : require('./roads.js'));
 if (typeof module !== 'undefined') module.exports = GAME;

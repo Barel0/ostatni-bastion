@@ -17,8 +17,7 @@ button:disabled{opacity:.45;cursor:default}
 #stage>div,#hud>*{position:absolute}
 
 /* plansza */
-#world{left:0;top:0;width:915px;height:412px;transform-origin:0 0;transition:transform .3s cubic-bezier(.3,.8,.3,1)}
-#world.live{transition:none}
+#world{left:0;top:0;width:915px;height:412px}
 #cv,#top{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
 #cv{background:#233;transition:filter .25s}
 #top{pointer-events:none}
@@ -40,6 +39,13 @@ button:disabled{opacity:.45;cursor:default}
 .sk em span{font-size:7.5px;font-weight:700;max-width:50px;line-height:1.1}
 .sk i{position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1}
 .sk.off{opacity:.62}
+/* czas wzmocnienia (Z10): pierścień wokół trzeciej umiejętności; ostatnie 2 s miga */
+#buffring{--ring:#ffd23f;position:absolute;left:120px;bottom:-4px;width:64px;height:64px;pointer-events:none;display:none}
+#buffring.on{display:block}
+#buffring i{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px))}
+#buffring b{position:absolute;left:50%;top:-17px;transform:translateX(-50%);padding:0 8px;border-radius:9px;background:#141d29;border:1.5px solid var(--ring);font-size:12px;line-height:15px;white-space:nowrap}
+#buffring.blink i{filter:brightness(1.9) saturate(.25)}
+.hc #buffring{--ring:#ff8a1e}.hc #buffring b{background:#2a0e04;color:#ffcf8a;box-shadow:0 0 10px #ff6a00aa}
 /* element, który zasłania wieżę, robi się przezroczysty (stuknięcie w wieżę pod nim obsługuje ui.js) */
 #hud .over{opacity:.38}
 #stage:not(.paused) #go.over{opacity:.5}
@@ -116,6 +122,40 @@ button:disabled{opacity:.45;cursor:default}
 #stage.placing.tapmode #cancel{pointer-events:auto;cursor:pointer}
 #cancel.hot{background:#8c1f28;border-color:#ff9a92}
 
+/* okienko z opisem po przytrzymaniu (O9 „Duże liczby”); w Hardcore żar S10 */
+#tip{left:0;top:0;right:0;bottom:0;display:none;z-index:8;touch-action:none;overflow:hidden}
+#tip.on{display:block}
+#tip>*{position:absolute}
+.tring{border-radius:50%;border:3px solid #fff;pointer-events:none;box-shadow:0 0 14px #fff,inset 0 0 10px #fff8,0 0 0 2400px #05080c85}
+.tcard{width:420px;display:flex;flex-direction:column;gap:8px;background:#0e1622f7;border:1px solid #ffffff33;border-radius:20px;padding:13px;box-shadow:0 16px 40px #000d;line-height:1.3;transform-origin:50% 0}
+.tcard.l{left:30px}.tcard.r{right:30px}
+.thead{display:flex;gap:10px;align-items:center}
+.tpic{width:48px;height:54px;flex:none;display:flex;align-items:center;justify-content:center;font-size:36px;line-height:1}
+.tpic canvas{width:48px;height:54px}
+.thead b{display:block;font-size:18px;line-height:1.15}
+.thead small{display:block;font-size:11.5px;font-weight:800;text-shadow:0 1px 2px #000}
+.tstats{display:flex;gap:8px}
+.tstats div{flex:1;padding:7px 3px;border-radius:12px;background:#223043;text-align:center}
+.tstats small{display:block;font-size:11px;color:#9fb2c4;white-space:nowrap}
+.tstats b{display:block;font-size:26px;white-space:nowrap;color:#ffd23f}
+.tstats div:nth-child(2) b{color:#7be0c3}.tstats div:nth-child(3) b{color:#9fdcff}
+.tstats.long b{font-size:21px}
+.tdesc{font-size:12px;color:#d8e2ec}
+.tups{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tups.one{grid-template-columns:1fr}
+.tup{display:grid;grid-template-columns:22px 1fr;gap:5px;align-items:start;background:#1a2532;border-radius:9px;padding:5px 7px;border-top:3px solid var(--c);font-size:10.5px;line-height:1.25;color:#cdd9e4}
+.tup u{text-decoration:none;font-weight:800;font-size:10px;text-align:center;border:1.5px solid var(--c);border-radius:4px;color:#fff;background:#0008;line-height:14px;height:17px}
+.tup b{color:#fff}
+.tnotes{font-size:10.5px;color:#ffd9a8}
+.tstate{left:0;white-space:nowrap;font-size:10.5px;font-weight:800;padding:2px 10px;border-radius:12px;background:#000d;border:1px solid #fff4;color:#e8f0f8;pointer-events:none}
+.tspark{border-radius:50%;background:#ff8a1e;box-shadow:0 0 8px #ff6a00;pointer-events:none;animation:tsp 1.6s linear infinite}
+@keyframes tsp{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-44px)}}
+#tip.hc .tring{border-color:#ffb340;box-shadow:0 0 16px #ff6a00,inset 0 0 12px #ff6a00,0 0 0 2400px #05080c42}
+#tip.hc .tcard{background:#170904f7;border-color:#ff8a1e;box-shadow:0 0 30px #ff6a00bb}
+#tip.hc .tstats div{background:linear-gradient(#4a1a08,#240c04);box-shadow:0 0 10px #ff6a0077}
+#tip.hc .tstats b{color:#ffb340}
+#tip.hc .tup{background:#2a1006}
+#tip.hc .tstate{background:#2a0e04;border-color:#ff8a1e;color:#ffcf8a;box-shadow:0 0 10px #ff6a00aa}
+
 /* panel wieży U5 */
 #stage.u5 #cv{filter:blur(5px) brightness(.62)}
 #stage.u5 #hud{filter:blur(4px) brightness(.6);pointer-events:none}
@@ -191,11 +231,13 @@ button:disabled{opacity:.45;cursor:default}
 .legend-key{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12px}
 .legend-key span{border:3px solid;border-radius:20px;padding:1px 10px}
 .scr{position:absolute;left:0;top:0;right:0;bottom:0;cursor:pointer}
-.logo{background:#05070a;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.logo .name{font:900 96px/1 Consolas,'Roboto Mono',monospace;letter-spacing:-2px;color:#e9eef3}
-.logo .name i,.logo .dev i{font-style:normal;color:#35d6ff}
-.logo .dev{font:400 34px/1.2 Consolas,'Roboto Mono',monospace;letter-spacing:18px;padding-left:18px;color:#8a99a8;margin-top:10px}
-.logo .dev i{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}
+/* logo studia: neon „Jeden kolor” (M10), animacja F1 „żarówka się zapala” na złączach i literach AI IA.
+   Czcionka: Inconsolata 700, podzbiór liter logo; (c) The Inconsolata Project Authors, SIL Open Font License 1.1 (openfontlicense.org). */
+@font-face{font-family:BibMono;font-weight:700;src:url(data:font/woff2;base64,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) format('woff2')}
+.logo{background:#050508}.logo svg{display:block;width:100%;height:100%}
+.logo text{font-family:BibMono,Consolas,monospace;font-weight:700}
+.logo .lamp{animation:lamp 2s linear both}
+@keyframes lamp{0%,6.7%{opacity:0}8%{opacity:.9}10%,14.7%{opacity:.05}16%{opacity:1}17.3%{opacity:.25}19.3%{opacity:.8}21.3%,26.7%{opacity:.1}28%{opacity:1}32%{opacity:.55}33.3%,82.7%{opacity:1}84%{opacity:.3}86%{opacity:.95}88%{opacity:.45}92%,100%{opacity:1}}
 .titlescr{background:radial-gradient(ellipse at 50% 45%,#24344a 0,#0b111c 75%)}
 .titlescr img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain}
 #menubg{position:absolute;left:-12px;top:-12px;width:calc(100% + 24px);height:calc(100% + 24px);filter:blur(5px) saturate(.8)}
@@ -294,6 +336,18 @@ button:disabled{opacity:.45;cursor:default}
 .rsub{left:286px;top:47px;width:134px;text-align:center;font-size:9.5px;line-height:12px;color:#a9bccd;white-space:nowrap}
 .rlist{left:0;top:0;width:915px;height:412px;pointer-events:none}
 .rrow{position:absolute}
+/* strzałki zmiany miejsca S4: podwójne szewrony, lekko poruszają się w swoją stronę; w Hardcore żar */
+/* strzałka stoi tuż za nickiem, poza nim: inaczej przejęłaby ognisty napis i jego obwódkę w Hardcore */
+.rrow>.rnick.moved{flex:0 1 auto}
+.rmv{position:relative;flex:none;display:inline-flex;align-items:center;gap:3px;margin-right:auto;line-height:1}
+.rmv svg{display:block;overflow:visible;animation:rmvu 1s ease-in-out infinite}.rmv.down svg{animation-name:rmvd}
+.rmv b{font-size:13px;font-weight:900;color:#fff;-webkit-text-fill-color:#fff;text-shadow:-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 -2px 0 #000,0 2px 0 #000,-2px 0 0 #000,2px 0 0 #000}
+.rrow.medal .rmv b{font-size:18px}
+@keyframes rmvu{0%,100%{transform:translateY(1.5px)}50%{transform:translateY(-3px)}}@keyframes rmvd{0%,100%{transform:translateY(-1.5px)}50%{transform:translateY(3px)}}
+.hot .rmv.up svg{filter:drop-shadow(0 0 4px #ff9a1f)}.hot .rmv.down svg{filter:drop-shadow(0 0 4px #ff6a00)}
+.rmv i{position:absolute;left:2px;bottom:0;width:3.5px;height:3.5px;border-radius:50%;background:#ffb340;box-shadow:0 0 6px #ff6a00;animation:rmvs 1.5s linear infinite;pointer-events:none}
+.rmv i:nth-of-type(2){left:11px;animation-delay:-.5s}.rmv i:nth-of-type(3){left:20px;animation-delay:-1s}
+@keyframes rmvs{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(3px,-20px)}}
 .rrow.me:not(.medal){border-left-color:#4dff7c;background:linear-gradient(90deg,#2f8f4599,#0e1622d6 70%)}
 .rty{display:inline-block;margin-left:7px;padding:2px 4px;border-radius:4px;background:#4dff7c;color:#06240f;font:900 9px/1 system-ui;font-style:normal;text-shadow:none;vertical-align:middle}
 .main button.rtab{top:14px;width:111px;height:30px;justify-content:center;gap:4px;padding:0;border:1px solid #ffffff30;border-radius:8px;background:#17202ce0;font-size:13px;font-weight:800}
@@ -385,6 +439,7 @@ button:disabled{opacity:.45;cursor:default}
   </div>
   <div id="place"><div id="chip"></div><div id="cancel">✕ puść tu, żeby anulować</div></div>
   <div id="u5"></div>
+  <div id="tip"></div>
   <div id="hint"></div>
   <div id="fx"></div>
   <div id="ov"><div id="box"></div></div>

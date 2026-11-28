@@ -3,14 +3,14 @@
 var DATA = (function () {
   'use strict';
   var TOWERS = {
-    archer: { n: 'Wieża łucznicza', d: 'szybkie pojedyncze strzały', cost: 100, dmg: 20, rate: 2.0, range: 1.9, atk: 'arrow', dodge: true },
-    bombard: { n: 'Bombarda', d: 'wybuch obszarowy', cost: 160, dmg: 48, rate: 0.5, range: 2.0, splash: 0.9, atk: 'ball' },
-    trebuchet: { n: 'Trebusz', d: 'daleki wybuch, nie trafia z bliska', cost: 190, dmg: 80, rate: 0.25, range: 4.5, min: 1.5, splash: 1.1, atk: 'lob' },
-    lookout: { n: 'Czatownia', d: 'mocny strzał w najsilniejszego', cost: 170, dmg: 112, rate: 0.3, range: 3.8, atk: 'snipe', dodge: true, strong: true },
-    sawmill: { n: 'Tartak', d: 'piła toczy się drogą, tnie do 4 wrogów', cost: 160, dmg: 36, rate: 0.5, range: 2.0, atk: 'saw' },
-    forge: { n: 'Kuźnia', d: 'ciężki młot z bliska, ogłusza', cost: 140, dmg: 72, rate: 0.7, range: 1.4, atk: 'hammer', stun: 0.3 },
-    windmill: { n: 'Wiatrak', d: 'skrzydła biją wszystkich wokół', cost: 150, dmg: 13, rate: 1.0, range: 1.6, atk: 'pulse' },
-    tavern: { n: 'Karczma', d: 'toczy beczki z prochem na drogę', cost: 150, dmg: 70, rate: 0.4, range: 2.0, splash: 0.9, atk: 'keg' }
+    archer: { n: 'Wieża łucznicza', d: 'szybkie pojedyncze strzały', cost: 100, dmg: 20, rate: 2.0, range: 1.9, atk: 'arrow', dodge: true, info: 'Strzela szybko do jednego wroga. Drugi boss potrafi uniknąć jej strzał, chyba że wieża ma ścieżkę Pioruna.' },
+    bombard: { n: 'Bombarda', d: 'wybuch obszarowy', cost: 160, dmg: 48, rate: 0.5, range: 2.0, splash: 0.9, atk: 'ball', info: 'Pocisk wybucha i rani wszystkich w pobliżu celu.' },
+    trebuchet: { n: 'Trebusz', d: 'daleki wybuch, nie trafia z bliska', cost: 190, dmg: 80, rate: 0.25, range: 4.5, min: 1.5, splash: 1.1, atk: 'lob', info: 'Rzuca daleko ciężki pocisk, który wybucha. Nie atakuje wrogów bliżej niż 1,5 pola.' },
+    lookout: { n: 'Czatownia', d: 'mocny strzał w najsilniejszego', cost: 170, dmg: 112, rate: 0.3, range: 3.8, atk: 'snipe', dodge: true, strong: true, info: 'Strzela rzadko, ale bardzo mocno, domyślnie w najsilniejszego wroga w zasięgu. Drugi boss potrafi uniknąć strzału, chyba że wieża ma ścieżkę Pioruna.' },
+    sawmill: { n: 'Tartak', d: 'piła toczy się drogą, tnie do 4 wrogów', cost: 160, dmg: 36, rate: 0.5, range: 2.0, atk: 'saw', info: 'Wypuszcza piłę, która toczy się drogą naprzeciw wrogom przez 3 pola i tnie najwyżej 4 z nich.' },
+    forge: { n: 'Kuźnia', d: 'ciężki młot z bliska, ogłusza', cost: 140, dmg: 72, rate: 0.7, range: 1.4, atk: 'hammer', stun: 0.3, info: 'Ciężki młot uderza jednego wroga z bliska i ogłusza go na 0,3 s.' },
+    windmill: { n: 'Wiatrak', d: 'skrzydła biją wszystkich wokół', cost: 150, dmg: 13, rate: 1.0, range: 1.6, atk: 'pulse', info: 'Skrzydła ranią naraz wszystkich wrogów w zasięgu.' },
+    tavern: { n: 'Karczma', d: 'toczy beczki z prochem na drogę', cost: 150, dmg: 70, rate: 0.4, range: 2.0, splash: 0.9, atk: 'keg', info: 'Rzuca na drogę beczki z prochem (najwyżej 3 naraz). Beczka wybucha, gdy dojdzie do niej wróg.' }
   };
 
   /* tn: nazwy wież frakcji (działanie wynika z rodzaju w TOWERS). short: nazwa na przycisku „Kontynuuj”.
@@ -141,10 +141,10 @@ var DATA = (function () {
   ];
 
   var FIELDS = {
-    hill: { n: 'Wzgórze', d: '+20% zasięgu', col: '#d6b878', ico: '▲' },
-    power: { n: 'Pole mocy', d: '+15% tempa', col: '#ffd23f', ico: '✦' },
-    gold: { n: 'Złoże', d: '+8 zł po każdej fali', col: '#7be0c3', ico: '◆' },
-    rock: { n: 'Głaz', d: 'blokuje budowę', col: '#8c9ba7', ico: '' }
+    hill: { n: 'Wzgórze', d: '+20% zasięgu', col: '#d6b878', ico: '▲', long: 'Wieża postawiona na wzgórzu ma o 20% większy zasięg.' },
+    power: { n: 'Pole mocy', d: '+15% tempa', col: '#ffd23f', ico: '✦', long: 'Wieża na polu mocy strzela o 15% szybciej.' },
+    gold: { n: 'Złoże', d: '+8 zł po każdej fali', col: '#7be0c3', ico: '◆', long: 'Wieża na złożu daje +8 zł po każdej fali.' },
+    rock: { n: 'Głaz', d: 'blokuje budowę', col: '#8c9ba7', ico: '', long: 'Na głazie nie można budować.' }
   };
 
   var DIFF = {
@@ -160,8 +160,9 @@ var DATA = (function () {
     kinds: ['phys', 'fire', 'frost', 'bolt', 'poison'], kindName: { phys: 'Stal', fire: 'Ogień', frost: 'Mróz', bolt: 'Piorun', poison: 'Trucizna' }
   };
   /* Punkty poza zabójstwami, po każdej odpartej fali: hp za każde HP zamku, time za każdą sekundę przed limitem fali.
-     Limit = czas wypuszczania wrogów + przejście całej drogi w tempie pace (kratki na sekundę), więc zależy od fali i mapy. */
-  var SCORE = { hp: 10, time: 5, pace: 0.6 };
+     Limit = czas wypuszczania wrogów + przejście całej drogi w tempie pace (kratki na sekundę), więc zależy od fali i mapy.
+     gold / goldHc: część złota posiadanego po nagrodzie za falę (rate) i najwięcej punktów za jedną falę (max, 0 = bez limitu). */
+  var SCORE = { hp: 10, time: 5, pace: 0.6, gold: { rate: 0.05, max: 100 }, goldHc: { rate: 0.5, max: 0 } };
   var WAVES = 20;
   /* odblokowania: numer fali, przed którą budujesz */
   function typesAt(w) { return w >= 15 ? 5 : w >= 6 ? 4 : w >= 3 ? 3 : 2; }

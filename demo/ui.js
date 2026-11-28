@@ -7,15 +7,15 @@
   var LIFT = 52, HOLD = 2, TAP = 0.4;
   var K = 1;                       // piksele urządzenia na piksel logiczny planszy
   /* układ w jednostkach sceny; k = ile jednostek sceny ma 1 jednostka planszy; ox, oy, ew, eh = płótno poza planszą (jednostki planszy) */
-  var L = { s: 1, w: 915, h: 412, x: 0, y: 0, bx: 123, by: 0, bw: 668, bh: 412, zoom: 1.37, k: 0.52, ox: 236, oy: 0, ew: 1753, eh: 790 };
+  var L = { s: 1, w: 915, h: 412, x: 0, y: 0, bx: 123, by: 0, bw: 668, bh: 412, k: 0.52, ox: 236, oy: 0, ew: 1753, eh: 790 };
   var pages = [], outlineCache = {}, ground = null, deco = [];
-  var sel = null, buildType = null, hover = null, drag = null, finger = null, pan = 0, wasPlacing = false;
+  var sel = null, buildType = null, hover = null, drag = null, finger = null, wasPlacing = false;
   var speed = 1, clock = 0, modal = null, ghostUntil = 0, drawerOpen = false;
   var w2 = { state: 'idle', since: 0 };                 // idle | hold | open
   var u5 = { view: 'orbs', info: false, sure: false }, baseDirty = true;
   var pick = { faction: null, diff: 'normal' };
   var SAVE = 'bib-demo2-save', LAST = 'bib-demo2-last', PICK = 'bib-demo2-pick', SET = 'bib-demo2-set';
-  var cfg = { sound: true, vib: true, nick: '', share: null };     // share: null = jeszcze nie pytaliśmy o publiczny ranking
+  var cfg = { sound: true, vib: true, nick: '', share: null, shareV: 0 };     // share: null = jeszcze nie pytaliśmy o publiczny ranking
   var APP = !!window.BibApp;      // w aplikacji na Androida działa mostek do systemu
   var DOOR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3H4v18h7 M10 12h11 M17 8l4 4-4 4"/></svg>';
   function say(id, buzz) { SFX.play(id); if (buzz) SFX.buzz(buzz === true ? id : buzz); }
@@ -230,11 +230,10 @@
     stageEl.style.transform = 'translate(' + il + 'px,' + it + 'px) scale(' + s + ')';
     L.bw = Math.min(L.w - 120, L.h * W / H); L.bh = L.bw * H / W;
     L.bx = (L.w - L.bw) / 2; L.by = (L.h - L.bh) / 2;
-    L.zoom = clamp(L.w / L.bw, 1, 1.8);
     L.k = L.bw / W; L.ox = L.bx / L.k; L.oy = L.by / L.k; L.ew = L.w / L.k; L.eh = L.h / L.k;
     world.style.width = L.w + 'px'; world.style.height = L.h + 'px';
-    /* rozdzielczość płótna dobrana do przybliżenia przy stawianiu */
-    var nk = clamp(L.k * L.zoom * s * (window.devicePixelRatio || 1), 0.5, 1.5);
+    /* rozdzielczość płótna dobrana do ekranu */
+    var nk = clamp(L.k * s * (window.devicePixelRatio || 1), 0.5, 1.5);
     var cw = Math.round(L.ew * nk), ch = Math.round(L.eh * nk);
     if (Math.abs(nk - K) > 0.01 || cv.width !== cw || cv.height !== ch) {
       K = nk;
@@ -245,6 +244,7 @@
     }
     paintGlow();
     if (sel) renderU5();
+    if (tip) renderTip();
   }
   function toStage(clientX, clientY) {
     var b = stageEl.getBoundingClientRect();
@@ -261,37 +261,17 @@
     return { c: Math.floor(x / CW), r: clamp(Math.floor((y - TOP) / CW), 0, 8) };
   }
 
-  /* ---------- tryb stawiania: plansza na cały ekran, przesuwana za palcem ---------- */
+  /* ---------- tryb stawiania: HUD znika, plansza zostaje w tym samym rozmiarze ---------- */
   function isPlacing() { return !!(S() && (buildType || (drag && drag.moved))); }
-  function panMax() { return Math.max(0, L.bh * L.zoom - L.h); }
-  function applyWorld(placing) {
-    if (!placing) { world.style.transform = 'none'; return; }
-    var z = L.zoom, nw = L.bw * z, nh = L.bh * z;
-    var left = (L.w - nw) / 2, top = nh <= L.h ? (L.h - nh) / 2 : -pan;
-    world.style.transform = 'translate(' + (left - L.bx * z) + 'px,' + (top - L.by * z) + 'px) scale(' + z + ')';
-  }
   function overCancel(p) { return !!p && p.x < 206 && p.y < 44; }
-  function updatePlacing(dt) {
+  function updatePlacing() {
     var placing = isPlacing();
     if (placing !== wasPlacing) {
       wasPlacing = placing;
       stageEl.classList.toggle('placing', placing);
-      if (!placing) { pan = 0; world.classList.remove('live'); }
-      applyWorld(placing);
     }
     stageEl.classList.toggle('tapmode', !!buildType && !(drag && drag.moved && !drag.place));
     if (!placing) return;
-    if (drag && drag.moved && finger) {
-      var v = 0;
-      if (finger.y > L.h - 96) v = (finger.y - (L.h - 96)) / 96;
-      else if (finger.y < 96 && finger.x < L.w - 155) v = -(96 - finger.y) / 96;
-      if (v) {
-        pan = clamp(pan + v * 190 * dt, 0, panMax());
-        world.classList.add('live');
-        applyWorld(true);
-        hover = overCancel(finger) ? null : cellAt(finger.cx, finger.cy, drag.touch);
-      }
-    }
     var type = drag && drag.moved ? (drag.tower ? drag.tower.type : drag.type) : buildType;
     if (!type) return;
     var txt = tName(type);
@@ -456,6 +436,72 @@
     }
   }
 
+  /* ---------- oznaczenia Z10 „Krąg z czasem” ---------- */
+  /* Wzmocnienie z zamku: krąg pod wieżą ubywa razem z czasem, nad wieżą procent. Spowolnienie od bossa: pełny fioletowy
+     krąg i procent pod wieżą. W Hardcore wzmocnienie ma barwy ognia i iskry. Poświata to szersza półprzezroczysta kreska,
+     bo rozmycie cienia na płótnie bardzo obciąża telefon. */
+  function slowCut() { return Math.round((1 - GAME.BOSS_SLOW.rate) * 100); }
+  function marks() {
+    var s = S(), buff = !!(s && s.phase === 'wave' && s.buffT > 0);
+    /* przez ostatnie 2 s oznaczenia wzmocnienia migają */
+    var lit = buff && (s.buffT > 2 || Math.floor(clock * 6) % 2 === 1);
+    var list = !s || s.phase !== 'wave' ? [] : s.towers.map(function (t) { return { t: t, slow: GAME.slowed(t) }; }).filter(function (m) { return buff || m.slow; });
+    return { buff: buff, lit: lit, frac: buff ? clamp(s.buffT / (s.buffMax || s.buffT), 0, 1) : 0, list: list };
+  }
+  function markRing(g, x, y, rx, ry, col, width, frac, halo) {
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = width + 3.5; g.stroke();
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, Math.PI / 2, Math.PI / 2 + Math.PI * 2 * frac);
+    if (halo) { g.strokeStyle = halo; g.lineWidth = width + 8; g.stroke(); }
+    g.strokeStyle = col; g.lineWidth = width; g.stroke();
+  }
+  function markText(g, text, x, y, col) {
+    g.font = '800 21px system-ui'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#0a0a0c';
+    g.strokeText(text, x, y); g.fillStyle = col; g.fillText(text, x, y);
+  }
+  function markEmbers(g, x, y, seed) {
+    for (var i = 0; i < 5; i++) {
+      var ph = (clock * 0.9 + i / 5 + seed * 0.13) % 1, ex = x + Math.sin(i * 2.4 + seed) * 30 + Math.sin(clock * 3 + i) * 4, ey = y - 6 - ph * 70, r = 3.4 - ph * 2;
+      g.globalAlpha = (1 - ph) * 0.35; g.fillStyle = '#ff6a00'; ellipse(g, ex, ey, r * 2.2, r * 2.2); g.fill();
+      g.globalAlpha = 1 - ph; g.fillStyle = ['#ffd23f', '#ff8a1e', '#ff5a1e'][i % 3]; ellipse(g, ex, ey, r, r); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  /* pod wieżami; przy bramie krąg pod każdym filarem */
+  function drawMarkRings(g, m) {
+    var hc = S().hc;
+    m.list.forEach(function (q) {
+      var t = q.t, leg = t.type === 'legend', x = sx(t.c), y = sy(t.r) + 22, dx = leg && t.o === 'v' ? CW : 0, dy = leg && t.o !== 'v' ? CW : 0;
+      (leg ? [[x - dx, y - dy], [x + dx, y + dy]] : [[x, y]]).forEach(function (p) {
+        if (q.slow) { var r = m.lit ? 33 : 45; markRing(g, p[0], p[1] - 4, r * 1.1, r * 0.56, hc ? '#b85cff' : '#a86bff', 5.5, 1); }
+        if (m.lit) markRing(g, p[0], p[1] - 2, 55, 29, hc ? '#ff8a1e' : '#ffd23f', 7.5, m.frac, hc ? 'rgba(255,90,0,.38)' : 'rgba(255,191,0,.32)');
+      });
+    });
+  }
+  /* nad wieżami, żeby sąsiednie wieże nie zasłaniały napisów */
+  function drawMarkLabels(g, m) {
+    var s = S(), more = Math.round(s.buff * 100);
+    m.list.forEach(function (q) {
+      var t = q.t, a = ASSETS.s[t.type === 'legend' ? gateSprite(t) : towerSprite(t)], x = sx(t.c), y = sy(t.r) + 22;
+      if (q.slow) markText(g, '−' + slowCut() + '%', x, y + 27, s.hc ? '#f0c8ff' : '#e6d4ff');
+      if (!m.lit) return;
+      if (s.hc) markEmbers(g, x, y, t.id * 1.7);
+      markText(g, '+' + more + '%', x, y - Math.min(112, a ? a[6] * SPR : 60) - 4, s.hc ? '#ff8a1e' : '#ffd23f');
+    });
+  }
+  /* pierścień z czasem wokół przycisku umiejętności wzmacniającej */
+  function updateBuffRing() {
+    var el = $('buffring');
+    if (!el) return;
+    var m = marks(), s = S();
+    var state = m.buff ? Math.round(m.frac * 200) + '|' + Math.ceil(s.buffT) + '|' + (m.lit ? 1 : 0) : '';
+    if (cache.buffring === state) return;
+    cache.buffring = state;
+    el.className = state ? (m.lit ? 'on' : 'on blink') : '';
+    if (!state) return;
+    el.firstChild.style.background = 'conic-gradient(var(--ring) ' + (m.frac * 100).toFixed(1) + '%, #000b 0)';
+    el.lastChild.textContent = Math.ceil(s.buffT) + ' s';
+  }
+
   function draw() {
     var s = S();
     tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.clearRect(0, 0, topCv.width, topCv.height);
@@ -494,6 +540,8 @@
 
     s.towers.forEach(function (t) { if (t.type === 'legend' && !(drag && drag.moved && drag.tower === t)) drawGateGround(ctx, t); });
     if (ghost && ghost.type === 'legend') drawGateGround(ctx, ghost, 0.66);
+    var mk = marks();
+    drawMarkRings(ctx, mk);
     var list = [];
     var cc = s.road.castle, cx = (sx(cc[0][0]) + sx(cc[1][0])) / 2, cy = (sy(cc[0][1]) + sy(cc[2][1])) / 2;
     list.push({ y: cy + 52, f: function () { sprite(ctx, 'castle_' + s.f.id, cx, cy + 46, 1); if (burning()) drawCastleFire(ctx, cx, cy); } });
@@ -509,6 +557,7 @@
     s.kegs.forEach(function (k) { list.push({ y: sy(k.y) + 12, f: function () { drawKeg(ctx, k); } }); });
     s.minions.forEach(function (m) { if (m.x !== undefined) list.push({ y: sy(m.y) + FOOT + 1, f: function () { drawMinion(ctx, m); } }); });
     list.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.f(); });
+    drawMarkLabels(ctx, mk);
     if (ghost) { if (ghost.type === 'legend') drawGate(ctx, ghost, 0.66); else drawTower(ctx, ghost, sx(ghost.c), sy(ghost.r) + 22, 0.62); }
     s.saws.forEach(function (w) { if (w.x !== undefined) drawSaw(ctx, w); });
     s.shots.forEach(function (sh) { drawShot(ctx, sh); });
@@ -551,7 +600,10 @@
       var b = document.createElement('button');
       b.className = 'sk'; b.id = 'sk-' + k;
       b.innerHTML = '<i></i><em></em>';
+      b.addEventListener('pointerdown', function (ev) { holdStart(ev, function () { return skillTip(k, b); }); });
+      if (k === 'r') { var ring = document.createElement('div'); ring.id = 'buffring'; ring.innerHTML = '<i></i><b></b>'; sk.appendChild(ring); }
       b.addEventListener('click', function () {
+        if (!canControl()) return;
         if (!GAME.skill(k)) hint(GAME.skillName(k) + ': ' + (S().castle.sk[k] ? (S().phase === 'wave' ? 'odnawia się' : 'działa w czasie fali') : 'dostaniesz za awans zamku'));
       });
       sk.appendChild(b);
@@ -945,13 +997,36 @@
   function hide() { modal = null; $('ov').className = ''; updatePanel(); }
   function pathKey() { return '<div class="legend-key">' + DATA.PATH_IDS.map(function (id) { return '<span style="border-color:' + DATA.PATHS[id].col + '">' + DATA.PATHS[id].n + '</span>'; }).join('') + '</div>'; }
 
+  /* logo studia „mAInIAc dev” (M10): z lewej złącza, z prawej mózg. Złącza i litery AI IA zapalają się jak żarówka
+     (klasa .lamp); pod nimi leżą zgaszone „rurki”, widoczne, gdy neon przygasa. */
+  function studioLogo() {
+    var green = '#8cff3a', off = '#222f17';
+    function line(d, col, w) { return '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+    function traces(col) {
+      return line('M-5-54V50M-5-40H-24L-35-51M-5-19H-40L-52-31H-62M-5 3H-68M-37 3L-49 15H-60M-5 24H-28L-42 38H-55M-5 43H-19L-27 52', col, 3.8) +
+        [[-35, -51], [-62, -31], [-68, 3], [-60, 15], [-55, 38], [-27, 52]].map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="#050508" stroke="' + col + '" stroke-width="3"/>'; }).join('');
+    }
+    function glow(id, s) {
+      return '<filter id="' + id + '" filterUnits="userSpaceOnUse" x="-200" y="-120" width="800" height="440"><feGaussianBlur in="SourceGraphic" stdDeviation="' + s + '" result="b"/><feGaussianBlur in="SourceGraphic" stdDeviation="' + (s * 2.6) + '" result="c"/><feMerge><feMergeNode in="c"/><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+    }
+    function word(rest, ai) {
+      return '<text x="200" y="158" font-size="38" text-anchor="middle">' + ['m', 'AI', 'n', 'IA', 'c'].map(function (t, i) { return '<tspan fill="' + (i % 2 ? ai : rest) + '">' + t + '</tspan>'; }).join('') + '</text>';
+    }
+    var at = ' transform="translate(200 66) scale(.97)"';
+    return '<svg viewBox="0 0 400 180" role="img" aria-label="mAInIAc dev"><defs>' + glow('lgm', 3.5) + glow('lgt', 3.1) + '</defs>' +
+      '<g' + at + '>' + traces(off) + '</g><g' + at + '><g class="lamp" filter="url(#lgm)">' + traces(green) + '</g></g>' +
+      '<g' + at + ' filter="url(#lgm)">' + line('M5-54C20-67 43-59 45-44C63-47 74-28 63-15C79-5 75 18 60 23C67 41 49 55 35 48C31 63 13 62 5 50Z', green, 3.8) +
+      line('M45-44C37-33 24-36 23-47M63-15C49-22 36-12 43 0C30-3 20 5 24 17M60 23C50 15 39 19 39 30M35 48C35 36 23 32 13 38M5-19C15-21 21-13 18-5', green, 2.8) + '</g>' +
+      word('#ffffff', '#253219') + '<g class="lamp" filter="url(#lgt)">' + word('transparent', green) + '</g>' +
+      '<text x="204.5" y="175" font-size="13" letter-spacing="9.1" fill="#8a9a80" text-anchor="middle">dev</text></svg>';
+  }
   /* intro: logo → nazwa gry → menu główne; twarde cięcia, stuknięcie przeskakuje */
   var titleImg = new Image();
   titleImg.src = 'logo-a5.webp';       // logo A5 „Płonący bastion”; wczytane zawczasu, żeby było od pierwszej klatki
   var menuImgs = ['logo-nazwa.webp', 'logo-ogien.webp'].map(function (src) { var i = new Image(); i.src = src; return i; });
   function intro(step) {
     clearTimeout(introT);
-    if (step === 0) show('<div class="scr logo" data-a="skip"><div class="name">m<i>AI</i>n<i>IA</i>c</div><div class="dev">dev<i>_</i></div></div>', 'intro-logo', true);
+    if (step === 0) show('<div class="scr logo" data-a="skip">' + studioLogo() + '</div>', 'intro-logo', true);
     else if (step === 1) {
       show('<div class="scr titlescr" data-a="skip"><img src="logo-a5.webp" alt="Ostatni Bastion"></div>', 'intro-title', true);
     } else { mainMenu(); return; }
@@ -1083,12 +1158,35 @@
   function two(n) { return (n < 10 ? '0' : '') + n; }
   function when(at, day) { var d = new Date(at); return (day ? two(d.getDate()) + '.' + two(d.getMonth() + 1) + ' ' : '') + two(d.getHours()) + ':' + two(d.getMinutes()); }
   /* e.nick pochodzi z sieci albo z Ustawień; oba przeszły przez cleanNick */
-  function rankRow(e, i, y, nick, me) {
+  /* strzałki zmiany miejsca (S4 „Podwójne szewrony”): porównanie z listą, którą gracz widział przy poprzednim otwarciu rankingu */
+  var SEEN = 'bib-demo2-seen', visitBase = {};
+  function readSeen() { try { var v = JSON.parse(fetchStore(SEEN) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function rowKey(e) { return e.key || e.id; }
+  /* o ile miejsc awansował (+) albo spadł (−) każdy wiersz; nowy liczy się, jakby wchodził spod ostatniego miejsca */
+  function rankMoves(base, list) {
+    var out = {};
+    if (!Array.isArray(base) || !base.length) return out;       // pierwsze oglądanie: nie ma z czym porównać
+    list.forEach(function (e, i) {
+      var was = base.indexOf(rowKey(e)), move = (was >= 0 ? was + 1 : base.length < 10 ? base.length + 1 : 11) - (i + 1);
+      if (was < 0) move = Math.max(1, move);
+      if (move) out[rowKey(e)] = move;
+    });
+    return out;
+  }
+  function moveHTML(move, medal, hot) {
+    var up = move > 0, size = medal ? 22 : 16, n = Math.abs(move);
+    var d = up ? 'M10 1L18 8.5V13L10 6L2 13V8.5ZM10 9L18 16.5V20L10 14L2 20V16.5Z' : 'M10 19L18 11.5V7L10 14L2 7V11.5ZM10 11L18 3.5V0L10 6L2 0V3.5Z';
+    /* w Hardcore czerwień ma jeszcze jasny brzeg, żeby nie zlała się z pomarańczowym tłem */
+    var edge = hot && !up ? '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="5.2" stroke-linejoin="round"/>' : '';
+    return '<span class="rmv ' + (up ? 'up' : 'down') + '" role="img" aria-label="' + (up ? 'awans o ' : 'spadek o ') + n + '"><svg width="' + size + '" height="' + size + '" viewBox="0 0 20 20">' + edge +
+      '<path d="' + d + '" fill="' + (up ? '#39ff6a' : '#ff2d46') + '" stroke="#000" stroke-width="' + (edge ? 3 : 3.6) + '" stroke-linejoin="round" paint-order="stroke"/></svg><b>' + n + '</b>' + (hot ? '<i></i><i></i><i></i>' : '') + '</span>';
+  }
+  function rankRow(e, i, y, nick, me, move) {
     var f = DATA.FACTIONS.filter(function (x) { return x.id === e.castle; })[0], size = i < 3 ? 38 : 22;
     if (!f) return '';
     return '<div class="rrow' + (i < 3 ? ' medal m' + (i + 1) : '') + (me ? ' me' : '') + '" style="top:' + y + 'px">' +
       '<b class="rpl">' + (i + 1) + '</b><canvas width="' + size * 2 + '" height="' + size * 2 + '" data-th="castle_' + f.id + '" role="img" aria-label="' + f.n + '"></canvas>' +
-      '<b class="rnick">' + nick + (me ? '<em class="rty">TY</em>' : '') + '</b><b class="rdiff">' + DATA.DIFF[rankTab].n + '</b>' +
+      '<b class="rnick' + (move ? ' moved' : '') + '">' + nick + (me ? '<em class="rty">TY</em>' : '') + '</b>' + (move ? moveHTML(move, i < 3, !!DATA.DIFF[rankTab].hc) : '') + '<b class="rdiff">' + DATA.DIFF[rankTab].n + '</b>' +
       '<span class="rcap"><span>fala ' + (+e.wave) + '</span><span class="rhp' + (e.hp > 0 ? '' : ' zero') + '" aria-label="HP zamku ' + (+e.hp) + '"><svg viewBox="0 0 24 24"><path d="' + HEART + '"/></svg><b>' + (+e.hp) + '</b></span><span class="rtime">' + clockText(+e.time) + '</span></span>' +
       '<b class="rpts">' + String(+e.score).replace(/\B(?=(\d{3})+$)/g, ' ') + '</b></div>';
   }
@@ -1096,9 +1194,11 @@
     if (modal !== 'rank') return;
     var all = rankSrc === 'all', pub = all ? ONLINE.cached() : null, mine = ranking(), own = {};
     Object.keys(mine).forEach(function (k) { mine[k].forEach(function (e) { if (e.id) own[e.id] = true; }); });
-    var list = all ? (pub ? pub.lists[rankTab] : []) : (mine[rankTab] || []).slice(0, 10), y = 60, html = '';
+    var list = (all ? (pub ? pub.lists[rankTab] : []) : mine[rankTab] || []).slice().sort(rankOrder).slice(0, 10), y = 60, html = '';
+    var moves = all ? rankMoves(visitBase[rankTab], list) : {};           // strzałki tylko na liście wszystkich graczy
+    if (all && list.length) { var seen = readSeen(); seen[rankTab] = list.map(rowKey); store(SEEN, JSON.stringify(seen)); }
     list.forEach(function (e, i) {
-      html += rankRow(e, i, y, all ? e.nick : cleanNick(e.nick) || shownNick(), all && !!own[e.id]);      // starsze wpisy nie mają nicku
+      html += rankRow(e, i, y, all ? e.nick : cleanNick(e.nick) || shownNick(), all && !!own[e.id], moves[rowKey(e)]);      // starsze wpisy nie mają nicku
       y += i < 3 ? 49 : 28;
     });
     if (!list.length) {
@@ -1124,6 +1224,7 @@
   }
   function rankScreen(tab) {
     var ids = Object.keys(DATA.DIFF);
+    if (modal !== 'rank') visitBase = readSeen();                          // nowe otwarcie rankingu; zmiana zakładki to to samo otwarcie
     rankTab = DATA.DIFF[tab] ? tab : DATA.DIFF[pick.diff] ? pick.diff : 'normal';
     var hot = !!DATA.DIFF[rankTab].hc;
     var html = HEART_FIRE + '<button class="rback" data-a="tomenu">‹ Wstecz</button><div class="rtitle">Ranking</div>' +
@@ -1170,8 +1271,9 @@
   function ranking() {
     try { var r = JSON.parse(fetchStore(RANK) || '{}'); return r && typeof r === 'object' ? r : {}; } catch (e) { return {}; }
   }
-  /* kolejność: najdalsza fala, potem więcej HP zamku, potem krótszy czas (w Hardcore cały czas gry, poza nim sama walka) */
-  function rankOrder(a, b) { return b.wave - a.wave || b.hp - a.hp || a.time - b.time; }
+  /* kolejność: najwięcej punktów (decyzja użytkownika), przy remisie dalsza fala, więcej HP zamku i krótszy czas
+     (w Hardcore cały czas gry, poza nim sama walka). Tak samo sortuje serwer. */
+  function rankOrder(a, b) { return b.score - a.score || b.wave - a.wave || b.hp - a.hp || a.time - b.time; }
   function recordResult(s) {
     var all = ranking(), list = all[s.did] || [];
     var entry = { id: ONLINE.newId(), nick: shownNick(), castle: s.f.id, wave: s.wave, hp: s.hp, time: Math.round(s.hc ? s.real : s.fight), score: s.score, win: s.result === 'win', at: Date.now() };
@@ -1192,13 +1294,13 @@
   var consentWait = null;
   function sendResult(w) {
     var e = w.entry;
-    ONLINE.add({ game: 'ostatni-bastion-demo', id: e.id, nick: e.nick, diff: w.diff, castle: e.castle, wave: e.wave, hp: e.hp, time: e.time, score: e.score });
+    ONLINE.add({ game: 'ostatni-bastion-demo', rules: 2, player: ONLINE.playerId(), id: e.id, nick: e.nick, diff: w.diff, castle: e.castle, wave: e.wave, hp: e.hp, time: e.time, score: e.score });
     netAt = 0;                          // przy następnym otwarciu rankingu pobierz listę od nowa
     ONLINE.flush();
   }
   /* pytanie przed pierwszym wysłaniem; potem decyduje przełącznik w Ustawieniach */
   function consentScreen() {
-    plain('<h1>Publiczny ranking</h1><p style="font-size:14px;color:#fff">Czy Twoje wyniki mają być widoczne dla wszystkich graczy?<br>Po każdej skończonej grze wyślemy: <b>nick, trudność, zamek, falę, HP zamku, czas i punkty</b> (z losowym numerem wpisu).</p>' +
+    plain('<h1>Publiczny ranking</h1><p style="font-size:14px;color:#fff">Czy Twoje wyniki mają być widoczne dla wszystkich graczy?<br>Po każdej skończonej grze wyślemy: <b>nick, trudność, zamek, falę, HP zamku, czas i punkty</b> (z losowym numerem wpisu i losowym numerem gracza, dzięki któremu na liście zostaje tylko Twój najlepszy wynik).</p>' +
       '<p>Lista działa na serwerach Google. Decyzję zmienisz w Ustawieniach.</p>' +
       '<label class="asknick">Nick <input id="nick" maxlength="' + NICK_MAX + '" placeholder="Anonim" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + cfg.nick + '"></label>' +
       '<div class="btns"><button data-a="share-no">Nie wysyłaj</button><button class="main" data-a="share-yes">Wysyłaj</button></div>', 'consent');
@@ -1206,7 +1308,7 @@
   function consentAnswer(yes) {
     var w = consentWait;
     consentWait = null;
-    cfg.share = yes;
+    cfg.share = yes; cfg.shareV = 2;
     store(SET, JSON.stringify(cfg));
     if (!w) { mainMenu(); return; }
     renameEntry(w, shownNick());        // w pytaniu można było jeszcze poprawić nick
@@ -1278,15 +1380,17 @@
     show(html, kind);
   }
   function helpScreen() {
-    plain('<h1>Jak grać</h1><p style="text-align:left">• <b>Budowa:</b> stuknij „Wieże”, potem przeciągnij wieżę z paska na planszę (można też stuknąć wieżę, a potem pole). Na czas stawiania plansza wypełnia ekran i przesuwa się za palcem; żeby anulować, puść w lewym górnym rogu.<br>' +
+    plain('<h1>Jak grać</h1><p style="text-align:left">• <b>Budowa:</b> stuknij „Wieże”, potem przeciągnij wieżę z paska na planszę (można też stuknąć wieżę, a potem pole). Na czas stawiania przyciski znikają, żeby nie zasłaniały pól; żeby anulować, puść w lewym górnym rogu.<br>' +
       '• <b>Przestawianie:</b> między falami przeciągnij wieżę na inne pole. Za darmo.<br>• <b>Przycisk fali:</b> krótkie stuknięcie uruchamia falę. Przytrzymanie przez 2 s zatrzymuje grę i pokazuje prędkość i menu.<br>' +
       (APP ? '• <b>„Wstecz” w telefonie:</b> tylko zatrzymuje grę. Wznawiasz przyciskiem fali, do menu wchodzisz kółkiem „Menu”.<br>• <b>Wyjście:</b> grę zamyka czerwony przycisk w menu głównym albo w menu przycisku fali.<br>' : '') +
       '• <b>Punkty:</b> za pokonanych wrogów z fali i bossów (przywołani przez bossa i powstali z rozpadu nie liczą się). Po każdej odpartej fali dostajesz ' + DATA.SCORE.hp + ' pkt za każde HP zamku i ' + DATA.SCORE.time + ' pkt za każdą sekundę przed limitem fali. Limit to czas, w którym wyjdą wszyscy wrogowie i można by przejść całą drogę wolnym marszem. W Hardcore do czasu fali liczą się też pauzy.<br>' +
+      '• <b>Punkty za złoto:</b> po każdej odpartej fali dostajesz ' + Math.round(100 * DATA.SCORE.gold.rate) + '% złota, które masz po nagrodzie za falę (najwyżej ' + DATA.SCORE.gold.max + ' pkt za falę), a w Hardcore ' + Math.round(100 * DATA.SCORE.goldHc.rate) + '% bez limitu. Złoto zostaje u Ciebie. Nie liczy się złoto ze sprzedaży wież od końca poprzedniej fali.<br>' +
       '• <b>Limit:</b> miejsc przybywa z falami (3, 4, 5, 6, 7), od fali 15 dochodzi miejsce na bramę. Najwyżej 3 wieże jednego rodzaju.<br>' +
       '• <b>Brama:</b> staje na prostej drodze i zajmuje po jednym polu z obu stron. Atakuje pod łukiem i po 2 kratki drogi przed i za nim.<br>' +
+      '• <b>Opisy:</b> przytrzymaj przez 1 s umiejętność, wieżę (na pasku albo na planszy), zamek lub pole specjalne. Opis zamykasz stuknięciem; gra wtedy stoi, a w Hardcore toczy się dalej.<br>' +
       '• <b>Ulepszenia:</b> stuknij wieżę. Pierwszy wybór wyznacza ścieżkę. Kolor obramówki to ścieżka: cienka to poziom I, gruba II–III, z poświatą IV.<br>' +
       '• <b>Reakcje:</b> Mróz + Stal (+25% Stali w spowolnionych), Ogień + Trucizna (wybuch), Mróz + Piorun (dodatkowy przeskok). Ogień zdejmuje spowolnienie.<br>' +
-      '• <b>Ranking:</b> lista „Wszyscy” wymaga internetu. Swoje wyniki wysyłasz tylko za zgodą; zmienisz to w Ustawieniach. „Mój telefon” działa bez internetu.<br>' +
+      '• <b>Ranking:</b> o miejscu decydują punkty, przy remisie fala, HP zamku i czas. Na liście „Wszyscy” każdy gracz (ten telefon i ten sam nick) ma jeden, najlepszy wynik. Strzałki przy nicku pokazują zmiany od Twojego ostatniego otwarcia rankingu. Lista wymaga internetu, a swoje wyniki wysyłasz tylko za zgodą; zmienisz to w Ustawieniach. „Mój telefon” pokazuje Twoje gry i działa bez internetu.<br>' +
       '• <b>Sąsiedztwo:</b> każda inna ścieżka obok to +8% obrażeń (do +24%).<br>' +
       '• <b>Hardcore:</b> zamek zaczyna z 1 HP i płonie, dopóki ma 30% HP lub mniej. Wrogowie są mocniejsi, bossowie mają losową odporność, a pokonany boss daje +2 HP (Królewskiej Koronie i Twierdzy-Kuźni +3). Do rankingu liczy się cały czas gry, także pauza; zegar stoi tylko w menu głównym i po wyjściu z gry.</p>' + pathKey() +
       '<div class="btns"><button class="main" data-a="set">Wróć</button></div>', 'help');
@@ -1316,7 +1420,7 @@
     s.towers.forEach(function (t) { if (t.path) paths[DATA.PATHS[t.path].n] = (paths[DATA.PATHS[t.path].n] || 0) + 1; });
     var html = ('<h1>' + (win ? 'Bastion obroniony!' : 'Zamek padł') + '</h1><p style="font-size:15px;color:#fff">' + s.f.n + ' · ' + s.diff.n + '<br>' + s.theme.n + ' · ' + s.ef.n + '<br>Fala ' + s.wave + ' z ' + DATA.WAVES + ' · pokonani: ' + s.kills + ' · HP zamku: ' + s.hp + '/' + s.hpMax +
       '<br><b style="color:#f4c54e;font-size:17px">Wynik: ' + s.score + ' pkt</b> · ' + (s.hc ? 'czas gry ' + clockText(s.real) : 'czas walki ' + clockText(s.fight)) +
-      '<br><span style="font-size:12px">za pokonanych ' + (s.score - s.scoreHp - s.scoreTime) + ' · za HP zamku ' + s.scoreHp + ' · za czas fal ' + s.scoreTime + '</span>' +
+      '<br><span style="font-size:12px">za pokonanych ' + (s.score - s.scoreHp - s.scoreTime - s.scoreGold) + ' · za złoto ' + s.scoreGold + ' · za HP zamku ' + s.scoreHp + ' · za czas fal ' + s.scoreTime + '</span>' +
       '<br>Wieże: ' + s.towers.length + (Object.keys(paths).length ? ' · ścieżki: ' + Object.keys(paths).map(function (k) { return k + ' ×' + paths[k]; }).join(', ') : '') + '</p><div class="btns"><button class="main" data-a="again">Jeszcze raz</button><button data-a="tomenu">Menu główne</button></div>');
     var w = { entry: entry, diff: s.did, html: html };
     if (cfg.share === null) { consentWait = w; consentScreen(); return; }
@@ -1324,7 +1428,7 @@
     plain(html, 'end');
   }
   function begin() {
-    closeU5(); setW2('idle'); buildType = null; drag = null; hover = null; speed = 1; setDrawer(false);
+    closeTip(); closeU5(); setW2('idle'); buildType = null; drag = null; hover = null; speed = 1; setDrawer(false);
     $('fx').innerHTML = '';
     buildGround(); initPanel(); updatePanel();
     lastPhase = S().phase;
@@ -1386,6 +1490,7 @@
     else if (a === 'sound' || a === 'vib' || a === 'share') {
       var key = a;
       cfg[key] = cfg[key] !== true;
+      if (key === 'share') cfg.shareV = 2;
       if (key === 'share' && !cfg.share) ONLINE.clear();       // wyłączenie kasuje też to, co jeszcze czeka na wysłanie
       store(SET, JSON.stringify(cfg));
       SFX.set(cfg.sound, cfg.vib);
@@ -1396,9 +1501,173 @@
     }
   });
 
+  /* ---------- opisy po przytrzymaniu przez 1 s (okienko O9) ---------- */
+  /* Okienko zostaje do następnego stuknięcia. Gra stoi, a w Hardcore toczy się dalej (decyzja użytkownika 2026-11-28).
+     Przytrzymanie tylko pokazuje opis: nie używa umiejętności, nie wybiera wieży i nie zaczyna budowy. */
+  var TIP_HOLD = 1000, tip = null, press = null;
+  function holdCancel() { if (press) { clearTimeout(press.timer); press = null; } }
+  function holdStart(ev, make) {
+    holdCancel();
+    if (!canControl() || buildType) return;
+    var p = press = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+    p.timer = setTimeout(function () {
+      if (press !== p) return;
+      press = null;
+      if (!canControl() || buildType || (drag && drag.moved)) return;
+      var data = make();
+      if (!data) return;
+      drag = null; hover = null;
+      openTip(data, p.id);
+    }, TIP_HOLD);
+  }
+  function openTip(o, heldId) {
+    tip = { held: heldId, down: null, kind: o.kind, data: o };
+    $('hint').className = '';
+    renderTip();
+    SFX.buzz('pick');
+    say('tap');
+  }
+  /* rysowane od nowa także po zmianie rozmiaru ekranu, żeby obwódka została na przytrzymanej rzeczy */
+  function renderTip() {
+    var s = S(), el = $('tip'), o = tip.data, at = o.at();
+    var html = '<i class="tring" style="left:' + (at.x - at.r) + 'px;top:' + (at.y - at.r) + 'px;width:' + 2 * at.r + 'px;height:' + 2 * at.r + 'px"></i>' +
+      '<div class="tcard ' + (at.x > L.w / 2 ? 'l' : 'r') + '"><div class="thead"><div class="tpic"' + (o.col ? ' style="color:' + o.col + '"' : '') + '>' +
+      (o.sprite ? '<canvas width="144" height="162"></canvas>' : o.icon) + '</div><div><b' + (s.hc ? ' class="fire"' : '') + '>' + o.title + '</b><small style="color:' + (o.col || '#c9d4df') + '">' + o.sub + '</small></div></div>';
+    if (o.stats && o.stats.length) {
+      var long = o.stats.some(function (q) { return q[1].length > 7; });
+      html += '<div class="tstats' + (long ? ' long' : '') + '">' + o.stats.map(function (q) { return '<div><small>' + q[0] + '</small><b>' + q[1] + '</b></div>'; }).join('') + '</div>';
+    }
+    if (o.desc) html += '<div class="tdesc">' + o.desc + '</div>';
+    if (o.ups && o.ups.length) html += '<div class="tups' + (o.ups.length < 2 ? ' one' : '') + '">' + o.ups.map(function (u) { return '<div class="tup" style="--c:' + (u[3] || o.col || '#7a95b0') + '"><u>' + u[0] + '</u><span><b>' + u[1] + '.</b> ' + u[2] + '</span></div>'; }).join('') + '</div>';
+    if (o.notes && o.notes.length) html += '<div class="tnotes">' + o.notes.join(' · ') + '</div>';
+    html += '</div><div class="tstate">' + (s.hc ? '☠ Gra trwa dalej' : '⏸ Gra wstrzymana') + ' · stuknij, aby zamknąć</div>';
+    if (s.hc) for (var i = 0; i < 16; i++) {
+      var z = 3 + (i * 7 % 4);
+      html += '<i class="tspark" style="left:' + ((i * 167) % Math.round(L.w - 10)) + 'px;top:' + (L.h - 112 + (i * 53) % 105) + 'px;width:' + z + 'px;height:' + z + 'px;--dx:' + ((i * 29) % 40 - 20) + 'px;animation-delay:-' + (i * 0.13).toFixed(2) + 's"></i>';
+    }
+    el.innerHTML = html;
+    el.className = 'on' + (s.hc ? ' hc' : '');
+    if (o.sprite) thumb(el.getElementsByTagName('canvas')[0], o.sprite);
+    /* okienko na środku wysokości; gdyby się nie zmieściło, zmniejsza się; pod nim podpis o stanie gry */
+    var card = el.querySelector('.tcard'), tag = el.querySelector('.tstate'), room = L.h - 34, h = card.offsetHeight, k = Math.min(1, room / h);
+    var top = Math.max(4, (L.h - 24 - h * k) / 2);
+    card.style.top = top + 'px';
+    if (k < 1) card.style.transform = 'scale(' + k + ')';
+    var cx = card.offsetLeft + card.offsetWidth / 2;
+    tag.style.left = clamp(cx - tag.offsetWidth / 2, 6, L.w - tag.offsetWidth - 6) + 'px';
+    tag.style.top = Math.min(L.h - 22, top + h * k + 5) + 'px';
+  }
+  function closeTip() {
+    holdCancel();
+    if (!tip) return;
+    tip = null;
+    $('tip').className = '';
+    $('tip').innerHTML = '';
+  }
+  /* gdzie na ekranie leży przytrzymana rzecz (jednostki sceny) */
+  function worldAt(c, r, up, radius) { return function () { return { x: L.bx + sx(c) * L.k, y: L.by + sy(r) * L.k - up, r: radius }; }; }
+  function elementAt(el, radius) { return function () { var b = el.getBoundingClientRect(), p = toStage(b.left + b.width / 2, b.top + b.height / 2); return { x: p.x, y: p.y, r: radius }; }; }
+  function num(v, n) { return v.toFixed(n === undefined ? 1 : n).replace('.', ','); }
+  function secs(v) { return num(v, v % 1 ? 1 : 0) + ' s'; }
+  function upper(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  var ROMAN = ['I', 'II', 'III', 'IV'];
+  var SKILL_ABOUT = {
+    q: 'Rani naraz wszystkich wrogów w pobliżu zamku (promień 4,2 pola). Siła rośnie z poziomem i z każdą falą.',
+    e: 'Spowalnia wrogów w pobliżu zamku (promień 4,5 pola).',
+    r: 'Wszystkie wieże i brama strzelają szybciej.'
+  };
+  function skillTip(k, el) {
+    var s = S(), lv = s.castle.sk[k], L1 = Math.max(1, lv), w = GAME.nextWave(), v = GAME.skillValues(k, L1, w);
+    var cd = ['Odnawia się', secs(GAME.skillCd(k))], stats, next = [];
+    if (k === 'q') stats = [['Obrażenia', '' + Math.round(v.dmg)], ['Promień', '4,2 pola'], cd];
+    else if (k === 'e') stats = [['Spowolnienie', Math.round(v.slow * 100) + '%'], ['Działa', secs(v.time)], cd];
+    else stats = [['Tempo wież', '+' + Math.round(v.buff * 100) + '%'], ['Działa', secs(v.time)], cd];
+    if (lv >= 1 && lv < 5) {
+      var n = GAME.skillValues(k, lv + 1, w);
+      var text = k === 'q' ? Math.round(n.dmg) + ' obrażeń zamiast ' + Math.round(v.dmg) + '.' :
+        k === 'e' ? 'Spowolnienie ' + Math.round(n.slow * 100) + '% zamiast ' + Math.round(v.slow * 100) + '%, działa ' + secs(n.time) + ' zamiast ' + secs(v.time) + '.' :
+          'Tempo +' + Math.round(n.buff * 100) + '% zamiast +' + Math.round(v.buff * 100) + '%, działa ' + secs(n.time) + ' zamiast ' + secs(v.time) + '.';
+      next.push(['↑', 'Poziom ' + (lv + 1), text + ' Poziomy dostajesz za awans zamku.']);
+    }
+    return { kind: 'skill', at: elementAt(el, 34), icon: SKILL_ICO[k], col: '#f0be46', title: GAME.skillName(k),
+      sub: lv ? 'Umiejętność zamku · poziom ' + lv + ' z 5' + (lv === 5 ? ' (najwyższy)' : '') : 'Jeszcze zablokowana · dostaniesz za awans zamku (liczby dla poziomu 1)',
+      stats: stats, desc: SKILL_ABOUT[k], ups: next, notes: ['Działa tylko w czasie fali'] };
+  }
+  function statTiles(t) {
+    var st = GAME.stats(t), d = GAME.def(t);
+    if (t.type === 'legend') return [['Obrażenia', '' + Math.round(st.dmg)], ['Co ile', secs(d.tick)], ['Strefa', '5 pól']];
+    return [['Obrażenia', '' + Math.round(st.dmg)], ['Tempo', num(st.rate) + '/s'], ['Zasięg', num(st.range)]];
+  }
+  function towerTip(t) {
+    var s = S(), leg = t.type === 'legend', d = GAME.def(t), P = t.path ? DATA.PATHS[t.path] : null, ups = [], notes = GAME.stats(t).notes.slice();
+    if (P) {
+      ups.push(['I', P.n, P.one]);
+      t.cards.forEach(function (id, i) { var c = P.cards.filter(function (x) { return x[0] === id; })[0]; ups.push([ROMAN[i + 1], c[1], c[2]]); });
+      var pm = t.mastery && P.m.filter(function (x) { return x[0] === t.mastery; })[0];
+      if (pm) ups.push(['IV', pm[1], pm[2]]);
+    }
+    var gm = leg && t.mastery && s.f.leg.m.filter(function (x) { return x[0] === t.mastery; })[0];
+    if (gm) ups.push(['★', gm[1], gm[2]]);
+    if (!leg && d.atk !== 'pulse' && d.atk !== 'keg') notes.push('Cel: ' + (t.mode === 'strong' ? 'najsilniejszy wróg' : 'pierwszy na drodze'));
+    if (leg) notes.push('Brama nie korzysta z pól specjalnych');
+    if (s.phase === 'wave' && GAME.slowed(t)) notes.unshift('Boss w pobliżu: strzela o ' + slowCut() + '% rzadziej');
+    return { kind: 'tower', at: worldAt(t.c, t.r, leg ? 6 : 12, leg ? 66 : 34), sprite: leg ? 'gate_' + s.f.id + '_v' : towerSprite(t),
+      col: leg ? '#f0be46' : P ? P.col : '#c9d4df', title: tName(t.type),
+      sub: leg ? 'Brama · ' + (gm ? 'mistrzostwo: ' + gm[1] : 'bez mistrzostwa') : P ? 'Ścieżka: ' + P.n + ' · poziom ' + ROMAN[t.level - 1] : 'Bez ulepszeń',
+      stats: statTiles(t), desc: d.info, ups: ups, notes: notes };
+  }
+  /* wieża z paska budowy: liczby nowej, nieulepszonej wieży */
+  function shopTip(type, el) {
+    var s = S(), leg = type === 'legend', d = leg ? s.f.leg : DATA.TOWERS[type], max = leg ? 1 : 3, locked = !GAME.unlocked(type);
+    var dmg = Math.round(d.dmg * s.mods.tdmg);
+    return { kind: 'shop', at: elementAt(el, 52), sprite: leg ? 'gate_' + s.f.id + '_v' : 't_' + s.f.id + '_' + type, col: leg ? '#f0be46' : '#c9d4df', title: tName(type),
+      sub: locked ? 'Odblokuje się w fali ' + GAME.unlockWave(type) : leg ? 'Brama do postawienia nad prostą drogą' : 'Wieża do postawienia',
+      stats: leg ? [['Obrażenia', '' + dmg], ['Co ile', secs(d.tick)], ['Strefa', '5 pól']] : [['Obrażenia', '' + dmg], ['Tempo', num(d.rate) + '/s'], ['Zasięg', num(d.range)]],
+      desc: d.info, ups: leg ? d.m.map(function (m) { return ['★', m[1], m[2]]; }) : [],
+      notes: ['Cena: ' + GAME.cost(type) + ' zł', 'Masz ' + GAME.count(type) + ' z ' + max].concat(leg ? ['Mistrzostwo za 2 punkty ulepszeń'] : []) };
+  }
+  function castleTip() {
+    var s = S(), c = s.castle, cc = s.road.castle, notes = [];
+    if (s.hc) notes.push('Hardcore: po pokonaniu bossa zamek odzyskuje ' + (DATA.HARDCORE.bossHeal + (s.f.hcHeal || 0)) + ' HP');
+    return { kind: 'castle', sprite: 'castle_' + s.f.id, col: s.f.col, title: s.f.n, sub: 'Twój zamek · poziom ' + c.lvl,
+      at: function () { return { x: L.bx + (sx(cc[0][0]) + sx(cc[1][0])) / 2 * L.k, y: L.by + (sy(cc[0][1]) + sy(cc[2][1])) / 2 * L.k - 4, r: 62 }; },
+      stats: [['HP zamku', s.hp + '/' + s.hpMax], ['Poziom', '' + c.lvl], ['Do awansu', Math.max(0, Math.ceil(c.need - c.xp)) + ' XP']],
+      desc: upper(s.f.trait) + '.',
+      ups: ['q', 'e', 'r'].map(function (k) { return [SKILL_ICO[k], GAME.skillName(k), c.sk[k] ? 'Poziom ' + c.sk[k] + '.' : 'Zablokowana.']; }), notes: notes };
+  }
+  function fieldTip(cell) {
+    var kind = S().fields[cell.c + ',' + cell.r], f = DATA.FIELDS[kind];
+    var stats = { hill: [['Zasięg wieży', '+20%']], power: [['Tempo wieży', '+15%']], gold: [['Złoto po fali', '+8 zł']], rock: [] }[kind];
+    return { kind: 'field', at: worldAt(cell.c, cell.r, 0, 28), icon: f.ico || '⬣', col: f.col, title: f.n, sub: 'Pole specjalne', stats: stats, desc: f.long,
+      notes: kind === 'rock' ? [] : ['Brama nie korzysta z pól specjalnych'] };
+  }
+  function isCastleCell(c, r) { return S().road.castle.some(function (p) { return p[0] === c && p[1] === r; }); }
+  /* co leży pod palcem na planszy: wieża, zamek (także jego czubek nad polami) albo pole specjalne */
+  function boardTip(cell, tower) {
+    if (tower) return function () { return S().towers.indexOf(tower) >= 0 ? towerTip(tower) : null; };
+    if (isCastleCell(cell.c, cell.r) || isCastleCell(cell.c, cell.r + 1)) return castleTip;
+    if (S().fields[cell.c + ',' + cell.r]) return function () { return fieldTip(cell); };
+    return null;
+  }
+  /* zamyka je dopiero nowe stuknięcie (puszczenie przytrzymanego palca nie liczy się) */
+  $('tip').addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); if (tip) tip.down = ev.pointerId; });
+  $('tip').addEventListener('pointerup', function (ev) {
+    ev.stopPropagation();
+    if (!tip || tip.down !== ev.pointerId) return;
+    ghostUntil = now() + 0.45;
+    closeTip();
+  });
+  document.addEventListener('pointermove', function (ev) { if (press && ev.pointerId === press.id && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 10) holdCancel(); });
+  ['pointerup', 'pointercancel'].forEach(function (n) {
+    document.addEventListener(n, function (ev) {
+      if (press && ev.pointerId === press.id) holdCancel();
+      if (tip && tip.held === ev.pointerId) { tip.held = null; ghostUntil = now() + 0.45; }   // po puszczeniu nie ma „kliknięcia” w to, co było pod palcem
+    }, true);
+  });
+
   /* ---------- sterowanie planszą ---------- */
   function setFinger(ev) { var p = toStage(ev.clientX, ev.clientY); finger = { x: p.x, y: p.y, cx: ev.clientX, cy: ev.clientY }; }
-  function canControl() { return !modal && S() && w2.state !== 'open' && !sel; }
+  function canControl() { return !modal && S() && w2.state !== 'open' && !sel && !tip; }
   function tryBuild(type, cell) {
     var why = GAME.buildState(type) || GAME.placeState(type, cell.c, cell.r);
     if (why) { hint(why); say('bad', true); return false; }
@@ -1412,7 +1681,9 @@
     if (!canControl()) return;
     var type = ev.currentTarget.getAttribute('data-type');
     drag = { type: type, x: ev.clientX, y: ev.clientY, moved: false, touch: ev.pointerType !== 'mouse', id: ev.pointerId };
-    try { ev.currentTarget.releasePointerCapture(ev.pointerId); } catch (e) { }
+    var button = ev.currentTarget;
+    holdStart(ev, function () { return shopTip(type, button); });
+    try { button.releasePointerCapture(ev.pointerId); } catch (e) { }
     ev.preventDefault();
   }
   /* Przyciski leżą na mapie, więc na części ekranów któryś zasłania wieżę. Między falami stuknięcie dokładnie w pole
@@ -1425,6 +1696,7 @@
     ev.stopPropagation(); ev.preventDefault();
     setFinger(ev);
     drag = { tower: t, routed: true, x: ev.clientX, y: ev.clientY, moved: false, touch: ev.pointerType !== 'mouse', id: ev.pointerId };
+    holdStart(ev, boardTip(cell, t));
   }, true);
   $('twbtn').addEventListener('click', function () { if (canControl()) { say('tap'); setDrawer(!drawerOpen); } });
   cv.addEventListener('pointerdown', function (ev) {
@@ -1440,6 +1712,9 @@
       var under = GAME.towerAt(cell.c, cell.r + 1);
       if (under) t = under;
     }
+    /* przytrzymanie pola specjalnego pokazuje pole, nawet gdy wieża z pola poniżej sięga na nie swoim czubkiem */
+    var make = boardTip(cell, GAME.towerAt(cell.c, cell.r) || (S().fields[cell.c + ',' + cell.r] ? null : t));
+    if (make) holdStart(ev, make);
     if (t) drag = { tower: t, x: ev.clientX, y: ev.clientY, moved: false, touch: ev.pointerType !== 'mouse', id: ev.pointerId };
     else {
       var f = S().fields[cell.c + ',' + cell.r];
@@ -1454,12 +1729,7 @@
         if (drag.tower && S().phase !== 'build') { hint('Wieże można przestawiać tylko między falami'); drag = null; return; }
         if (drag.type && !drag.place) { var why = GAME.buildState(drag.type); if (why) { hint(why); drag = null; return; } buildType = null; }
         drag.moved = true;
-        pan = 0;
-        if (drag.tower) {             // przestawianie: przybliż tak, żeby wieża została pod palcem
-          var k = L.bw / W, wy = sy(drag.tower.r) * k;
-          pan = clamp(wy * L.zoom - (finger.y - liftAt(finger.y)), 0, panMax());
-        }
-        updatePlacing(0);
+        updatePlacing();
         SFX.buzz('pick');
       }
       if (drag.moved) hover = overCancel(finger) ? null : cellAt(ev.clientX, ev.clientY, drag.touch);
@@ -1471,7 +1741,6 @@
     setFinger(ev);
     /* Telefon wysyła po puszczeniu palca jeszcze "kliknięcie" w to, co właśnie się pojawiło (panel, HUD): ignorujemy je. */
     if (d.touch || d.routed) ghostUntil = now() + 0.45;
-    /* pole liczymy przy jeszcze przybliżonej planszy */
     var cell = d.moved ? (overCancel(finger) ? null : cellAt(ev.clientX, ev.clientY, d.touch)) : cellAt(ev.clientX, ev.clientY);
     drag = null;
     if (modal || !S()) return;
@@ -1498,7 +1767,7 @@
         hover = null;
       } else select(d.tower);
     }
-    updatePlacing(0);
+    updatePlacing();
     updatePanel();
   });
   document.addEventListener('pointercancel', function () { drag = null; hover = null; });
@@ -1519,6 +1788,7 @@
       return;
     }
     if (!S()) return;
+    if (tip) { if (ev.key === 'Escape') closeTip(); return; }
     if (ev.key === 'Escape') {
       if (sel) closeU5(); else if (drawerOpen) setDrawer(false); else if (buildType) { buildType = null; hover = null; } else if (isOpen()) setW2('idle'); else openMenu();
     } else if (!canControl()) return;
@@ -1531,6 +1801,7 @@
   window.addEventListener('resize', layout);
   /* Aplikacja schodzi w tło: zapisz, wstrzymaj grę i dźwięk. */
   function appPause() {
+    closeTip();
     tickClock(); saveClock();
     if (S() && !S().result && !inMenu()) persist();
     if (S() && !modal && !S().result && !sel && !isOpen()) openMenu();
@@ -1543,7 +1814,8 @@
   /* Przycisk „Wstecz” w Androidzie (wariant K5): w grze tylko pauzuje i nic więcej. Nie wznawia, nie wychodzi do menu
      i nie zamyka aplikacji; wznawia przycisk fali, a do menu prowadzi kółko „Menu”. */
   function back() {
-    if (S() && !modal && !S().result && !isOpen()) { openMenu(); updatePlacing(0); updatePanel(); }
+    if (tip) { closeTip(); return 'ok'; }
+    if (S() && !modal && !S().result && !isOpen()) { openMenu(); updatePlacing(); updatePanel(); }
     return 'ok';
   }
 
@@ -1556,7 +1828,8 @@
     tickW2();
     var s = S();
     /* gra stoi, gdy otwarte jest okno, menu przycisku fali albo panel wieży */
-    if (s && !modal && !s.result && !isOpen() && !sel) {
+    if (tip && (modal || !s || s.result || sel)) closeTip();
+    if (s && !modal && !s.result && !isOpen() && !sel && !(tip && !s.hc)) {      // opis wieży zatrzymuje grę, ale nie w Hardcore
       var left = dt * speed;
       while (left > 1e-6) { var step = Math.min(1 / 30, left); GAME.update(step); left -= step; if (s.result) break; }
     }
@@ -1569,15 +1842,17 @@
       if (s.result && !s.ended) { s.ended = true; endScreen(); }     // raz na grę: wynik zapisuje się tylko raz
     }
     keepAwake(!!(s && !modal && !s.result));
-    updatePlacing(dt);
+    updatePlacing();
     draw();
+    updateBuffRing();
     panelT -= dt;
     if (panelT <= 0) { panelT = 0.15; if (s) updatePanel(); }
     requestAnimationFrame(frame);
   }
 
+  if (document.fonts && document.fonts.load) document.fonts.load('700 38px BibMono');
   loadAssets(function () {
-    try { var c0 = JSON.parse(fetchStore(SET) || 'null'); if (c0) { cfg.sound = c0.sound !== false; cfg.vib = c0.vib !== false; cfg.nick = cleanNick(c0.nick); cfg.share = c0.share === true ? true : c0.share === false ? false : null; } } catch (e) { }
+    try { var c0 = JSON.parse(fetchStore(SET) || 'null'); if (c0) { cfg.sound = c0.sound !== false; cfg.vib = c0.vib !== false; cfg.nick = cleanNick(c0.nick); cfg.shareV = c0.shareV === 2 ? 2 : 0; cfg.share = c0.share === false ? false : c0.share === true && cfg.shareV === 2 ? true : null; if (c0.share === true && cfg.share === null) ONLINE.clear(); } } catch (e) { }
     SFX.set(cfg.sound, cfg.vib);
     if (APP) document.body.classList.add('app');
     try { var p = JSON.parse(fetchStore(PICK) || 'null'); if (p && p.diff && DATA.DIFF[p.diff]) { pick.diff = p.diff; pick.faction = p.faction; } } catch (e) { }
@@ -1590,10 +1865,10 @@
   window.__appPause = appPause;
   window.__demo = {
     newGame: function (o) { clearTimeout(introT); pick.faction = o.faction; pick.diff = o.diff; GAME.newGame(o); begin(); hide(); },
-    select: select, upgrade: function (t) { select(t); u5.view = 'cards'; renderU5(); }, refresh: function () { updatePanel(); updatePlacing(0); draw(); },
+    select: select, upgrade: function (t) { select(t); u5.view = 'cards'; renderU5(); }, refresh: function () { updatePanel(); updatePlacing(); draw(); },
     menu: menuScreen, main: mainMenu, ranking: ranking, placing: function (type, cell) { buildType = type; hover = cell; }, resize: layout, openMenu: openMenu, waveText: waveText, waveDone: waveDone,
-    state: function () { return { modal: modal, sel: sel, w2: w2.state, speed: speed, buildType: buildType, placing: isPlacing(), pan: pan, drawer: drawerOpen, layout: L }; },
-    drawer: setDrawer,
+    state: function () { return { tip: tip ? tip.kind : null, modal: modal, sel: sel, w2: w2.state, speed: speed, buildType: buildType, placing: isPlacing(), drawer: drawerOpen, layout: L }; },
+    drawer: setDrawer, marks: marks,
     tick: function (ts) { frame(ts); }
   };
 })();

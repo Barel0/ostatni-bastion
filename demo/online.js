@@ -3,7 +3,7 @@
 var ONLINE = (function () {
   'use strict';
   var URL = 'https://script.google.com/macros/s/AKfycbzngbD_XGzJPH02Abr0oJIbzsRdmFxOeiraFAy1B6Hgz3efx4j2BBa5AEvdJ1vWgWzuzw/exec';
-  var OUTBOX = 'bib-demo2-outbox', CACHE = 'bib-demo2-public', MAX_QUEUE = 30, WAIT = 15000, NICK_MAX = 12;
+  var OUTBOX = 'bib-demo2-outbox', CACHE = 'bib-demo2-public', PLAYER = 'bib-demo2-player', MAX_QUEUE = 30, WAIT = 15000, NICK_MAX = 12;
   var DIFFS = ['easy', 'normal', 'hard', 'hardcore'], CASTLES = ['crown', 'forest', 'guild', 'order', 'citadel', 'academy', 'pirates', 'forge'];
   var sending = null;
 
@@ -13,6 +13,16 @@ var ONLINE = (function () {
   /* nick trafia do HTML i do arkusza: bez znaków specjalnych i bez początku, który arkusz uznałby za formułę */
   function cleanNick(v) { return String(v || '').replace(/[<>&"'`=\\\x00-\x1f]/g, '').replace(/^[\s+\-@]+/, '').slice(0, NICK_MAX); }
   function newId() { return 'r-' + Date.now().toString(36) + '-' + (Math.random().toString(36) + '00000000').slice(2, 10); }
+
+  /* losowy numer gracza w tym telefonie: razem z nickiem pozwala serwerowi zostawić na liście tylko najlepszy wynik */
+  function playerId() {
+    var p = read(PLAYER, '');
+    if (typeof p !== 'string' || !/^p-[a-z0-9-]{8,40}$/.test(p)) {
+      p = 'p-' + Date.now().toString(36) + '-' + (Math.random().toString(36) + '000000000000').slice(2, 14);
+      write(PLAYER, p);
+    }
+    return p;
+  }
 
   /* zapytanie z limitem czasu; odpowiedź musi być obiektem JSON */
   function request(options) {
@@ -55,9 +65,9 @@ var ONLINE = (function () {
     DIFFS.forEach(function (d) {
       var list = lists && Array.isArray(lists[d]) ? lists[d] : [];
       out[d] = list.filter(function (e) {
-        return !!e && CASTLES.indexOf(e.castle) >= 0 && whole(e.wave) && e.wave >= 1 && e.wave <= 20 && whole(e.hp) && e.hp <= 99 && whole(e.time) && whole(e.score) && e.score <= 99999;
+        return !!e && CASTLES.indexOf(e.castle) >= 0 && whole(e.wave) && e.wave >= 1 && e.wave <= 20 && whole(e.hp) && e.hp <= 99 && whole(e.time) && whole(e.score) && e.score <= 1000000;
       }).slice(0, 10).map(function (e) {
-        return { id: String(e.id).slice(0, 40), nick: cleanNick(e.nick) || 'Anonim', castle: e.castle, wave: e.wave, hp: e.hp, time: e.time, score: e.score };
+        return { id: String(e.id).slice(0, 40), key: String(e.key || '').replace(/[^a-z0-9]/gi, '').slice(0, 32), nick: cleanNick(e.nick) || 'Anonim', castle: e.castle, wave: e.wave, hp: e.hp, time: e.time, score: e.score };
       });
     });
     return out;
@@ -76,5 +86,5 @@ var ONLINE = (function () {
     });
   }
 
-  return { cleanNick: cleanNick, newId: newId, add: add, flush: flush, clear: clear, queue: queue, cached: cached, load: load, clean: clean, NICK_MAX: NICK_MAX };
+  return { cleanNick: cleanNick, newId: newId, playerId: playerId, add: add, flush: flush, clear: clear, queue: queue, cached: cached, load: load, clean: clean, NICK_MAX: NICK_MAX };
 })();
