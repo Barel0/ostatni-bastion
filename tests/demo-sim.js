@@ -6,8 +6,12 @@ const GAME = require(path.join('..', 'demo', 'game.js'));
 const N = +process.argv[2] || 40;
 const diffs = (process.argv[3] || 'easy,normal,hard,hardcore').split(',');
 // strojenie: GATE="crown=1.5,forest=2" mnoży siłę bram, HCHP=mnożnik HP w Hardcore
-if (process.env.GATE) for (const part of process.env.GATE.split(',')) { const [id, k] = part.split('='); const L = DATA.FACTIONS.find(f => f.id === id).leg; for (const key of ['dmg', 'grate']) if (L[key]) L[key] *= +k; }
+if (process.env.GATE) for (const part of process.env.GATE.split(',')) { const [id, k] = part.split('='); const L = DATA.FACTIONS.find(f => f.id === id).leg; for (const key of ['dmg', 'grate', 'salvo', 'minion', 'bossHit', 'lava']) if (L[key]) L[key] *= +k; }
 if (process.env.HCHP) DATA.DIFF.hardcore.hp *= +process.env.HCHP;
+// strojenie: TDMG="citadel=1.1" nadpisuje mnożnik obrażeń wież frakcji
+if (process.env.TDMG) for (const part of process.env.TDMG.split(',')) { const [id, k] = part.split('='); DATA.FACTIONS.find(f => f.id === id).mods.tdmg = +k; }
+// strojenie: SET="forge.hp=3,forge.mods.cost=1.3,pirates.leg.salvo=700" podmienia dowolną liczbę frakcji
+if (process.env.SET) for (const part of process.env.SET.split(',')) { const [key, v] = part.split('='); const [id, ...path] = key.split('.'); let o = DATA.FACTIONS.find(f => f.id === id); while (path.length > 1) o = o[path.shift()]; o[path[0]] = +v; }
 // strojenie: HPK=mnożnik HP wrogów
 if (process.env.HPK) for (const k in DATA.DIFF) DATA.DIFF[k].hp *= +process.env.HPK;
 let seed = 1;
@@ -134,7 +138,9 @@ function run(fid, diff, k) {
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 for (const d of diffs) {
   const all = [];
-  for (let i = 0; i < N; i++) all.push(run(DATA.FACTIONS[i % 4].id, d, i));
+  // ONLY="citadel,forge" gra tylko wybranymi frakcjami; numer gry wyznacza mapę i wrogów, więc każda frakcja ma te same
+  const facs = process.env.ONLY ? DATA.FACTIONS.filter(f => process.env.ONLY.split(',').includes(f.id)) : DATA.FACTIONS;
+  for (let i = 0; i < N; i++) all.push(run(facs[i % facs.length].id, d, Math.floor(i / facs.length)));
   const wins = all.filter(r => r.res === 'win');
   const grp = key => [...new Set(all.map(r => r[key]))].sort().map(v => { const g = all.filter(r => r[key] === v); return v + ' ' + Math.round(100 * g.filter(r => r.res === 'win').length / g.length) + '%'; }).join(' | ');
   console.log(d.padEnd(8), 'wygrane', wins.length + '/' + N, '(' + Math.round(100 * wins.length / N) + '%)', 'śr. fala', avg(all.map(r => r.wave)).toFixed(1));

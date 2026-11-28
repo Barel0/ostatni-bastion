@@ -4,7 +4,7 @@ var ONLINE = (function () {
   'use strict';
   var URL = 'https://script.google.com/macros/s/AKfycbzngbD_XGzJPH02Abr0oJIbzsRdmFxOeiraFAy1B6Hgz3efx4j2BBa5AEvdJ1vWgWzuzw/exec';
   var OUTBOX = 'bib-demo2-outbox', CACHE = 'bib-demo2-public', MAX_QUEUE = 30, WAIT = 15000, NICK_MAX = 12;
-  var DIFFS = ['easy', 'normal', 'hard', 'hardcore'], CASTLES = ['crown', 'forest', 'guild', 'order'];
+  var DIFFS = ['easy', 'normal', 'hard', 'hardcore'], CASTLES = ['crown', 'forest', 'guild', 'order', 'citadel', 'academy', 'pirates', 'forge'];
   var sending = null;
 
   function read(key, fallback) { try { var v = JSON.parse(localStorage.getItem(key)); return v || fallback; } catch (e) { return fallback; } }

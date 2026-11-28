@@ -79,7 +79,7 @@ for f in spec4.FACTIONS:
         clear_meshes()
         fit_model(hexm(spec4.TYPES[tid][1], f['col']), 1.65, 2.3)
         shoot('t_%s_%s' % (f['id'], tid))
-    # piąta wieża to brama: renderuje ją render_gates.py
+    # piąta wieża to brama; zamki, wieże i bramy z tego skryptu nadpisuje potem render_art.py
     clear_meshes()
     if f['castle'] == 'building_townhall_castle':
         for base, dx, dy, w in [('building_tent', -1.15, -1.0, 1.65), ('building_home_A', 1.15, -.85, 1.55), ('building_home_B', .1, .55, 2.6)]:

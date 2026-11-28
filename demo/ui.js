@@ -128,6 +128,19 @@
       g.globalAlpha = 1;
     }
   }
+  /* to, co brama zostawia na drodze (kręgi, runy, lawa): osobny obrazek, rysowany pod wrogami */
+  function drawGateGround(g, t, alpha) {
+    if (alpha !== undefined) g.globalAlpha = alpha;
+    sprite(g, 'gateg_' + S().f.id + '_' + t.o, sx(t.c), sy(t.r) + 22, 1);
+    g.globalAlpha = 1;
+  }
+  /* kościany sługa: idzie pod prąd; zielona poświata odróżnia go od wrogów */
+  function drawMinion(g, m) {
+    var x = sx(m.x), y = sy(m.y) + FOOT, k = m.knight ? 1.3 : 1;
+    g.fillStyle = 'rgba(70,255,170,.38)'; ellipse(g, x, y, 26 * k, 12 * k); g.fill();
+    g.strokeStyle = '#6dffc0'; g.lineWidth = 2.5; ellipse(g, x, y, 26 * k, 12 * k); g.stroke();
+    sprite(g, 'e_night_3_' + m.dir + '_' + (Math.floor(m.walk) % 6), x, y, k, m.flip);
+  }
   function drawGate(g, t, alpha) {
     if (alpha !== undefined) g.globalAlpha = alpha;
     drawOutlined(g, outlined(gateSprite(t), '#000000', 0, 3.2, false), sx(t.c), sy(t.r) + 22);
@@ -435,7 +448,7 @@
     tctx.setTransform(K, 0, 0, K, L.ox * K, L.oy * K);
     if (sel.type === 'legend') {
       GAME.zoneCells(sel.k).forEach(function (p) { tctx.strokeStyle = 'rgba(255,236,130,.9)'; tctx.lineWidth = 2.5; rr(tctx, sx(p[0]) - 34, sy(p[1]) - 34, 68, 68, 10); tctx.stroke(); });
-      gateRings(tctx, sel); drawGate(tctx, sel);
+      gateRings(tctx, sel); drawGateGround(tctx, sel); drawGate(tctx, sel);
     } else {
       var st = GAME.stats(sel);
       tctx.strokeStyle = 'rgba(255,255,255,.9)'; tctx.lineWidth = 2.5; ellipse(tctx, sx(sel.c), sy(sel.r), (st.range + 0.05) * CW, (st.range + 0.05) * CW); tctx.stroke();
@@ -479,6 +492,8 @@
       if (!why) { drawRange(ctx, gt); ghost = gt; }
     }
 
+    s.towers.forEach(function (t) { if (t.type === 'legend' && !(drag && drag.moved && drag.tower === t)) drawGateGround(ctx, t); });
+    if (ghost && ghost.type === 'legend') drawGateGround(ctx, ghost, 0.66);
     var list = [];
     var cc = s.road.castle, cx = (sx(cc[0][0]) + sx(cc[1][0])) / 2, cy = (sy(cc[0][1]) + sy(cc[2][1])) / 2;
     list.push({ y: cy + 52, f: function () { sprite(ctx, 'castle_' + s.f.id, cx, cy + 46, 1); if (burning()) drawCastleFire(ctx, cx, cy); } });
@@ -492,6 +507,7 @@
     });
     s.enemies.forEach(function (e) { list.push({ y: sy(e.y) + FOOT, f: function () { drawEnemy(ctx, e); } }); });
     s.kegs.forEach(function (k) { list.push({ y: sy(k.y) + 12, f: function () { drawKeg(ctx, k); } }); });
+    s.minions.forEach(function (m) { if (m.x !== undefined) list.push({ y: sy(m.y) + FOOT + 1, f: function () { drawMinion(ctx, m); } }); });
     list.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.f(); });
     if (ghost) { if (ghost.type === 'legend') drawGate(ctx, ghost, 0.66); else drawTower(ctx, ghost, sx(ghost.c), sy(ghost.r) + 22, 0.62); }
     s.saws.forEach(function (w) { if (w.x !== undefined) drawSaw(ctx, w); });
@@ -511,8 +527,8 @@
   function setHTML(id, html) { if (cache[id] !== html) { cache[id] = html; $(id).innerHTML = html; return true; } return false; }
   function setText(id, t) { if (cache['t' + id] !== t) { cache['t' + id] = t; $(id).textContent = t; } }
   function types() { return S().f.tw.concat(['legend']); }
-  function tName(type) { return type === 'legend' ? S().f.leg.n : DATA.TOWERS[type].n; }
-  var SKILL_ICO = { q: '🏹', e: '🛡', r: '👑' }, SKILL_CD = { q: 18, e: 22, r: 28 };
+  function tName(type) { return GAME.towerName(type); }
+  var SKILL_ICO = { q: '🏹', e: '🛡', r: '👑' };
   function initPanel() {
     cache = {};
     var box = $('towers');
@@ -574,7 +590,7 @@
       var b = $('sk-' + k), lv = s.castle.sk[k], cd = s.castle.cd[k];
       var html = (lv ? SKILL_ICO[k] : '🔒') + '<span>' + GAME.skillName(k) + (lv > 1 ? ' ' + lv : '') + '</span>';
       if (cache['sk' + k] !== html) { cache['sk' + k] = html; b.lastChild.innerHTML = html; }
-      b.firstChild.style.background = cd > 0 ? 'conic-gradient(#000b ' + Math.round(100 * Math.min(1, cd / SKILL_CD[k])) + '%, transparent 0)' : '';
+      b.firstChild.style.background = cd > 0 ? 'conic-gradient(#000b ' + Math.round(100 * Math.min(1, cd / GAME.skillCd(k))) + '%, transparent 0)' : '';
       b.classList.toggle('off', !(lv && s.phase === 'wave' && cd <= 0));
     });
     $('star').style.display = s.castle.pending && !modal ? 'block' : 'none';
@@ -797,7 +813,7 @@
   }
   function infoHTML(t) {
     var s = S(), st = GAME.stats(t), d = GAME.def(t), P = t.path ? DATA.PATHS[t.path] : null;
-    var html = '<p><b>' + d.n + '</b><br>' + (t.type === 'legend' ? d.info : d.d) + '</p>';
+    var html = '<p><b>' + tName(t.type) + '</b><br>' + (t.type === 'legend' ? d.info : d.d) + '</p>';
     if (P) {
       html += '<p style="color:' + P.col + '"><b>I · ' + P.n + '</b><br>' + P.one + '</p>';
       t.cards.forEach(function (id, i) { var c = P.cards.filter(function (x) { return x[0] === id; })[0]; html += '<p><b>' + ['II', 'III'][i] + ' · ' + c[1] + '</b><br>' + c[2] + '</p>'; });
@@ -846,7 +862,7 @@
       return '<button class="' + it.cls + '" data-u="' + it.act + '" aria-label="' + it.aria + '"' + (it.off ? ' disabled' : '') + ' style="left:' + Math.round(it.x - it.d / 2) + 'px;top:' + Math.round(it.y - it.d / 2) + 'px;width:' + it.d + 'px;height:' + it.d + 'px">' + it.html + '</button>';
     }).join('');
     var col = t.path ? DATA.PATHS[t.path].col : t.type === 'legend' ? '#ffd23f' : '#fff';
-    html += '<div class="pill" id="upill"><b style="color:' + col + '">' + def.n + ' · ' + pathLabel(t) + '</b>' + statLine(t) + '</div>';
+    html += '<div class="pill" id="upill"><b style="color:' + col + '">' + tName(t.type) + ' · ' + pathLabel(t) + '</b>' + statLine(t) + '</div>';
     if (u5.info) html += '<div class="panel" id="upanel">' + infoHTML(t) + '</div>';
     $('u5').innerHTML = html;
     /* pigułka z nazwą: w wolnym miejscu nad albo pod przyciskami */
@@ -930,12 +946,14 @@
   function pathKey() { return '<div class="legend-key">' + DATA.PATH_IDS.map(function (id) { return '<span style="border-color:' + DATA.PATHS[id].col + '">' + DATA.PATHS[id].n + '</span>'; }).join('') + '</div>'; }
 
   /* intro: logo → nazwa gry → menu główne; twarde cięcia, stuknięcie przeskakuje */
+  var titleImg = new Image();
+  titleImg.src = 'logo-a5.webp';       // logo A5 „Płonący bastion”; wczytane zawczasu, żeby było od pierwszej klatki
+  var menuImgs = ['logo-nazwa.webp', 'logo-ogien.webp'].map(function (src) { var i = new Image(); i.src = src; return i; });
   function intro(step) {
     clearTimeout(introT);
     if (step === 0) show('<div class="scr logo" data-a="skip"><div class="name">m<i>AI</i>n<i>IA</i>c</div><div class="dev">dev<i>_</i></div></div>', 'intro-logo', true);
     else if (step === 1) {
-      show('<div class="scr titlescr" data-a="skip"><canvas id="tcastle" width="380" height="440"></canvas><h2>OSTATNI BASTION</h2></div>', 'intro-title', true);
-      thumb($('tcastle'), 'castle_crown');
+      show('<div class="scr titlescr" data-a="skip"><img src="logo-a5.webp" alt="Ostatni Bastion"></div>', 'intro-title', true);
     } else { mainMenu(); return; }
     introT = setTimeout(function () { intro(step + 1); }, 2000);
   }
@@ -1006,7 +1024,10 @@
   }
   function mainMenu() {
     var sv = savedData(), hot = !!(sv && sv.hc);
-    var html = (hot ? emberHTML(26, 0, 910, 300, 116, 280) : '') + '<div class="mtitle">OSTATNI<br>BASTION</div><i class="mline"></i>';
+    var html = (hot ? emberHTML(26, 0, 910, 300, 116, 280) : '');
+    /* nazwa w stylu logo A5 (szkic N1); przy zapisie Hardcore za nią płomienie */
+    if (hot) html += '<img class="mfire" src="logo-ogien.webp" alt="">';
+    html += '<img class="mname" src="logo-nazwa.webp" alt="Ostatni Bastion">';
     html += '<button class="mbig mcont" data-a="resume"' + (sv ? '' : ' disabled') + '>' + mico('play') + '<span><b>Kontynuuj</b><small>' + (sv ? sv.info : 'brak zapisu') + '</small></span></button>';
     html += '<button class="mbig mnew" data-a="newgame">' + mico('fresh') + '<span><b>Nowa gra</b></span></button>';
     [['rank', 'Ranking'], ['set', 'Ustawienia'], ['who', 'Autorzy']].forEach(function (m, i) {
@@ -1193,15 +1214,33 @@
     plain(w.html, 'end');
   }
 
-  /* wybór zamku: tło i pozostałe zamki rozmyte, ostry tylko wybrany; w Hardcore dochodzi żar */
+  /* wybór zamku (szkic E3): 8 kafelków po lewej, po prawej szczegóły wybranego; w Hardcore dochodzi żar */
+  function chips(cls, list) { return '<div class="' + cls + '">' + list.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>'; }
+  function detailHTML() {
+    var f = DATA.FACTIONS.filter(function (x) { return x.id === pick.faction; })[0];
+    if (!f) return '<p class="fdempty">Wybierz zamek po lewej,<br>żeby zobaczyć jego wieże, bramę i umiejętności.</p>';
+    return '<canvas class="fdpic" width="540" height="500" data-th="castle_' + f.id + '" role="img" aria-label="' + f.n + '"></canvas><div class="fdtxt">' +
+      '<h2 style="color:' + f.col + '">' + f.n + '</h2><p class="fdtrait">' + f.trait + '</p>' +
+      '<em>Wieże</em>' + chips('fdtw', f.tw.map(function (t) { return f.tn[t]; })) +
+      '<em>Brama (od fali 15)</em>' + chips('fdgate', ['★ ' + f.leg.n]) +
+      '<em>Umiejętności zamku</em>' + chips('fdsk', ['q', 'e', 'r'].map(function (k) { return f.sk[k]; })) +
+      '<p class="hpl">🔥 start: 1 / ' + (20 + (f.hp || 0)) + ' HP</p></div>';
+  }
+  function paintDetail() {
+    var d = $('fdetail');
+    if (!d) return;
+    d.innerHTML = detailHTML();
+    Array.prototype.forEach.call(d.querySelectorAll('canvas[data-th]'), function (c) { thumb(c, c.getAttribute('data-th')); });
+  }
   function menuScreen() {
     closeU5(); setW2('idle'); buildType = null; drag = null; hover = null; setDrawer(false);
     $('fx').innerHTML = ''; $('hint').className = '';
     var hc = pick.diff === 'hardcore';
     var html = '<canvas id="menubg"></canvas><div class="shade"></div><div class="sel915"><h1>Wybierz zamek</h1>';
     DATA.FACTIONS.forEach(function (f, i) {
-      html += '<button class="fc' + (pick.faction === f.id ? ' on' : '') + '" data-f="' + f.id + '" style="left:' + (20 + i * 222) + 'px"><canvas width="300" height="320" data-th="castle_' + f.id + '"></canvas><b>' + f.n + '</b><span>' + f.trait + '</span><span class="gate">★ ' + f.leg.n + '</span><span class="hpl">🔥 start: 1 / ' + (20 + (f.hp || 0)) + ' HP</span></button>';
+      html += '<button class="fc' + (pick.faction === f.id ? ' on' : '') + '" data-f="' + f.id + '" aria-label="' + f.n + '" style="left:' + (14 + (i % 2) * 122) + 'px;top:' + (52 + (i >> 1) * 74) + 'px"><canvas width="196" height="120" data-th="castle_' + f.id + '"></canvas><i style="background:' + f.col + '"></i></button>';
     });
+    html += '<div id="fdetail"></div>';
     var xs = [[14, 78], [98, 94], [198, 74], [278, 112]];
     Object.keys(DATA.DIFF).forEach(function (k, i) { html += '<button class="df' + (pick.diff === k ? ' on' : '') + '" data-d="' + k + '" style="left:' + xs[i][0] + 'px;width:' + xs[i][1] + 'px">' + (k === 'hardcore' ? '☠ <b class="fire">' + DATA.DIFF[k].n + '</b>' : DATA.DIFF[k].n) + '</button>'; });
     /* nick na tę grę; zapamiętuje się dopiero po „Graj”, więc „Wstecz” nie zmienia ostatnio użytego */
@@ -1211,7 +1250,8 @@
     show(html, 'menu', true);
     $('box').className = (pick.faction ? 'picked ' : '') + (hc ? 'ishc' : '');
     drawMenuMap($('menubg'));
-    Array.prototype.forEach.call($('box').querySelectorAll('canvas[data-th]'), function (c) { thumb(c, c.getAttribute('data-th')); });
+    Array.prototype.forEach.call($('box').querySelectorAll('.fc canvas[data-th]'), function (c) { thumb(c, c.getAttribute('data-th')); });
+    paintDetail();
   }
   /* krótki opis zapisu na przycisku „Kontynuuj”; null, gdy zapisu nie da się odczytać */
   function savedInfo(text) {
@@ -1219,7 +1259,7 @@
       var d = JSON.parse(text);
       if (!d || d.v !== 2) return null;
       var f = DATA.FACTIONS.filter(function (x) { return x.id === d.faction; })[0];
-      return 'przed falą ' + (d.wave + 1) + ' · ' + DATA.DIFF[d.diff].n + (f ? ' · ' + f.n.split(' ')[1] : '');
+      return 'przed falą ' + (d.wave + 1) + ' · ' + DATA.DIFF[d.diff].n + (f ? ' · ' + f.short : '');
     } catch (e) { return null; }
   }
   function pickMenu() {
@@ -1228,6 +1268,7 @@
     Array.prototype.forEach.call(box.querySelectorAll('[data-f]'), function (b) { b.classList.toggle('on', b.getAttribute('data-f') === pick.faction); });
     Array.prototype.forEach.call(box.querySelectorAll('[data-d]'), function (b) { b.classList.toggle('on', b.getAttribute('data-d') === pick.diff); });
     box.querySelector('[data-a="new"]').disabled = !pick.faction;
+    paintDetail();
     updateGlow();
   }
   /* Okna nad grą; wszystko związane z Hardcore ma ogniste nagłówki (klasa hot). */
@@ -1247,13 +1288,13 @@
       '• <b>Reakcje:</b> Mróz + Stal (+25% Stali w spowolnionych), Ogień + Trucizna (wybuch), Mróz + Piorun (dodatkowy przeskok). Ogień zdejmuje spowolnienie.<br>' +
       '• <b>Ranking:</b> lista „Wszyscy” wymaga internetu. Swoje wyniki wysyłasz tylko za zgodą; zmienisz to w Ustawieniach. „Mój telefon” działa bez internetu.<br>' +
       '• <b>Sąsiedztwo:</b> każda inna ścieżka obok to +8% obrażeń (do +24%).<br>' +
-      '• <b>Hardcore:</b> zamek zaczyna z 1 HP i płonie, dopóki ma 30% HP lub mniej. Wrogowie są mocniejsi, bossowie mają losową odporność, a pokonany boss daje +2 HP. Do rankingu liczy się cały czas gry, także pauza; zegar stoi tylko w menu głównym i po wyjściu z gry.</p>' + pathKey() +
+      '• <b>Hardcore:</b> zamek zaczyna z 1 HP i płonie, dopóki ma 30% HP lub mniej. Wrogowie są mocniejsi, bossowie mają losową odporność, a pokonany boss daje +2 HP (Królewskiej Koronie i Twierdzy-Kuźni +3). Do rankingu liczy się cały czas gry, także pauza; zegar stoi tylko w menu głównym i po wyjściu z gry.</p>' + pathKey() +
       '<div class="btns"><button class="main" data-a="set">Wróć</button></div>', 'help');
   }
   function startInfo() {
     var s = S();
     plain('<h1>' + s.theme.n + '</h1><p style="font-size:15px;color:#fff">Wrogowie: <b>' + s.ef.n + '</b><br>' + s.ef.d + '</p>' +
-      (s.hc ? '<p style="color:#ffb08a"><b>Hardcore:</b> zamek zaczyna z 1 HP i płonie. Lecz go nagrodami za awans zamku; każdy pokonany boss daje +2 HP.</p>' : '') +
+      (s.hc ? '<p style="color:#ffb08a"><b>Hardcore:</b> zamek zaczyna z 1 HP i płonie. Lecz go nagrodami za awans zamku; każdy pokonany boss daje +' + (DATA.HARDCORE.bossHeal + (s.f.hcHeal || 0)) + ' HP.</p>' : '') +
       '<p>Droga została wylosowana. Obejrzyj ją i postaw wieże tam, gdzie obejmą jak najwięcej kratek.</p>' + pathKey() + '<div class="btns"><button class="main" data-a="close">Do boju</button></div>', 'start');
   }
   function castleScreen() {
@@ -1366,7 +1407,7 @@
     updatePanel();
     return !!t;
   }
-  function typeInfo(type) { var d = type === 'legend' ? S().f.leg : DATA.TOWERS[type]; return d.n + ': ' + d.d; }
+  function typeInfo(type) { var d = type === 'legend' ? S().f.leg : DATA.TOWERS[type]; return tName(type) + ': ' + d.d; }
   function buttonDown(ev) {
     if (!canControl()) return;
     var type = ev.currentTarget.getAttribute('data-type');

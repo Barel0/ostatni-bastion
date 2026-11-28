@@ -5,7 +5,7 @@
 var SHEET_NAME = 'wyniki';
 var HEAD = ['data', 'id', 'nick', 'trudnosc', 'zamek', 'fala', 'hp', 'czas_s', 'punkty', 'ukryj'];
 var DIFFS = ['easy', 'normal', 'hard', 'hardcore'];
-var CASTLES = ['crown', 'forest', 'guild', 'order'];
+var CASTLES = ['crown', 'forest', 'guild', 'order', 'citadel', 'academy', 'pirates', 'forge'];
 
 function sheet() {
   var book = SpreadsheetApp.getActiveSpreadsheet();
