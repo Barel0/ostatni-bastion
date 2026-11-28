@@ -126,7 +126,7 @@ var SFX = (function () {
 
   /* Wibracje (ms; tablica to wzór: wibracja, przerwa, wibracja…). W aplikacji obsługuje je Android, w przeglądarce navigator.vibrate. */
   var BUZZ = {
-    pick: [12], build: [25], bad: [30, 40, 30], upgrade: [15, 30, 35], sell: [20], pause: [30], wave: [45], done: [20, 60, 20, 60, 40],
+    pick: [12], corner: [18], cancel: [35, 40, 55], build: [25], bad: [30, 40, 30], upgrade: [15, 30, 35], sell: [20], pause: [30], wave: [45], done: [20, 60, 20, 60, 40],
     hurt: [70], boss: [80, 70, 130], win: [40, 60, 40, 60, 160], lose: [220, 90, 220]
   };
   var lastBuzz = 0;

@@ -116,11 +116,21 @@ button:disabled{opacity:.45;cursor:default}
 /* stawianie wieży */
 #place{left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:0;transition:opacity .2s;z-index:5}
 #stage.placing #place{opacity:1}
-#chip,#cancel{position:absolute;top:6px;padding:5px 12px;border-radius:20px;background:#000c;border:1px solid #fff5;font-size:12px;font-weight:700;text-align:center;white-space:nowrap}
+#chip{position:absolute;top:6px;padding:5px 12px;border-radius:20px;background:#000c;border:1px solid #fff5;font-size:12px;font-weight:700;text-align:center;white-space:nowrap}
 #chip{left:50%;transform:translateX(-50%)}
-#cancel{left:8px;width:190px}
-#stage.placing.tapmode #cancel{pointer-events:auto;cursor:pointer}
-#cancel.hot{background:#8c1f28;border-color:#ff9a92}
+/* anulowanie budowy: ćwiartki kopuł w rogach ekranu; w Hardcore żar */
+#corners{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.cnr .cfill{fill:rgba(255,45,70,.37)}.cnr.on .cfill{fill:rgba(255,45,70,.58)}
+.cnr .carc{fill:none;stroke:rgba(255,120,135,.92);stroke-width:2.4}
+.cnr.on .carc{stroke:#ffb3bd;stroke-width:4;filter:drop-shadow(0 0 7px #ff2d46)}
+.cnr .cx0,.cnr .cx1{fill:none;stroke-linecap:round}.cnr .cx0{stroke:#000;stroke-width:7}.cnr .cx1{stroke:#fff;stroke-width:3.6}
+.cnr text{display:none;fill:#fff;font-weight:800;text-anchor:middle;paint-order:stroke;stroke:#000;stroke-width:3.5px;stroke-linejoin:round}
+.cnr.on text{display:block}
+.cnr .cspark{display:none;fill:#ffb340;filter:drop-shadow(0 0 4px #ff6a00);animation:csp 1.6s linear infinite}
+@keyframes csp{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(0,-30px)}}
+.hc .cnr .cfill{fill:rgba(255,90,0,.38)}.hc .cnr.on .cfill{fill:rgba(255,105,0,.62)}
+.hc .cnr .carc{stroke:#ff8a1e;filter:drop-shadow(0 0 6px #ff6a00)}.hc .cnr.on .carc{stroke:#ffd23f;filter:drop-shadow(0 0 10px #ff6a00)}
+.hc .cnr text{fill:url(#cfire)}.hc .cnr .cspark{display:block}
 
 /* okienko z opisem po przytrzymaniu (O9 „Duże liczby”); w Hardcore żar S10 */
 #tip{left:0;top:0;right:0;bottom:0;display:none;z-index:8;touch-action:none;overflow:hidden}
@@ -437,7 +447,7 @@ button:disabled{opacity:.45;cursor:default}
     <button id="go" aria-label="Start fali, przytrzymaj 2 sekundy, żeby zatrzymać grę"></button>
     <div id="sparks"></div>
   </div>
-  <div id="place"><div id="chip"></div><div id="cancel">✕ puść tu, żeby anulować</div></div>
+  <div id="place"><svg id="corners" aria-hidden="true"></svg><div id="chip"></div></div>
   <div id="u5"></div>
   <div id="tip"></div>
   <div id="hint"></div>

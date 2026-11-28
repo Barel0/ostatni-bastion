@@ -2,7 +2,7 @@
 
 ## Czego potrzebujesz
 - telefonu z **Androidem 7.0 lub nowszym** (na iPhonie ta wersja nie działa),
-- pliku **`OstatniBastion-0.7.apk`** (około 3,5 MB) od autora gry.
+- pliku **`OstatniBastion-0.8.apk`** (około 3,5 MB) od autora gry.
 
 Gra działa **bez internetu**. Aplikacja korzysta z sieci tylko dla publicznego rankingu (patrz [Ranking i prywatność](#ranking-i-prywatność)) i może wibrować.
 
@@ -24,7 +24,7 @@ Nie wysyłaj pliku mailem przez Gmail, bo blokuje załączniki APK. Niektóre ko
 
 ## 2. Zainstaluj
 1. Otwórz aplikację **Pliki** (na Samsungu: **Moje pliki**) i wejdź do folderu **Pobrane**.
-2. Stuknij `OstatniBastion-0.7.apk`.
+2. Stuknij `OstatniBastion-0.8.apk`.
 3. Telefon powie, że z tego źródła nie można instalować aplikacji. Stuknij **Ustawienia**.
 4. Włącz **Zezwalaj z tego źródła** (może się nazywać „Instaluj nieznane aplikacje”). Dotyczy to tylko aplikacji, z której otwierasz plik.
 5. Wróć i stuknij **Zainstaluj**, a potem **Otwórz**.
@@ -50,11 +50,11 @@ Pracodawca może całkowicie zablokować instalowanie takich aplikacji. Użyj pr
 ## Aktualizacja gry
 1. Pobierz nowszy plik APK.
 2. Zainstaluj go **na starej wersji**. **Nie odinstalowuj gry**, bo odinstalowanie kasuje zapisy.
-3. Po aktualizacji do 0.7 gra po skończonej rozgrywce jeszcze raz zapyta o zgodę na wysyłanie wyników.
+3. Jeśli aktualizujesz z wersji starszej niż 0.7, gra po skończonej rozgrywce jeszcze raz zapyta o zgodę na wysyłanie wyników.
 
 ## Jak się gra (w skrócie)
 - Trzymaj telefon **poziomo**.
-- **Budowa:** stuknij **Wieże**, a potem przeciągnij wieżę z paska na mapę. Żeby anulować, puść ją w lewym górnym rogu.
+- **Budowa:** stuknij **Wieże**, a potem przeciągnij wieżę z paska na mapę. Żeby anulować, puść ją w którymkolwiek rogu ekranu.
 - **Start fali:** krótko stuknij okrągły przycisk w prawym dolnym rogu.
 - **Pauza:** przytrzymaj ten przycisk przez 2 sekundy. Tam zmienisz prędkość i wejdziesz do menu. Wznawia ten sam przycisk.
 - **Ulepszanie:** stuknij postawioną wieżę.

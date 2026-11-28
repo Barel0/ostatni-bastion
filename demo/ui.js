@@ -243,6 +243,8 @@
       if (S()) buildGround();
     }
     paintGlow();
+    drawCorners();
+    if (wasPlacing && finger) { var fp = toStage(finger.cx, finger.cy); finger.x = fp.x; finger.y = fp.y; updatePlacing(); }   // po zmianie rozmiaru palec liczy się od nowa
     if (sel) renderU5();
     if (tip) renderTip();
   }
@@ -263,7 +265,38 @@
 
   /* ---------- tryb stawiania: HUD znika, plansza zostaje w tym samym rozmiarze ---------- */
   function isPlacing() { return !!(S() && (buildType || (drag && drag.moved))); }
-  function overCancel(p) { return !!p && p.x < 206 && p.y < 44; }
+  /* Anulowanie: ćwiartki kopuł w czterech rogach ekranu, poza polami do budowy. Promień dobiera się do ekranu: przy każdym
+     rogu najwyżej tyle, żeby kopuła nie weszła na planszę (z boku zostaje zawsze co najmniej 60 jednostek). */
+  var CORNER = 120;
+  function corners() { return [{ x: 0, y: 0 }, { x: L.w, y: 0 }, { x: L.w, y: L.h }, { x: 0, y: L.h }]; }
+  function cornerR(c) {
+    var gap = c.y ? L.h - (L.by + (TOP + 9 * CW) * L.k) : L.by + TOP * L.k;     // wolne miejsce nad albo pod planszą
+    return Math.min(CORNER, Math.floor(Math.hypot(L.bx, Math.max(0, gap))) - 3);
+  }
+  function cornerAt(p) {
+    if (!p) return -1;
+    var list = corners();
+    for (var i = 0; i < 4; i++) if (Math.hypot(p.x - list[i].x, p.y - list[i].y) <= cornerR(list[i])) return i;
+    return -1;
+  }
+  function overCancel(p) { return cornerAt(p) >= 0; }
+  function drawCorners() {
+    var svg = $('corners');
+    svg.setAttribute('width', L.w); svg.setAttribute('height', L.h); svg.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
+    svg.innerHTML = '<defs><linearGradient id="cfire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".55" stop-color="#ff9a1f"/><stop offset="1" stop-color="#ff5a1a"/></linearGradient></defs>' +
+      corners().map(function (c, i) {
+        var R = cornerR(c), dx = c.x ? -1 : 1, dy = c.y ? -1 : 1, turn = dx * dy > 0 ? 1 : 0, k = Math.max(0.8, R / CORNER);
+        var arc = 'M' + (c.x + dx * R) + ' ' + c.y + 'A' + R + ' ' + R + ' 0 0 ' + turn + ' ' + c.x + ' ' + (c.y + dy * R);
+        var q = R * 0.31, mx = c.x + dx * q, my = c.y + dy * q, a = 9 * k;
+        var cross = 'M' + (mx - a) + ' ' + (my - a) + 'L' + (mx + a) + ' ' + (my + a) + 'M' + (mx + a) + ' ' + (my - a) + 'L' + (mx - a) + ' ' + (my + a);
+        var tx = c.x + dx * Math.max(36, q + 5 * k), ty = dy > 0 ? my + 27 * k : my - 31 * k;
+        var sparks = '';
+        for (var n = 0; n < 5; n++) sparks += '<circle class="cspark" cx="' + (c.x + dx * R * (0.12 + n * 0.17)) + '" cy="' + (c.y + dy * R * (0.62 - n * 0.09)) + '" r="' + (1.6 + n % 3 * 0.6) + '" style="animation-delay:-' + (n * 0.31 + i * 0.17).toFixed(2) + 's"/>';
+        return '<g class="cnr" id="cnr' + i + '"><path class="cfill" d="M' + c.x + ' ' + c.y + 'L' + arc.slice(1) + 'Z"/><path class="carc" d="' + arc + '"/>' +
+          '<path class="cx0" d="' + cross + '"/><path class="cx1" d="' + cross + '"/>' +
+          '<text style="font-size:' + (12.5 * k).toFixed(1) + 'px"><tspan x="' + tx + '" y="' + ty + '">Puść, żeby</tspan><tspan x="' + tx + '" y="' + (ty + 15 * k) + '">anulować</tspan></text>' + sparks + '</g>';
+      }).join('');
+  }
   function updatePlacing() {
     var placing = isPlacing();
     if (placing !== wasPlacing) {
@@ -278,9 +311,8 @@
     if (!(drag && drag.tower)) txt += ' · ' + GAME.cost(type) + ' zł · ' + GAME.count(type) + '/' + (type === 'legend' ? 1 : 3);
     if (type === 'legend') txt += ' · nad prostą drogą';
     setText('chip', txt);
-    var c = $('cancel');
-    c.classList.toggle('hot', !!(drag && drag.moved) && overCancel(finger));
-    setText('cancel', drag && drag.moved ? '✕ puść tu, żeby anulować' : '✕ anuluj budowę');
+    var active = drag && (drag.moved || drag.place) ? cornerAt(finger) : -1;       // mocniej świeci róg pod palcem
+    for (var i = 0; i < 4; i++) { var el = $('cnr' + i); if (el) el.classList.toggle('on', i === active); }
   }
 
   /* ---------- rysowanie ---------- */
@@ -1380,7 +1412,7 @@
     show(html, kind);
   }
   function helpScreen() {
-    plain('<h1>Jak grać</h1><p style="text-align:left">• <b>Budowa:</b> stuknij „Wieże”, potem przeciągnij wieżę z paska na planszę (można też stuknąć wieżę, a potem pole). Na czas stawiania przyciski znikają, żeby nie zasłaniały pól; żeby anulować, puść w lewym górnym rogu.<br>' +
+    plain('<h1>Jak grać</h1><p style="text-align:left">• <b>Budowa:</b> stuknij „Wieże”, potem przeciągnij wieżę z paska na planszę (można też stuknąć wieżę, a potem pole). Na czas stawiania przyciski znikają, żeby nie zasłaniały pól; żeby anulować, puść palec w którymkolwiek rogu ekranu (w trybie „stuknij wieżę, potem pole” wystarczy stuknąć w róg).<br>' +
       '• <b>Przestawianie:</b> między falami przeciągnij wieżę na inne pole. Za darmo.<br>• <b>Przycisk fali:</b> krótkie stuknięcie uruchamia falę. Przytrzymanie przez 2 s zatrzymuje grę i pokazuje prędkość i menu.<br>' +
       (APP ? '• <b>„Wstecz” w telefonie:</b> tylko zatrzymuje grę. Wznawiasz przyciskiem fali, do menu wchodzisz kółkiem „Menu”.<br>• <b>Wyjście:</b> grę zamyka czerwony przycisk w menu głównym albo w menu przycisku fali.<br>' : '') +
       '• <b>Punkty:</b> za pokonanych wrogów z fali i bossów (przywołani przez bossa i powstali z rozpadu nie liczą się). Po każdej odpartej fali dostajesz ' + DATA.SCORE.hp + ' pkt za każde HP zamku i ' + DATA.SCORE.time + ' pkt za każdą sekundę przed limitem fali. Limit to czas, w którym wyjdą wszyscy wrogowie i można by przejść całą drogę wolnym marszem. W Hardcore do czasu fali liczą się też pauzy.<br>' +
@@ -1703,6 +1735,11 @@
     if (!canControl()) return;
     if (drawerOpen) setDrawer(false);
     var cell = cellAt(ev.clientX, ev.clientY);
+    if (buildType && overCancel(toStage(ev.clientX, ev.clientY))) {     // tryb stukania: puszczenie w rogu anuluje
+      ev.preventDefault(); setFinger(ev); hover = null;
+      drag = { place: true, type: buildType, x: ev.clientX, y: ev.clientY, moved: false, touch: ev.pointerType !== 'mouse', id: ev.pointerId };
+      return;
+    }
     if (!cell) return;
     ev.preventDefault();
     setFinger(ev);
@@ -1732,7 +1769,12 @@
         updatePlacing();
         SFX.buzz('pick');
       }
-      if (drag.moved) hover = overCancel(finger) ? null : cellAt(ev.clientX, ev.clientY, drag.touch);
+      if (drag.moved) {
+        var inCorner = overCancel(finger);
+        hover = inCorner ? null : cellAt(ev.clientX, ev.clientY, drag.touch);
+        if (inCorner && !drag.inCorner) SFX.buzz('corner');                 // znak, że puszczenie teraz anuluje
+        drag.inCorner = inCorner;
+      }
     } else if (buildType && ev.pointerType === 'mouse') hover = cellAt(ev.clientX, ev.clientY);
   });
   document.addEventListener('pointerup', function (ev) {
@@ -1744,8 +1786,10 @@
     var cell = d.moved ? (overCancel(finger) ? null : cellAt(ev.clientX, ev.clientY, d.touch)) : cellAt(ev.clientX, ev.clientY);
     drag = null;
     if (modal || !S()) return;
+    var cancelled = (d.moved || d.place) && overCancel(finger);
+    if (cancelled) SFX.buzz('cancel');
     if (d.place) {                    // tryb „stuknij wieżę, potem pole”
-      if (d.moved && overCancel(finger)) buildType = null;
+      if (cancelled) buildType = null;
       else if (cell && tryBuild(d.type, cell)) buildType = null;
       hover = null;
     } else if (d.type) {
@@ -1772,7 +1816,6 @@
   });
   document.addEventListener('pointercancel', function () { drag = null; hover = null; });
   document.addEventListener('click', function (ev) { if (now() < ghostUntil) { ev.stopPropagation(); ev.preventDefault(); } }, true);
-  $('cancel').addEventListener('click', function () { buildType = null; drag = null; hover = null; });
   $('star').addEventListener('click', function () { if (canControl()) castleScreen(); });
   $('boss').addEventListener('click', function () { var b = GAME.nextBoss(); if (b) hint('Fala ' + b.wave + ': ' + b.name + '. ' + b.d + (b.resist ? ' Odporny na: ' + b.resist + ' (35% mniej obrażeń).' : ''), 4500); });
   $('rotok').addEventListener('click', function () { $('rot').className = ''; setTimeout(layout, 50); });
