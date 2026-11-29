@@ -448,6 +448,9 @@
     g.fillStyle = 'rgba(0,0,0,.17)'; ellipse(g, x, y, sh * 0.8, sh * 0.34); g.fill();
     if (e.fever) { g.fillStyle = 'rgba(255,122,24,' + (0.35 + 0.2 * Math.sin(clock * 14 + e.eid)) + ')'; ellipse(g, x, y, sh + 6, sh * 0.6 + 3); g.fill(); }
     if (e.tossT > 0) y -= Math.sin(clamp(e.tossT / 0.55, 0, 1) * Math.PI) * 30;      // para i zawór podrzucają
+    if (e.floatT > 0) y -= 30 + Math.sin(clock * 5 + e.eid) * 5;                       // Nieważkość
+    if (e.rootsT > 0) drawRoots(g, x, y, sh);                                           // Korzenie
+    if (e.handT > 0) drawHand(g, x - sh * 0.5, y + 4, 0.8);                             // Cmentarne ręce
     if (e.slowT > 0) { g.strokeStyle = '#8fd8ff'; g.lineWidth = 4; ellipse(g, x, y, sh + 3, sh * 0.55 + 2); g.stroke(); }
     if (e.poisonT > 0) { g.fillStyle = 'rgba(120,230,70,.45)'; ellipse(g, x, y, sh * 0.8, sh * 0.4); g.fill(); }
     drawTraitUnder(g, e, x, y, sh);
@@ -463,6 +466,7 @@
       g.fillStyle = 'rgba(255,' + (120 + i * 40) + ',30,' + (1 - ph) + ')'; ellipse(g, x - 12 + i * 12, y - hgt * 0.35 - ph * 28, 5 - ph * 3, 8 - ph * 4); g.fill();
     }
     if (e.chainT > 0) drawChain(g, x, y - hgt * 0.38, sh);
+    drawSkillOver(g, e, x, y, hgt, sh);
     if (e.starT > 0) markText(g, '★ ★ ★', x, y - hgt - 14, '#7cc8ff');
     else if (e.stunT > 0 && !(e.chainT > 0)) { g.fillStyle = '#ffe96a'; g.font = '700 18px system-ui'; g.textAlign = 'center'; g.fillText('✶ ✶', x, y - hgt - 14); }
     if (e.fever) for (var f = 0; f < 3; f++) { var fp = (clock * 3 + f / 3 + e.eid * 0.17) % 1; g.fillStyle = f % 2 ? '#ffd23f' : '#ff8a1e'; g.fillRect(x + Math.sin(f * 2.1 + e.eid) * sh * fp * 1.5 - 3, y - hgt * 0.5 - fp * 30, 6 - fp * 4, 6 - fp * 4); }
@@ -474,6 +478,150 @@
     if (e.mark) { g.fillStyle = '#b6f08a'; g.strokeStyle = '#123008'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + bw / 2 + 9, by - 6); g.lineTo(x + bw / 2 + 15, by + 3); g.lineTo(x + bw / 2 + 3, by + 3); g.closePath(); g.fill(); g.stroke(); }
     if (big) { g.font = '800 15px system-ui'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#000'; g.strokeText(e.name, x, by - 14); g.fillStyle = '#ffd0c8'; g.fillText(e.name, x, by - 14); }
   }
+  /* ---------- umiejętności zamków: znaki na wrogach i rzeczy na planszy ---------- */
+  function line(g, pts, col, w) {
+    g.beginPath(); pts.forEach(function (p, i) { g[i ? 'lineTo' : 'moveTo'](p[0], p[1]); });
+    g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = w + 2.5; g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke();
+  }
+  function disc(g, x, y, r, fill, edge) { g.fillStyle = fill; ellipse(g, x, y, r, r); g.fill(); if (edge) { g.strokeStyle = edge; g.lineWidth = 2; g.stroke(); } }
+  function drawRoots(g, x, y, r) {
+    for (var i = 0; i < 5; i++) {
+      var an = i * 1.26 + 0.4, ex = Math.cos(an) * (r + 13), ey = Math.sin(an) * (r + 13) * 0.45;
+      line(g, [[x + ex, y + ey], [x + ex * 0.55 + Math.sin(clock * 3 + i) * 3, y + ey * 0.5 - 13], [x + ex * 0.2, y - 20 - (i % 2) * 8]], '#7a5a2a', 3.5);
+    }
+  }
+  function drawHand(g, x, y, k) {
+    g.save(); g.translate(x, y); g.scale(k, k);
+    [-13, -4, 5, 14].forEach(function (dx, i) { line(g, [[dx * 0.45, 6], [dx * 0.9, -14 - (i === 1 || i === 2 ? 7 : 0)], [dx * 1.15, -23 - (i === 1 || i === 2 ? 9 : 0) + Math.sin(clock * 6 + i) * 2]], '#cfd8c0', 4); });
+    line(g, [[-9, 4], [-21, -5]], '#cfd8c0', 4);
+    g.fillStyle = '#9aa68a'; ellipse(g, 0, 7, 12, 6); g.fill();
+    g.restore();
+  }
+  function drawSkillOver(g, e, x, y, hgt, sh) {
+    var i;
+    if (e.netT > 0) {
+      var w = sh + 8, top = y - hgt * 0.78;
+      for (i = -2; i <= 2; i++) { line(g, [[x + i * w * 0.18, top], [x + i * w * 0.5, y + 4]], '#e8dcc0', 1.4); }
+      for (i = 1; i <= 3; i++) { var yy = top + (y - top) * i / 3.4, ww = w * (0.35 + 0.65 * i / 3); line(g, [[x - ww, yy + 3], [x, yy - 3], [x + ww, yy + 3]], '#e8dcc0', 1.4); }
+    }
+    if (e.floatT > 0) for (i = 0; i < 4; i++) { var ph = (clock * 1.4 + i / 4 + e.eid * 0.11) % 1; disc(g, x - 18 + i * 12, y + 24 - ph * 34, 3 * (1 - ph) + 1, 'rgba(201,166,255,' + (1 - ph).toFixed(2) + ')'); }
+    if (e.spore) for (i = 0; i < 3; i++) disc(g, x - 14 + i * 14, y - hgt * 0.72 + Math.sin(clock * 5 + i * 2) * 3, i === 1 ? 6 : 4.5, '#8ee05a', '#1c3a0c');
+    if (e.brand) {
+      var by = y - hgt - 24, glow = 0.6 + 0.4 * Math.sin(clock * 7 + e.eid);
+      g.globalAlpha = 0.35 * glow; disc(g, x, by, 13, '#ffb43c'); g.globalAlpha = 1;
+      line(g, [[x, by - 8], [x, by + 8]], '#ffe9a0', 3); line(g, [[x - 7, by - 2], [x + 7, by - 2]], '#ffe9a0', 3); line(g, [[x - 5, by + 6], [x + 5, by - 6]], '#ff9a2a', 2);
+    }
+    if (e.strikeT > 0) {
+      var sx0 = x + sh + 6, sy0 = y - hgt * 0.75;
+      line(g, [[sx0 + 8, sy0 + 34], [sx0 + 8, sy0]], '#8a5a2b', 3);
+      g.fillStyle = '#fff4cf'; g.strokeStyle = '#7a1a10'; g.lineWidth = 2.5; rr(g, sx0 - 22, sy0 - 18, 60, 20, 3); g.fill(); g.stroke();
+      g.fillStyle = '#7a1a10'; g.font = '900 12px system-ui'; g.textAlign = 'center'; g.fillText('STRAJK', sx0 + 8, sy0 - 4);
+    }
+  }
+  /* opętany: zwykła sylwetka z zieloną poświatą i licznikiem */
+  function drawThrall(g, h) {
+    var e = h.e, x = sx(e.x), y = sy(e.y) + FOOT, name = 'e_' + S().ef.id + '_' + e.si + '_' + e.dir + '_' + (Math.floor(e.walk) % 6);
+    var s = ASSETS.s[name], hgt = s ? s[6] * SPR : 60;
+    g.fillStyle = 'rgba(70,255,170,' + (0.3 + 0.15 * Math.sin(clock * 8)).toFixed(2) + ')'; ellipse(g, x, y, 34, 18); g.fill();
+    sprite(g, name, x, y, 1, e.flip);
+    markRing(g, x, y - 2, 30, 15, '#43ffa8', 3, 'rgba(60,255,160,.25)');
+    markText(g, '☠ ' + Math.ceil(h.t) + ' s', x, y - hgt - 8, '#7dffc0');
+  }
+  function drawBush(g, b) {
+    var x = sx(b.x), y = sy(b.y) + 14, k = Math.min(1, (b.max - b.t) * 3, b.t * 2);
+    g.save(); g.globalAlpha = Math.max(0, k);
+    [[-17, 2, 14], [15, 3, 13], [-3, -9, 17], [8, -2, 12], [-10, 5, 11]].forEach(function (q, i) { disc(g, x + q[0] + Math.sin(clock * 4 + i) * 1.5, y + q[1], q[2], i % 2 ? '#4f8a2a' : '#6aae38', '#1f3d10'); });
+    [[-12, -10], [6, -16], [18, -2]].forEach(function (q) { disc(g, x + q[0], y + q[1], 3.5, '#e8508a', '#4a0f28'); });
+    g.restore();
+  }
+  function drawChest(g, c) {
+    var x = sx(c.x), y = sy(c.y) + 14, lit = c.fuse > 0, shake = lit ? Math.sin(clock * 55) * 3 : 0;
+    g.fillStyle = 'rgba(0,0,0,.25)'; ellipse(g, x, y + 10, 22, 8); g.fill();
+    g.fillStyle = '#8a5a2b'; g.strokeStyle = '#1c120a'; g.lineWidth = 3; rr(g, x - 17 + shake, y - 10, 34, 20, 3); g.fill(); g.stroke();
+    g.fillStyle = '#a8703a'; rr(g, x - 17 + shake, y - (lit ? 26 : 19), 34, 11, 5); g.fill(); g.stroke();
+    g.fillStyle = '#ffd23f'; g.fillRect(x - 4 + shake, y - 11, 8, 9);
+    if (lit) { disc(g, x, y - 16, 6 + Math.sin(clock * 30) * 2, '#ff8a1e'); markText(g, '!', x, y - 32, '#ffd23f'); }
+  }
+  function drawSwarm(g, w) {
+    var x = sx(w.x), y = sy(w.y) - 8, fade = Math.min(1, w.t * 2, (w.max - w.t) * 4);
+    g.save(); g.globalAlpha = Math.max(0, fade);
+    g.fillStyle = 'rgba(255,210,60,.13)'; ellipse(g, x, y + 14, w.r * CW, w.r * CW * 0.7); g.fill();
+    for (var i = 0; i < 22; i++) {
+      var an = clock * (3 + noise(i) * 4) * (i % 2 ? 1 : -1) + i * 2.4, rad = (0.25 + 0.75 * noise(i + 9)) * w.r * CW * 0.85;
+      var bx = x + Math.cos(an) * rad, by = y + Math.sin(an * 1.3) * rad * 0.55;
+      g.fillStyle = 'rgba(235,245,255,.75)'; ellipse(g, bx, by - 4, 4, 2.5); g.fill();
+      disc(g, bx, by, 3.6, '#ffd23f', '#241a00');
+      g.fillStyle = '#241a00'; g.fillRect(bx - 1, by - 3, 2, 6);
+    }
+    g.restore();
+  }
+  function drawBeam(g, b) {
+    var x = sx(b.x), y = sy(b.y) + 14, hc = S().hc, fade = Math.min(1, b.t * 4, (b.max - b.t) * 6), pulse = 1 + 0.12 * Math.sin(clock * 30);
+    g.save(); g.globalAlpha = Math.max(0, fade);
+    var grad = g.createLinearGradient(x, y - 420, x, y);
+    grad.addColorStop(0, 'rgba(255,240,170,0)'); grad.addColorStop(1, hc ? 'rgba(255,150,40,.85)' : 'rgba(255,236,140,.85)');
+    g.fillStyle = grad; g.beginPath(); g.moveTo(x - 18 * pulse, y - 420); g.lineTo(x + 18 * pulse, y - 420); g.lineTo(x + 30 * pulse, y); g.lineTo(x - 30 * pulse, y); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(x - 5 * pulse, y - 330, 10 * pulse, 330);
+    disc(g, x, y, 12 * pulse, '#fff'); g.strokeStyle = hc ? '#ff8a1e' : '#ffd23f'; g.lineWidth = 4; ellipse(g, x, y, 34 * pulse, 18 * pulse); g.stroke();
+    g.restore();
+  }
+  function drawCraterZone(g, c) {
+    var x = sx(c.x), y = sy(c.y) + 12, k = Math.min(1, c.t / 0.6);
+    g.save(); g.globalAlpha = 0.5 * k; g.fillStyle = '#2a140a'; ellipse(g, x, y, c.r * CW * 0.85, c.r * CW * 0.55); g.fill();
+    g.globalAlpha = k * (0.55 + 0.25 * Math.sin(clock * 5)); g.strokeStyle = '#ff7a1e'; g.lineWidth = 4; ellipse(g, x, y, c.r * CW * 0.7, c.r * CW * 0.45); g.stroke();
+    for (var i = 0; i < 5; i++) { var ph = (clock * 0.8 + i / 5) % 1; g.globalAlpha = k * (1 - ph); disc(g, x + (noise(i + 3) - 0.5) * c.r * CW, y - ph * 46, 3, '#ffb43c'); }
+    g.restore();
+  }
+  /* Mgła z bagien: kłęby nad całą drogą */
+  function drawMist(g, s) {
+    if (s.phase !== 'wave' || !hasAbility('mgla')) return;
+    for (var d = 0.6, i = 0; d < s.road.len - 0.4; d += 0.85, i++) {
+      var p = GAME.pathPos(d), drift = Math.sin(clock * 0.7 + i * 1.7);
+      g.fillStyle = 'rgba(190,230,170,' + (0.13 + 0.05 * Math.sin(clock + i)).toFixed(3) + ')';
+      ellipse(g, sx(p.x) + drift * 14, sy(p.y) + 14 + Math.cos(clock * 0.5 + i) * 6, 44, 20); g.fill();
+    }
+  }
+  function drawSwirl(g, x, y, col) {
+    g.save(); g.lineCap = 'round';
+    for (var i = 0; i < 3; i++) {
+      g.strokeStyle = col; g.globalAlpha = 0.9 - i * 0.22; g.lineWidth = 6 - i * 1.4;
+      g.beginPath(); g.ellipse(x, y, 34 - i * 8, (34 - i * 8) * 0.55, 0, clock * (5 + i) + i * 2, clock * (5 + i) + i * 2 + 4.2); g.stroke();
+    }
+    g.restore();
+  }
+  /* kopuła nad zamkiem: Tarcza wiary i Okup */
+  function drawDome(g, cx, cy, fill, edge, label, scale) {
+    var pulse = 0.5 + 0.5 * Math.sin(clock * 6);
+    g.save(); g.beginPath(); g.ellipse(cx, cy + 40, 112 * scale, 150 * scale, 0, Math.PI, Math.PI * 2); g.ellipse(cx, cy + 40, 112 * scale, 36 * scale, 0, 0, Math.PI); g.closePath();
+    g.fillStyle = fill; g.fill(); g.strokeStyle = edge; g.lineWidth = 2.5 + 2 * pulse; g.stroke();
+    markText(g, label, cx - 134 * scale, cy + 26, edge);
+    g.restore();
+  }
+  function drawCastleSkills(g, s, cx, cy) {
+    var hc = s.hc;
+    if (s.faith > 0) drawDome(g, cx, cy, hc ? 'rgba(255,100,20,.2)' : 'rgba(255,120,100,.18)', hc ? '#ff9a2a' : '#ff9a8a', '✚ ' + s.faith, 0.94);
+    if (s.ransomT > 0) {
+      drawDome(g, cx, cy, hc ? 'rgba(255,140,10,.18)' : 'rgba(255,214,40,.15)', '#ffd23f', Math.ceil(s.ransomT) + ' s', 0.86);
+      for (var i = 0; i < 6; i++) { var ph = (clock * 0.9 + i / 6) % 1; disc(g, cx - 70 + i * 28, cy + 30 - ph * 90, 6, 'rgba(255,210,63,' + (1 - ph).toFixed(2) + ')', 'rgba(90,60,0,' + (1 - ph).toFixed(2) + ')'); }
+    }
+    if (s.cryptT > 0 && s.cryptLeft > 0) {
+      var tx = cx - 112, ty = cy + 52;
+      g.fillStyle = '#5a6672'; g.strokeStyle = '#12181f'; g.lineWidth = 3; g.beginPath(); g.moveTo(tx - 18, ty); g.lineTo(tx - 18, ty - 30); g.quadraticCurveTo(tx, ty - 52, tx + 18, ty - 30); g.lineTo(tx + 18, ty); g.closePath(); g.fill(); g.stroke();
+      line(g, [[tx, ty - 34], [tx, ty - 12]], '#7dffc0', 3); line(g, [[tx - 8, ty - 27], [tx + 8, ty - 27]], '#7dffc0', 3);
+      markText(g, '×' + s.cryptLeft + ' · ' + Math.ceil(s.cryptT) + ' s', tx, ty + 18, '#7dffc0');
+    }
+    if (s.portalT > 0 && s.portalLeft > 0) {
+      var from = GAME.pathPos(0.9);
+      drawSwirl(g, cx, cy + 44, '#c9a6ff'); drawSwirl(g, sx(from.x), sy(from.y) + 10, '#7ee8ff');
+      markText(g, '×' + s.portalLeft + ' · ' + Math.ceil(s.portalT) + ' s', cx - 116, cy + 66, '#d8c0ff');
+    }
+    if (s.crewT > 0) {
+      g.save(); g.setLineDash([10, 10]); g.lineDashOffset = -clock * 26; g.strokeStyle = 'rgba(120,235,255,.75)'; g.lineWidth = 3;
+      ellipse(g, sx(s.castle.x), sy(s.castle.y), 2.5 * CW, 2.5 * CW * 0.82); g.stroke(); g.restore();
+      markText(g, '🏴 ' + Math.ceil(s.crewT) + ' s', cx + 112, cy + 60, '#7ee8ff');
+    }
+  }
+
   /* kajdany: fioletowy łańcuch wokół wroga */
   function drawChain(g, x, y, r) {
     g.save();
@@ -517,6 +665,9 @@
     if (f.k === 'fall') { drawFall(g, f); return; }
     if (f.k === 'small') { drawSmall(g, f); return; }
     if (f.k === 'steam') { drawSteam(g, f); return; }
+    if (f.k === 'bell') { drawBellFx(g, f); return; }
+    if (f.k === 'net') { drawNetFx(g, f); return; }
+    if (f.k === 'leave') { drawLeave(g, f); return; }
     var k = f.t / f.life, x = sx(f.x), y = sy(f.y);
     g.globalAlpha = Math.max(0, 1 - k);
     if (f.k === 'boom') { g.fillStyle = f.col; ellipse(g, x, y, f.max * CW * (0.4 + 0.6 * k), f.max * CW * (0.4 + 0.6 * k) * 0.75); g.globalAlpha *= 0.55; g.fill(); }
@@ -574,6 +725,7 @@
     } else {
       var st = GAME.stats(sel);
       tctx.strokeStyle = 'rgba(255,255,255,.9)'; tctx.lineWidth = 2.5; ellipse(tctx, sx(sel.c), sy(sel.r), (st.range + 0.05) * CW, (st.range + 0.05) * CW); tctx.stroke();
+      (st.borrow || []).forEach(function (o) { tctx.setLineDash([9, 8]); tctx.strokeStyle = 'rgba(142,224,90,.9)'; ellipse(tctx, sx(o.c), sy(o.r), o.range * CW, o.range * CW); tctx.stroke(); tctx.setLineDash([]); });
       drawTower(tctx, sel, sx(sel.c), sy(sel.r) + 22);
     }
   }
@@ -706,6 +858,8 @@
     debrisFx(g, x, y, u, 12, '#4a3a2a', seed * 17, 11);
     debrisFx(g, x, y, u * 1.25, 8, '#ffb040', seed * 29 + 5, 8);
     if (anvil && u < 1) drawAnvil(g, x, y + 6 + Math.max(0, 0.12 - u) * 60, 1, Math.min(1, (1 - u) * 3));
+    if (f.what === 'meteor') { fireball(g, x - 34, y + 6, u - 0.08, seed + 2, 1.05, true); fireball(g, x + 38, y, u - 0.15, seed + 5, 0.95, true); }
+    if (f.what === 'skull' && u < 1) { g.save(); g.globalAlpha = (1 - u) * 0.9; drawThrown(g, 'skull', x, y - 26 - u * 90, 0); g.restore(); ringFx(g, x, y, u - 0.05, 0.55, 140, '#43ffa8', 10); }
   }
   function drawAnvil(g, x, y, k, alpha) {
     g.save(); g.globalAlpha = alpha; g.translate(x - 46 * k, y - 72 * k); g.scale(3.9 * k, 3.9 * k);
@@ -714,6 +868,42 @@
     g.fillStyle = '#aab6c0'; g.fillRect(3, 6, 12, 1.3);
     g.restore();
   }
+  function drawBellFx(g, f) {
+    var x = sx(f.x), y = sy(f.y) - 20, u = f.t / f.life, swing = Math.sin(f.t * 22) * 0.45 * (1 - u), col = S().hc ? '#ff9a2a' : '#ffd23f';
+    g.save(); g.globalAlpha = Math.min(1, (1 - u) * 2); g.translate(x, y - 24); g.rotate(swing); g.scale(2.4, 2.4);
+    var p = new Path2D(SYM.dzwon[0]); g.translate(-12, 0); g.lineWidth = 1.8; g.strokeStyle = '#3a2400'; g.stroke(p); g.fillStyle = col; g.fill(p); g.restore();
+    for (var i = 0; i < 3; i++) ringFx(g, x, y + 10, f.t - i * 0.17, 0.5, 330, col, 9);
+  }
+  function drawNetFx(g, f) {
+    var u = Math.min(1, f.t / 0.3), x = sx(f.x), y = sy(f.y) + 12 - 150 * (1 - u), R = f.r * CW * (0.5 + 0.5 * u);
+    g.save(); g.globalAlpha = f.t > 0.35 ? Math.max(0, (f.life - f.t) / 0.15) : 1; g.strokeStyle = '#e8dcc0'; g.lineWidth = 2;
+    ellipse(g, x, y, R, R * 0.6); g.stroke();
+    for (var i = -3; i <= 3; i++) { var k = Math.sqrt(1 - i * i / 14); line(g, [[x + i * R / 3.6, y - R * 0.6 * k], [x + i * R / 3.6, y + R * 0.6 * k]], '#e8dcc0', 1.4); line(g, [[x - R * k, y + i * R / 6], [x + R * k, y + i * R / 6]], '#e8dcc0', 1.4); }
+    g.restore();
+  }
+  /* przekupiony schodzi z drogi i znika */
+  function drawLeave(g, f) {
+    var u = f.t / f.life, name = 'e_' + S().ef.id + '_' + f.si + '_' + f.dir + '_' + (Math.floor(f.t * 14) % 6);
+    g.save(); g.globalAlpha = 1 - u; sprite(g, name, sx(f.x) + u * 26, sy(f.y) + FOOT + u * 34, 1 - u * 0.35, f.flip); g.restore();
+    markText(g, '💰', sx(f.x), sy(f.y) - 34 - u * 30, '#ffd23f');
+  }
+  /* beczka, czaszka, meteor i kula z burty w locie */
+  function drawThrown(g, what, px, py, k) {
+    g.save(); g.translate(px, py);
+    if (what === 'ball') { disc(g, 0, 0, 11, '#26282c', '#aab2bc'); g.restore(); return; }
+    if (what === 'meteor') {
+      for (var i = 6; i > 0; i--) disc(g, -i * 11, -i * 17, 25 - i * 3, 'rgba(255,' + (200 - i * 22) + ',40,' + (0.75 - i * 0.09).toFixed(2) + ')');
+      g.rotate(k * 7); disc(g, 0, 0, 25, '#6a3a22', '#ffb43c'); disc(g, -7, -5, 6, '#a85a2a'); disc(g, 9, 7, 5, '#3a1c10');
+    } else if (what === 'keg') {
+      g.rotate(k * 6); g.fillStyle = '#8a5a2b'; g.strokeStyle = '#1c120a'; g.lineWidth = 3.5; rr(g, -18, -22, 36, 44, 10); g.fill(); g.stroke();
+      line(g, [[-17, -9], [17, -9]], '#c9ced4', 3.5); line(g, [[-17, 9], [17, 9]], '#c9ced4', 3.5); disc(g, 5, -27, 5 + Math.sin(clock * 40) * 2, '#ffd23f', '#ff5a1e');
+    } else if (what === 'skull') {
+      g.rotate(Math.sin(k * 9) * 0.2); g.scale(2.6, 2.6); g.translate(-12, -12);
+      var p = new Path2D(SYM.czaszka[0]); g.shadowColor = '#43ffa8'; g.shadowBlur = 16; g.lineWidth = 1.5; g.strokeStyle = '#0c241a'; g.stroke(p); g.fillStyle = '#d8ffe8'; g.fill(p, 'evenodd');
+    }
+    g.restore();
+  }
+
   /* głaz albo kowadło spada: cień rośnie, rzecz widać w ostatnich 0,6 s */
   function drawFall(g, f) {
     var k = (f.t - (f.life - 0.6)) / 0.6, x = sx(f.x), y = sy(f.y);
@@ -721,6 +911,8 @@
     g.save(); g.globalAlpha = 0.18 + 0.3 * grow; g.fillStyle = '#000'; ellipse(g, x, y + 12, (anvil ? 22 : 12) + 30 * grow, (anvil ? 12 : 7) + 15 * grow); g.fill(); g.restore();
     if (k < 0 || k > 1) return;
     if (anvil) { drawAnvil(g, x, y + 6 - 330 * (1 - k * k), 1, Math.min(1, k * 4)); return; }
+    if (f.what === 'meteor' || f.what === 'skull') { drawThrown(g, f.what, x - (f.what === 'meteor' ? 190 * (1 - k) : 0), y - 360 * (1 - k * k), k); return; }
+    if (f.what === 'keg' || f.what === 'ball') { drawThrown(g, f.what, x + 180 * (1 - k), y - 320 * (1 - k * k) - 70 * Math.sin(k * Math.PI), k); return; }
     var px = x - 210 * (1 - k), py = y - 400 * (1 - k * k) - 57 * Math.sin(k * Math.PI);
     g.save(); g.translate(px, py); g.rotate(k * 9); g.beginPath();
     [[21, 0], [11, 17], [-11, 15], [-21, -2], [-8, -19], [13, -15]].forEach(function (p, i) { g[i ? 'lineTo' : 'moveTo'](p[0], p[1]); });
@@ -798,6 +990,8 @@
       ellipse(ctx, sx(p.x), sy(p.y) + 12, 38, 24); ctx.fill();
     });
     s.fx.forEach(function (f) { if (f.k === 'big') drawCrater(ctx, f); });
+    s.craters.forEach(function (c) { drawCraterZone(ctx, c); });
+    s.hands.forEach(function (h) { drawHand(ctx, sx(h.x), sy(h.y) + FOOT - 4, 1.15); });
     /* podpowiedzi miejsc podczas stawiania */
     var placing = drag && drag.moved ? drag : buildType ? { type: buildType } : null;
     var type = placing ? (placing.tower ? placing.tower.type : placing.type) : null;
@@ -838,12 +1032,19 @@
     s.bombs.forEach(function (b) { list.push({ y: sy(b.y) + FOOT + 2, f: function () { drawBomb(ctx, b); } }); });
     s.kegs.forEach(function (k) { list.push({ y: sy(k.y) + 12, f: function () { drawKeg(ctx, k); } }); });
     s.minions.forEach(function (m) { if (m.x !== undefined) list.push({ y: sy(m.y) + FOOT + 1, f: function () { drawMinion(ctx, m); } }); });
+    s.thralls.forEach(function (h) { list.push({ y: sy(h.e.y) + FOOT + 1, f: function () { drawThrall(ctx, h); } }); });
+    s.bushes.forEach(function (b) { list.push({ y: sy(b.y) + FOOT - 6, f: function () { drawBush(ctx, b); } }); });
+    s.chests.forEach(function (c) { list.push({ y: sy(c.y) + FOOT - 4, f: function () { drawChest(ctx, c); } }); });
     list.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.f(); });
     s.clouds.forEach(function (c) { drawCloud(ctx, c); });
     s.towers.forEach(function (t) { drawTowerTrouble(ctx, t); });
     drawMarkLabels(ctx, mk);
     if (ghost) { if (ghost.type === 'legend') drawGate(ctx, ghost, 0.66); else drawTower(ctx, ghost, sx(ghost.c), sy(ghost.r) + 22, 0.62); }
+    drawMist(ctx, s);
     if (s.bastionT > 0) drawBastion(ctx, cx, cy, s.bastionT);
+    drawCastleSkills(ctx, s, cx, cy);
+    s.swarms.forEach(function (w) { drawSwarm(ctx, w); });
+    s.beams.forEach(function (b) { drawBeam(ctx, b); });
     s.saws.forEach(function (w) { if (w.x !== undefined) drawSaw(ctx, w); });
     s.shots.forEach(function (sh) { drawShot(ctx, sh); });
     s.fx.forEach(function (f) { drawFx(ctx, f); });
@@ -860,6 +1061,36 @@
 
   /* ---------- ikony umiejętności i kart: styl C5 „Neon”, kolor oznacza rodzaj ---------- */
   var SYM = {   /* 24x24: [wypełnienie, kreska] */
+    sploty: ['', 'M5 22c0-6 14-7 14-13S12 4 12 2M19 22c0-6-14-7-14-13S12 4 12 2M12 15v7'],
+    mgla: ['', 'M3 7h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 17h9a2.500 2.500 0 1 1-2.500 2.500'],
+    zarodniki: ['M7 8m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M16.5 6m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M15 15.5m-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0M6.5 17.5m-2.2 0a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0', ''],
+    pszczola: ['M8.500 9.500h7c2 2.500 2 7.500 0 10l-3.500 2.500-3.500-2.500c-2-2.500-2-7.500 0-10z', 'M9 8C4 9 2 4 5 3s6 2 5 5M15 8c5 1 7-4 4-5s-6 2-5 5M8 13.500h8M8 17h8'],
+    korzenie: ['', 'M12 2v9M12 11c-1 4-6 4-8 11M12 11c1 4 6 4 8 11M12 11v11M8 16l-1 6M16 16l1 6'],
+    premia: ['M9 15m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', 'M17 11V2M13.500 5.500L17 2l3.500 3.500'],
+    strajk: ['M4 3h16v10H4z', 'M12 13v9M8 8h8'],
+    przekupstwo: ['M8 8m-5.5 0a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0', 'M10 17h11M17 13l4 4-4 4'],
+    proch: ['M6 7h12c2 3 2 10 0 14H6C4 17 4 10 6 7z', 'M12 7V4l4-2M17.500 1v1M20 3h1M19 5l1 1'],
+    okup: ['M9 8h6l-1 3c4 1.500 6 5 6 7.500 0 2.500-3 3.500-8 3.500s-8-1-8-3.500C4 16 6 12.500 10 11z', 'M8 5l1.500 3M16 5l-1.500 3M12 2v5'],
+    slonce: ['M12 12m-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0', 'M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2.500 2.500M17.500 17.500L20 20M20 4l-2.500 2.500M6.500 17.500L4 20'],
+    dzwon: ['M12 3c4 0 6 3 6 7 0 5 1.500 6 3 7.500H3C4.500 16 6 15 6 10c0-4 2-7 6-7zM9.500 19h5a2.500 2.500 0 0 1-5 0z', ''],
+    pietno: ['', 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 6v12M7 10h10M8.500 16l7-8'],
+    slup: ['M9 2h6l2 17H7z', 'M3 21.500h18M5 4l2 3M19 4l-2 3'],
+    tarczawiary: ['M12 2l9 3.200V11c0 5.800-3.900 9.400-9 11-5.100-1.600-9-5.200-9-11V5.200zM10.500 6.500v4h-4v3h4v4h3v-4h4v-3h-4v-4z', ''],
+    krew: ['M12 2c4 6 7 9.500 7 13a7 7 0 0 1-14 0c0-3.500 3-7 7-13z', ''],
+    reka: ['M8 22v-5L4.500 12c-1-1.500 1-3 2.200-1.600L9 13V4.500c0-1.800 2.400-1.800 2.400 0V11h.6V3c0-1.800 2.400-1.800 2.400 0v8h.6V4.500c0-1.800 2.400-1.800 2.400 0V13l.6-3c.4-1.8 2.8-1.3 2.4.5L19 17v5z', ''],
+    oko: ['M1.500 12C5 6 8.500 4 12 4s7 2 10.500 8C19 18 15.500 20 12 20S5 18 1.500 12zM12 7.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 1 0 0-9zM12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', ''],
+    czaszka: ['M12 2c5.500 0 9 3.500 9 8.500 0 3-1.500 5-3.500 6V21h-11v-4.500C4.500 15.500 3 13.500 3 10.500 3 5.500 6.500 2 12 2zM8.5 11m-2.4 0a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M15.5 11m-2.4 0a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0', 'M10 18v3M14 18v3'],
+    krypta: ['M5 22V10c0-5 3-8 7-8s7 3 7 8v12zM11 7v3H8v2.500h3V18h2v-5.500h3V10h-3V7z', 'M2 22h20'],
+    echo: ['M6 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0', 'M10.500 7.500a6.500 6.500 0 0 1 0 9M14 4.500a11 11 0 0 1 0 15M17.500 2a15 15 0 0 1 0 20'],
+    rezonans: ['M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M4 5m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M20 5m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M20 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', 'M5.500 6.500l4 3.500M18.500 6.500l-4 3.500M5.500 17.500l4-3.500M18.500 17.500l-4-3.500'],
+    piorko: ['M20 3c-8 0-13 5-13 12l-1 3 3-1c7 0 11-5 11-14z', 'M3 22L14 9'],
+    meteor: ['M15.5 15.5m-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0', 'M3 3l7.500 7.500M3 10l5 4M10 3l4 5'],
+    portal: ['', 'M12 12m-9.5 0a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0 -19 0M12 6.500c4 0 6 3 5 6s-4.500 4-6.500 2-1.500-5 1.500-4.500'],
+    rum: ['M6 3h12c2.500 4 2.500 14 0 18H6C3.500 17 3.500 7 6 3z', 'M5 8.500h14M5 15.500h14'],
+    skrzynia: ['M3 10c0-4 3-6 9-6s9 2 9 6zM3 11.500h18V21H3zM10.500 10v4.500h3V10z', ''],
+    siec: ['', 'M3 3l18 18M9 3l12 12M15 3l6 6M3 9l12 12M3 15l6 6M21 3L3 21M15 3L3 15M9 3L3 9M21 9L9 21M21 15l-6 6'],
+    armata: ['M3 9l13-4 3 7-13 5zM8 18m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0', 'M20 5.500l2.500-1M21 9h2M19 2.500V1'],
+    butelka: ['M10 2h4v5l3 4v11H7V11l3-4z', 'M9 15h6'],
     choragiew: ['M4.500 2H7v20H4.500zM8 3.500h13L17.500 8l3.500 4.500H8z', ''],
     gwiazdy: ['M8 3l1.700 4.300L14 9l-4.300 1.700L8 15l-1.700-4.300L2 9l4.300-1.700zM17.500 11l1.200 3.300L22 15.500l-3.300 1.200-1.200 3.300-1.200-3.300L13 15.500l3.300-1.200zM17 2.500l.8 2.200 2.200.8-2.200.8L17 8.500l-.8-2.200L14 5.500l2.200-.8z', ''],
     lancuch: ['', 'M9 15l6-6M10.800 6.600l2-2a4.200 4.200 0 0 1 6 6l-2 2M13.200 17.400l-2 2a4.200 4.200 0 0 1-6-6l2-2'],
@@ -931,10 +1162,11 @@
   function updateSkills(s) {
     for (var i = 0; i < DATA.ABILITY_SLOTS; i++) {
       var b = $('sk-' + i), a = slotAbility(i);
-      var html = a ? '<s></s>' + neon(typeCol(a), a.ico) + '<i></i>' + badgeOf(a) + '<small>' + a.n + '</small>' : '<s></s>';
+      var html = a ? '<s></s>' + neon(typeCol(a), a.ico) + '<i></i>' + badgeOf(a) + (a.price ? '<em class="price">' + a.price + ' zł</em>' : '') + '<small>' + a.n + '</small>' : '<s></s>';
       if (cache['sk' + i] !== html) { cache['sk' + i] = html; b.innerHTML = html; b.setAttribute('aria-label', a ? a.n : 'Puste miejsce na umiejętność'); }
       var cd = a && a.cd ? s.castle.cd[a.id] || 0 : 0;
-      var cls = 'sk' + (a ? isAura(a) ? ' aura' : ' act' + (s.phase !== 'wave' || cd > 0 ? ' off' : '') : ' empty');
+      var cls = 'sk' + (a ? isAura(a) ? ' aura' : ' act' + (s.phase !== 'wave' || cd > 0 || a.price > s.gold ? ' off' : '') : ' empty') +
+        (sort && sort.armed && sort.from === i ? ' lift' : '') + (sort && sort.target === i ? ' swapto' : '');
       if (b.className.replace(' over', '') !== cls) b.className = cls + (b.classList.contains('over') ? ' over' : '');
       if (a && a.cd) {
         var c = b.querySelector('i'), part = Math.round(100 * Math.min(1, cd / GAME.skillCd(a.id))), key = part + '|' + Math.ceil(cd);
@@ -952,6 +1184,25 @@
     }
     return out;
   }
+  function fmt(n) { return String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+$)/g, ' '); }
+  /* HUD 1B: zdobywane właśnie punkty, zielona liczba z ciemną i białą obwódką, po prawej od paska, w tej samej linii.
+     Kolejne zdobycze w ciągu chwili sumują się w jedną liczbę. */
+  var gainGame = null, gainSeen = 0, gainSum = 0, gainAt = -9, GAIN_HOLD = 1.3;
+  function showGain(s) {
+    var el = $('gain');
+    if (s !== gainGame) { gainGame = s; gainSeen = s.score; gainSum = 0; el.className = ''; }
+    var more = s.score - gainSeen;
+    gainSeen = s.score;
+    if (more > 0) {
+      gainSum = (now() - gainAt < GAIN_HOLD ? gainSum : 0) + more;
+      gainAt = now();
+      var text = '+' + fmt(gainSum), ring = function (col, w) { return '<text x="5" y="21" font-size="21" font-weight="900" fill="' + col + '" stroke="' + col + '" stroke-width="' + w + '" stroke-linejoin="round">' + text + '</text>'; };
+      el.innerHTML = '<svg width="96" height="28">' + ring('#ffffff', 7) + ring('#06210b', 4) + '<text x="5" y="21" font-size="21" font-weight="900" fill="#4dee57">' + text + '</text></svg>';
+      el.className = 'on';
+    } else if (el.className && now() - gainAt > GAIN_HOLD) el.className = '';
+    var bar = $('stats');
+    el.style.left = (bar.offsetLeft + bar.offsetWidth + 3) + 'px';
+  }
   function updatePanel() {
     var s = S();
     if (!s) return;
@@ -960,6 +1211,9 @@
     $('sthp').className = 'st' + (burning() ? ' low' : '');
     setText('hgold', '' + Math.floor(s.gold));
     setText('hpts', '' + s.points);
+    setText('hscore', fmt(s.score));
+    setText('hclock', clockText(s.hc ? s.real : s.fight));
+    showGain(s);
     setHTML('ladder', ladderHTML());
     var bs = GAME.nextBoss();
     $('boss').style.display = bs ? '' : 'none';
@@ -1313,11 +1567,72 @@
   function slotDown(ev, i, button) {
     var a = slotAbility(i);
     if (!a) return;
-    holdStart(ev, function () { aim = null; return skillTip(i, button); });
+    holdStart(ev, function () { aim = null; sortEnd(); return skillTip(i, button); });
+    sortStart(ev, i, button);
     if (!a.aim || !canControl() || !GAME.skillReady(a.id)) return;
     aim = { id: a.id, r: a.aim.r, pointer: ev.pointerId, x: ev.clientX, y: ev.clientY, moved: false, cell: null, inCorner: false, name: a.n };
     try { button.releasePointerCapture(ev.pointerId); } catch (e) { }
     ev.preventDefault();
+  }
+  /* ---------- zamiana miejsc: przytrzymanie 0,5 s „podnosi” umiejętność, przeciągnięcie na inną zamienia je ----------
+     Przeciągnięcie przed upływem 0,5 s to nadal celowanie. Palec trzymany w miejscu 1 s otwiera opis, jak dotąd. */
+  var SORT_HOLD = 500, sort = null;
+  function sortStart(ev, i, button) {
+    sortEnd();
+    if (!canControl() || buildType || S().abil.length < 2) return;
+    var one = sort = { from: i, pointer: ev.pointerId, x: ev.clientX, y: ev.clientY, armed: false, moved: false, target: -1, button: button };
+    one.timer = setTimeout(function () {
+      if (sort !== one) return;
+      if (!canControl()) { sortEnd(); return; }
+      one.armed = true;
+      aim = null;                                     // od tej chwili to przestawianie, nie celowanie ani użycie
+      ghostUntil = now() + 0.45;
+      button.classList.add('lift');
+      SFX.buzz('pick');
+      hint('Przeciągnij na inną umiejętność, żeby zamienić je miejscami');
+    }, SORT_HOLD);
+  }
+  function sortEnd() {
+    if (!sort) return;
+    clearTimeout(sort.timer);
+    sort.button.classList.remove('lift');
+    sort.button.style.transform = '';
+    for (var i = 0; i < DATA.ABILITY_SLOTS; i++) { var b = $('sk-' + i); if (b) b.classList.remove('swapto'); }
+    sort = null;
+  }
+  /* inna zajęta kratka paska pod palcem (z zapasem na gruby palec) albo -1 */
+  function slotUnder(clientX, clientY) {
+    var best = -1, bd = 1e9;
+    for (var i = 0; i < DATA.ABILITY_SLOTS; i++) {
+      if (i === sort.from || !S().abil[i]) continue;
+      var r = $('sk-' + i).getBoundingClientRect(), d = Math.hypot(clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2));
+      if (d < r.width * 0.75 && d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+  function sortMove(ev) {
+    if (!sort || ev.pointerId !== sort.pointer) return;
+    var far = Math.hypot(ev.clientX - sort.x, ev.clientY - sort.y) > 10;
+    if (!sort.armed) { if (far) sortEnd(); return; }
+    if (far && !sort.moved) { sort.moved = true; holdCancel(); $('hint').className = ''; }
+    if (!sort.moved) return;
+    var a = toStage(sort.x, sort.y), b = toStage(ev.clientX, ev.clientY);
+    sort.button.style.transform = 'translate(' + ((b.x - a.x) / L.k).toFixed(1) + 'px,' + ((b.y - a.y) / L.k - 10).toFixed(1) + 'px) scale(1.15)';
+    var under = slotUnder(ev.clientX, ev.clientY);
+    if (under !== sort.target) {
+      if (sort.target >= 0) $('sk-' + sort.target).classList.remove('swapto');
+      sort.target = under;
+      if (under >= 0) { $('sk-' + under).classList.add('swapto'); SFX.buzz('corner'); }
+    }
+  }
+  function sortUp(ev) {
+    if (!sort || ev.pointerId !== sort.pointer) return;
+    if (!sort.armed) { sortEnd(); return; }
+    ghostUntil = now() + 0.45;                        // puszczenie po przytrzymaniu nie używa umiejętności
+    var from = sort.from, to = sort.moved ? slotUnder(ev.clientX, ev.clientY) : -1;
+    sortEnd();
+    if (to >= 0 && canControl() && GAME.swapSkills(from, to)) { persist(); say('build', true); $('hint').className = ''; }
+    updatePanel();
   }
   function slotClick(i) {
     if (!canControl()) return;
@@ -1328,7 +1643,7 @@
     if (!GAME.skill(a.id)) hint(a.n + ': ' + whyNot(a));
     updatePanel();
   }
-  function whyNot(a) { return S().phase !== 'wave' ? 'działa w czasie fali' : S().castle.cd[a.id] > 0 ? 'odnawia się' : 'teraz nie ma na kogo jej użyć'; }
+  function whyNot(a) { return S().phase !== 'wave' ? 'działa w czasie fali' : S().castle.cd[a.id] > 0 ? 'odnawia się' : a.price > S().gold ? 'brakuje złota (' + a.price + ' zł)' : 'teraz nie ma na kogo jej użyć'; }
   /* punkt planszy (w kratkach) pod kręgiem: krąg jest nad palcem jak podgląd wieży */
   function aimPoint(clientX, clientY) {
     var p = toStage(clientX, clientY), y = p.y - liftAt(p.y);
@@ -1363,6 +1678,7 @@
     updatePanel();
   }
   function updateAim() {
+    if (sort && (modal || !S() || S().result || sel || isOpen())) sortEnd();
     if (aim && (modal || !S() || S().result || S().phase !== 'wave' || sel || isOpen())) aim = null;
     var on = !!(aim && aim.moved);
     stageEl.classList.toggle('aiming', on);
@@ -1383,8 +1699,8 @@
 
   /* ---------- okna ---------- */
   var introT = null;
-  function show(html, kind, full) { modal = kind; stageEl.classList.toggle('lvopen', kind === 'castle'); $('box').innerHTML = html; $('ov').className = 'on' + (full ? ' full' : ''); $('ov').scrollTop = 0; updateGlow(); }
-  function hide() { modal = null; stageEl.classList.remove('lvopen'); $('ov').className = ''; updatePanel(); }
+  function show(html, kind, full) { modal = kind; stageEl.classList.toggle('lvopen', kind === 'castle'); stageEl.classList.toggle('ending', /^(end|endstats|unlock)$/.test(kind)); $('box').innerHTML = html; $('ov').className = 'on' + (full ? ' full' : ''); $('ov').scrollTop = 0; updateGlow(); }
+  function hide() { modal = null; stageEl.classList.remove('lvopen'); stageEl.classList.remove('ending'); $('ov').className = ''; updatePanel(); }
   function pathKey() { return '<div class="legend-key">' + DATA.PATH_IDS.map(function (id) { return '<span style="border-color:' + DATA.PATHS[id].col + '">' + DATA.PATHS[id].n + '</span>'; }).join('') + '</div>'; }
 
   /* logo studia „mAInIAc dev” (M10): z lewej złącza, z prawej mózg. Złącza i litery AI IA zapalają się jak żarówka
@@ -1520,7 +1836,8 @@
       setRow('sound', '🔊', 'Dźwięk', 133) + setRow('vib', '📳', 'Wibracje', 170) + setRow('fx', '💥', 'Wstrząsy i błyski', 207) +
       (net() ? setRow('share', '🌍', 'Wysyłaj wyniki do rankingu', 244) : '<div class="setrow setnote" style="top:244px"><i>🧪</i>Wersja testowa: wyniki zostają w telefonie</div>') +
       '<button class="setrow" data-a="help" style="top:281px"><i>❓</i>Jak grać<em>›</em></button>' +
-      (APP ? '' : '<button class="setrow" data-a="full" style="top:318px"><i>⛶</i>Pełny ekran<em>›</em></button>'));
+      (APP ? '' : '<button class="setrow" data-a="full" style="top:318px"><i>⛶</i>Pełny ekran<em>›</em></button>') +
+      (DATA.TEST_BUILD ? setRow('all', '🧪', 'Test: wszystkie zamki otwarte', APP ? 318 : 355) : ''));
   }
   /* nick trafia do HTML, więc znaki specjalne odpadają */
   var NICK_MAX = ONLINE.NICK_MAX, cleanNick = ONLINE.cleanNick;
@@ -1705,11 +2022,26 @@
     if (!w) { mainMenu(); return; }
     renameEntry(w, shownNick());        // w pytaniu można było jeszcze poprawić nick
     if (yes) sendResult(w); else ONLINE.clear();
-    plain(w.html, 'end');
+    w.list = (ranking()[w.diff] || []).slice();
+    openResult(w);
   }
 
   /* wybór zamku (szkic E3): 8 kafelków po lewej, po prawej szczegóły wybranego; w Hardcore dochodzi żar */
-  function ready(fid) { return !!(DATA.ABILITIES[fid] || []).length; }
+  var UNLOCK = 'bib-demo2-unlock';
+  function unlockState() {
+    try { var u = JSON.parse(fetchStore(UNLOCK) || 'null'); if (u && typeof u === 'object') return { total: +u.total || 0, open: u.open || {} }; } catch (e) { }
+    return { total: 0, open: {} };
+  }
+  /* w wersji testowej można w Ustawieniach otworzyć wszystko, żeby sprawdzać zamki, które są nagrodami */
+  function locked(fid) { return !(DATA.TEST_BUILD && cfg.all) && GAME.castleLocked(unlockState(), fid); }
+  function ready(fid) { return !!(DATA.ABILITIES[fid] || []).length && !locked(fid); }
+  function castleById(id) { return DATA.FACTIONS.filter(function (x) { return x.id === id; })[0]; }
+  function hardNames() { return DATA.UNLOCK.single.diffs.map(function (d) { return d === 'hard' ? 'Trudnym' : DATA.DIFF[d].n; }).join(' lub '); }
+  function lockNote(fid) {
+    var U = DATA.UNLOCK, p = unlockState(), step = U.total.filter(function (q) { return q.castle === fid; })[0];
+    if (step) return '🔒 Za <b>' + fmt(step.at) + '</b> pkt łącznie · masz ' + fmt(p.total);
+    return '🔒 Za <b>' + fmt(U.single.at) + '</b> pkt w jednej grze: Trudny lub Hardcore';
+  }
   function chips(cls, list) { return '<div class="' + cls + '">' + list.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>'; }
   function detailHTML() {
     var f = DATA.FACTIONS.filter(function (x) { return x.id === pick.faction; })[0];
@@ -1718,14 +2050,15 @@
       '<h2 style="color:' + f.col + '">' + f.n + '</h2><p class="fdtrait">' + f.trait + '</p>' +
       '<em>Wieże</em>' + chips('fdtw', f.tw.map(function (t) { return f.tn[t]; })) +
       '<em>Brama (od fali 15)</em>' + chips('fdgate', ['★ ' + f.leg.n]) +
-      '<em>Umiejętności zamku: zdobywasz ' + DATA.ABILITY_SLOTS + ' z 5</em>' + (ready(f.id) ? '<div class="fdsk">' + DATA.ABILITIES[f.id].map(function (a) { return '<span>' + neon(typeCol(a), a.ico) + '<b>' + a.n + '</b></span>'; }).join('') + '</div>'
-        : '<p class="fdsoon">Nowe umiejętności tego zamku będą wkrótce. W tej wersji testowej zagrasz Koroną albo Kuźnią.</p>') +
+      '<em>Umiejętności zamku: zdobywasz ' + DATA.ABILITY_SLOTS + ' z 5</em>' + (DATA.ABILITIES[f.id] ? '<div class="fdsk">' + DATA.ABILITIES[f.id].map(function (a) { return '<span>' + neon(typeCol(a), a.ico) + '<b' + (/[^ ]{13}/.test(a.n) ? ' class="long"' : '') + '>' + a.n + '</b></span>'; }).join('') + '</div>'
+        : '') + (locked(f.id) ? '<p class="fdlock">' + lockNote(f.id) + '</p>' : '') +
       '<p class="hpl">🔥 start: 1 / ' + (20 + (f.hp || 0)) + ' HP</p></div>';
   }
   function paintDetail() {
     var d = $('fdetail');
     if (!d) return;
     d.innerHTML = detailHTML();
+    d.classList.toggle('haslock', !!(pick.faction && locked(pick.faction)));
     Array.prototype.forEach.call(d.querySelectorAll('canvas[data-th]'), function (c) { thumb(c, c.getAttribute('data-th')); });
   }
   function menuScreen() {
@@ -1734,7 +2067,7 @@
     var hc = pick.diff === 'hardcore';
     var html = '<canvas id="menubg"></canvas><div class="shade"></div><div class="sel915"><h1>Wybierz zamek</h1>';
     DATA.FACTIONS.forEach(function (f, i) {
-      html += '<button class="fc' + (pick.faction === f.id ? ' on' : '') + (ready(f.id) ? '' : ' soon') + '" data-f="' + f.id + '" aria-label="' + f.n + '" style="left:' + (14 + (i % 2) * 122) + 'px;top:' + (52 + (i >> 1) * 74) + 'px"><canvas width="196" height="120" data-th="castle_' + f.id + '"></canvas><i style="background:' + f.col + '"></i>' + (ready(f.id) ? '' : '<small>wkrótce</small>') + '</button>';
+      html += '<button class="fc' + (pick.faction === f.id ? ' on' : '') + (locked(f.id) ? ' soon locked' : '') + '" data-f="' + f.id + '" aria-label="' + f.n + (locked(f.id) ? ' (zablokowany)' : '') + '" style="left:' + (14 + (i % 2) * 122) + 'px;top:' + (52 + (i >> 1) * 74) + 'px"><canvas width="196" height="120" data-th="castle_' + f.id + '"></canvas><i style="background:' + f.col + '"></i>' + (locked(f.id) ? '<small>🔒</small>' : '') + '</button>';
     });
     html += '<div id="fdetail"></div>';
     var xs = [[14, 78], [98, 94], [198, 74], [278, 112]];
@@ -1781,11 +2114,12 @@
       '• <b>Punkty za złoto:</b> po każdej odpartej fali dostajesz ' + Math.round(100 * DATA.SCORE.gold.rate) + '% złota, które masz po nagrodzie za falę (najwyżej ' + DATA.SCORE.gold.max + ' pkt za falę), a w Hardcore ' + Math.round(100 * DATA.SCORE.goldHc.rate) + '% bez limitu. Złoto zostaje u Ciebie. Nie liczy się złoto ze sprzedaży wież od końca poprzedniej fali.<br>' +
       '• <b>Limit:</b> miejsc przybywa z falami (3, 4, 5, 6, 7), od fali 15 dochodzi miejsce na bramę. Najwyżej 3 wieże jednego rodzaju.<br>' +
       '• <b>Brama:</b> staje na prostej drodze i zajmuje po jednym polu z obu stron. Atakuje pod łukiem i po 2 kratki drogi przed i za nim.<br>' +
-      '• <b>Umiejętności:</b> zamek zaczyna bez nich. Za awans (★) wybierasz jedną z 3 kart; możesz mieć najwyżej ' + DATA.ABILITY_SLOTS + ' umiejętności. Aura (∞) działa cały czas, pozostałe włączasz w czasie fali. Przy umiejętności 🎯 stuknij, żeby gra celowała sama, albo przeciągnij ją na planszę; puszczenie w rogu ekranu anuluje. Karty możesz odświeżyć: ' + DATA.CARD_REROLL.free + ' razy za darmo w grze (w Hardcore ' + DATA.CARD_REROLL.hcFree + '), potem za ' + DATA.CARD_REROLL.cost + ' zł i każde następne o ' + DATA.CARD_REROLL.step + ' zł drożej.<br>' +
+      '• <b>Umiejętności:</b> zamek zaczyna bez nich. Za awans (★) wybierasz jedną z 3 kart; możesz mieć najwyżej ' + DATA.ABILITY_SLOTS + ' umiejętności. Aura (∞) działa cały czas, pozostałe włączasz w czasie fali. Przy umiejętności 🎯 stuknij, żeby gra celowała sama, albo od razu przeciągnij ją na planszę; puszczenie w rogu ekranu anuluje. Miejsca umiejętności zamienisz także w trakcie fali: przytrzymaj jedną przez 0,5 s i przeciągnij na drugą. Karty możesz odświeżyć: ' + DATA.CARD_REROLL.free + ' razy za darmo w grze (w Hardcore ' + DATA.CARD_REROLL.hcFree + '), potem za ' + DATA.CARD_REROLL.cost + ' zł i każde następne o ' + DATA.CARD_REROLL.step + ' zł drożej.<br>' +
       '• <b>Opisy:</b> przytrzymaj przez 1 s umiejętność, wieżę (na pasku albo na planszy), zamek lub pole specjalne. Opis zamykasz stuknięciem; gra wtedy stoi, a w Hardcore toczy się dalej.<br>' +
       '• <b>Ulepszenia:</b> stuknij wieżę. Pierwszy wybór wyznacza ścieżkę. Kolor obramówki to ścieżka: cienka to poziom I, gruba II–III, z poświatą IV.<br>' +
       '• <b>Reakcje:</b> Mróz + Stal (+25% Stali w spowolnionych), Ogień + Trucizna (wybuch), Mróz + Piorun (dodatkowy przeskok). Ogień zdejmuje spowolnienie.<br>' +
       '• <b>Ranking:</b> o miejscu decydują punkty, przy remisie fala, HP zamku i czas. Na liście „Wszyscy” każdy gracz (ten telefon i ten sam nick) ma jeden, najlepszy wynik. Strzałki przy nicku pokazują zmiany od Twojego ostatniego otwarcia rankingu. Lista wymaga internetu, a swoje wyniki wysyłasz tylko za zgodą; zmienisz to w Ustawieniach. „Mój telefon” pokazuje Twoje gry i działa bez internetu.<br>' +
+      '• <b>Nowe zamki:</b> cztery trzeba odblokować punktami. Licznik zbiera punkty ze wszystkich skończonych gier (także przegranych) pomnożone za poziom: Łatwy ×0,5, Normalny ×1, Trudny ×2, Hardcore ×3. Trzy zamki wpadają po kolei za sumę, a czwarty za ' + fmt(DATA.UNLOCK.single.at) + ' punktów w jednej grze na Trudnym lub Hardcore. Ranking liczy punkty bez mnożnika.<br>' +
       '• <b>Sąsiedztwo:</b> każda inna ścieżka obok to +8% obrażeń (do +24%).<br>' +
       '• <b>Hardcore:</b> zamek zaczyna z 1 HP i płonie, dopóki ma 30% HP lub mniej. Wrogowie są mocniejsi, bossowie mają losową odporność, a pokonany boss daje +2 HP (Królewskiej Koronie i Twierdzy-Kuźni +3). Do rankingu liczy się cały czas gry, także pauza; zegar stoi tylko w menu głównym i po wyjściu z gry.</p>' + pathKey() +
       '<div class="btns"><button class="main" data-a="set">Wróć</button></div>', 'help');
@@ -1800,7 +2134,7 @@
   function cardInfo(c) {
     if (c.kind === 'abil') {
       var a = GAME.ability(c.id);
-      return { col: typeCol(a), ico: a.ico, lab: DATA.SKILL_TYPES[a.type].n, foot: isAura(a) ? '∞ działa cały czas' : (a.aim ? '🎯 celowana' : 'przycisk') + ' · odnowienie ' + secs(Math.round(GAME.skillCd(a.id) * 10) / 10) };
+      return { col: typeCol(a), ico: a.ico, lab: DATA.SKILL_TYPES[a.type].n, foot: isAura(a) ? '∞ działa cały czas' : (a.aim ? '🎯 celowana' : 'przycisk') + (a.price ? ' · ' + a.price + ' zł' : '') + ' · odnowienie ' + secs(Math.round(GAME.skillCd(a.id) * 10) / 10) };
     }
     var q = DATA.CASTLE_CARDS.filter(function (x) { return x.id === c.id; })[0];
     return { col: CARD_COL, ico: q.ico, lab: 'Zamek', foot: { heal: 'od razu', wall: 'od razu', gold: 'od razu', pt: 'od razu' }[c.id] || 'na stałe' };
@@ -1833,19 +2167,155 @@
   function endScreen() {
     var s = S(), win = s.result === 'win';
     store(SAVE, null); store(CLOCK, null);
+    var prev = (ranking()[s.did] || [])[0], before = prev ? prev.score : null;     // rekord sprzed tej gry
     var entry = recordResult(s);
     closeU5(); setW2('idle'); buildType = null; drag = null;
     say(win ? 'win' : 'lose', true);
-    var paths = {};
-    s.towers.forEach(function (t) { if (t.path) paths[DATA.PATHS[t.path].n] = (paths[DATA.PATHS[t.path].n] || 0) + 1; });
-    var html = ('<h1>' + (win ? 'Bastion obroniony!' : 'Zamek padł') + '</h1><p style="font-size:15px;color:#fff">' + s.f.n + ' · ' + s.diff.n + '<br>' + s.theme.n + ' · ' + s.ef.n + '<br>Fala ' + s.wave + ' z ' + DATA.WAVES + ' · pokonani: ' + s.kills + ' · HP zamku: ' + s.hp + '/' + s.hpMax +
-      '<br><b style="color:#f4c54e;font-size:17px">Wynik: ' + s.score + ' pkt</b> · ' + (s.hc ? 'czas gry ' + clockText(s.real) : 'czas walki ' + clockText(s.fight)) +
-      '<br><span style="font-size:12px">za pokonanych ' + (s.score - s.scoreHp - s.scoreTime - s.scoreGold) + ' · za złoto ' + s.scoreGold + ' · za HP zamku ' + s.scoreHp + ' · za czas fal ' + s.scoreTime + '</span>' +
-      '<br>Wieże: ' + s.towers.length + (Object.keys(paths).length ? ' · ścieżki: ' + Object.keys(paths).map(function (k) { return k + ' ×' + paths[k]; }).join(', ') : '') + '</p><div class="btns"><button class="main" data-a="again">Jeszcze raz</button><button data-a="tomenu">Menu główne</button></div>');
-    var w = { entry: entry, diff: s.did, html: html };
+    var w = result(s, entry, before);
     if (net() && cfg.share === null) { consentWait = w; consentScreen(); return; }
     if (net() && cfg.share) sendResult(w);
-    plain(html, 'end');
+    openResult(w);
+  }
+  /* wszystko, czego potrzebują ekrany po grze, zebrane raz (nagroda dolicza się tylko tutaj, raz na grę) */
+  function result(s, entry, before) {
+    var paths = {};
+    s.towers.forEach(function (t) { if (t.path) paths[DATA.PATHS[t.path].n] = (paths[DATA.PATHS[t.path].n] || 0) + 1; });
+    var reward = GAME.unlockApply(unlockState(), s.did, s.score);
+    store(UNLOCK, JSON.stringify(reward.progress));
+    var rows = [];
+    for (var i = 0; i < DATA.WAVES; i++) rows.push(s.byWave[i] ? s.byWave[i].slice() : null);
+    return {
+      entry: entry, diff: s.did, win: s.result === 'win', hc: s.hc, castle: s.f.n, diffName: s.diff.n, theme: s.theme.n, enemy: s.ef.n,
+      score: s.score, parts: [s.score - s.scoreHp - s.scoreTime - s.scoreGold, s.scoreHp, s.scoreTime, s.scoreGold], rows: rows, wave: s.wave, kills: s.kills,
+      hp: s.hp, hpMax: s.hpMax, time: s.hc ? s.real : s.fight, towers: s.towers.length,
+      paths: Object.keys(paths).map(function (k) { return k + ' ×' + paths[k]; }).join(', '),
+      list: (ranking()[s.did] || []).slice(), best: before, reward: reward, news: reward.fresh.slice(), shownAt: 0, publicLine: ''
+    };
+  }
+  var done = null;                      // wynik pokazywanej gry
+  var TAP_GUARD = 1;                    // przez tyle sekund stuknięcia z walki nie przeskakują ekranu
+  function openResult(w) { done = w; if (w.news.length) unlockScreen(); else resultScreen(); }
+  function endShow(kind, inner) {
+    var confetti = '';
+    if (done.win && kind !== 'endstats') for (var i = 0; i < 70; i++) confetti += '<i class="conf" style="left:' + ((i * 137) % 905) + 'px;top:0;background:' + ['#ffd53d', '#5aa9ff', '#ff5f6d', '#6fe08a'][i % 4] + ';animation-duration:' + (3 + (i % 7) * 0.45).toFixed(2) + 's;animation-delay:-' + ((i * 53) % 60 / 10).toFixed(1) + 's"></i>';
+    show('<div class="sel915 endw">' + (done.hc ? emberHTML(34, 0, 910, 300, 110, 300) : '') + inner + confetti + '</div>', kind, true);
+    $('ov').className += ' endfull';
+    $('box').className = done.hc ? 'hot' : '';
+    Array.prototype.forEach.call($('box').querySelectorAll('canvas[data-th]'), function (c) { thumb(c, c.getAttribute('data-th')); });
+  }
+  function at(x, y, w, h, inner, cls, style) {
+    return '<div class="' + (cls || '') + '" style="left:' + x + 'px;top:' + y + 'px;' + (w ? 'width:' + w + 'px;' : '') + (h ? 'height:' + h + 'px;' : '') + (style || '') + '">' + inner + '</div>';
+  }
+  function endButtons(first) { return '<div class="ebtns">' + first + '<button class="main" data-a="again">Jeszcze raz</button><button data-a="tomenu">Menu główne</button></div>'; }
+  function endTitle() { return done.win ? 'Bastion obroniony!' : 'Zamek padł'; }
+  function endPlace() { return done.castle + ' · ' + done.diffName + ' · ' + done.theme + ' · ' + done.enemy; }
+  function timeWord() { return done.hc ? 'czas gry' : 'czas walki'; }
+  var UPS = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 1.8 22.2 12.6H16.4V22H7.6V12.6H1.8Z" fill="#ffd21f" stroke="#6b4600" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  function endRow(e, place) {
+    var mine = e.id === done.entry.id, f = castleById(e.castle);
+    return '<div class="row rr' + (mine ? ' me' : '') + (place && place <= 3 ? ' m' + place : '') + '"><i>' + (place || '–') + '</i><canvas width="76" height="64" data-th="castle_' + (f ? f.id : 'crown') + '"></canvas>' +
+      '<b>' + cleanNick(e.nick) + (mine ? ' · ta gra' : '') + '</b><span>fala ' + (+e.wave) + ' · ' + clockText(+e.time) + '</span><em>' + fmt(e.score) + '</em></div>';
+  }
+  /* ranking z telefonu: cztery wiersze wokół tej gry i napis, ile brakuje do wyższego miejsca (albo o ile prowadzi) */
+  function endRanking(rows) {
+    var list = done.list, mine = -1, html = '';
+    list.forEach(function (e, i) { if (e.id === done.entry.id) mine = i; });
+    var from = mine < 0 ? Math.max(0, list.length - (rows - 1)) : Math.max(0, Math.min(mine - 2, list.length - rows));
+    list.slice(from, from + (mine < 0 ? rows - 1 : rows)).forEach(function (e, k) {
+      var i = from + k;
+      if (i === mine && i > 0) html += '<div class="rgap">▲ brakuje ' + fmt(list[i - 1].score - e.score) + ' ▲</div>';
+      html += endRow(e, i + 1);
+      if (i === mine && i === 0 && list.length > 1) html += '<div class="rgap">▲ prowadzisz o ' + fmt(e.score - list[1].score) + ' ▲</div>';
+    });
+    if (mine < 0) html += '<div class="rgap">▲ do 10. miejsca brakuje ' + fmt(list[list.length - 1].score - done.score) + ' ▲</div>' + endRow(done.entry, 0);
+    return { html: html, mine: mine };
+  }
+  /* pasek nagrody (szkic D). Trzy zamki idą po kolei za sumę, czwarty liczy się osobno za jedną grę. */
+  function rewardStrip() {
+    var U = DATA.UNLOCK, p = done.reward.progress, gain = done.reward.gain, mult = U.mult[done.diff];
+    var step = U.total.filter(function (q) { return !p.open[q.castle]; })[0], single = p.open[U.single.castle] ? null : U.single;
+    var goal = step || single;
+    if (!goal) return '';
+    var f = castleById(goal.castle), from = step ? done.reward.before : 0, to = step ? p.total : gain;
+    var how = '<b style="color:#8ef07c">+' + fmt(gain) + '</b> <span style="color:#93a6b8">(' + fmt(done.score) + ' × ' + String(mult).replace('.', ',') + ' za ' + done.diffName + ')</span>';
+    var eligible = U.single.diffs.indexOf(done.diff) >= 0;
+    var second = !step ? 'Jedna gra na ' + hardNames() + '. ' + (eligible ? 'Ta gra: ' + fmt(gain) + '.' : 'Ta gra się nie liczy: poziom za niski.')
+      : single ? 'Osobno: ' + castleById(single.castle).n + ' za ' + fmt(single.at) + ' w jednej grze na ' + hardNames() + (eligible ? '. Ta gra: ' + fmt(gain) + '.' : '.') : '';
+    return at(30, 270, 855, 64, '<div class="lockpic"><canvas width="124" height="108" data-th="castle_' + f.id + '"></canvas><span>🔒</span></div><div style="flex:1;text-align:left">' +
+      '<div class="row" style="justify-content:space-between;font-size:12.5px;white-space:nowrap"><b>' + (step ? 'Następny zamek: ' : 'Ostatni zamek: ') + f.n + '</b><span>' + how + ' · <b>' + (step ? fmt(to) : fmt(gain)) + '</b> / ' + fmt(goal.at) + '</span></div>' +
+      '<div class="ebar" style="margin:5px 0 4px"><s style="width:' + Math.min(100, 100 * to / goal.at) + '%;background:#8ef07c"></s><s style="width:' + Math.min(100, 100 * from / goal.at) + '%;background:#d9a520"></s></div>' +
+      '<div style="font-size:10.5px;color:#c9b377;white-space:nowrap">' + second + '</div></div>', 'ecard row', 'padding:0 14px;gap:14px;border-color:#c99a2e');
+  }
+  function resultScreen() {
+    var strip = rewardStrip(), rank = endRanking(4), card, best = done.best;
+    var info = 'fala ' + done.wave + ' z ' + DATA.WAVES + ' · pokonani ' + done.kills + '<br>' + timeWord() + ' ' + clockText(done.time);
+    var big = function (size) { return '<div class="ebig" style="font-size:' + size + 'px;margin:7px 0 6px">' + fmt(done.score) + '</div>'; };
+    var record = rank.mine === 0 && best !== null && done.score > best;
+    if (record) card = '<div class="erec">★ NOWY REKORD ★</div>' + big(46) + '<div class="epill">' + UPS + ' <b>+' + fmt(done.score - best) + '</b> ponad poprzedni</div>';
+    else {
+      var gap = rank.mine > 0 ? 'do ' + rank.mine + '. miejsca: <b>' + fmt(done.list[rank.mine - 1].score - done.score) + ' pkt</b>'
+        : rank.mine < 0 ? 'do pierwszej dziesiątki: <b>' + fmt(done.list[done.list.length - 1].score - done.score) + ' pkt</b>'
+          : best === null ? 'pierwszy wynik na tym poziomie' : '<b>1. miejsce</b> w telefonie';
+      card = '<div class="etag">twój wynik</div>' + big(48) + '<div class="epill">' + UPS + ' ' + gap + '</div>';
+    }
+    card += '<div style="font-size:11.5px;color:#93a6b8;margin-top:10px;line-height:1.45">' + info + '</div><div id="epublic" style="font-size:11.5px;font-weight:800;margin-top:5px">' + done.publicLine + '</div>';
+    var tall = strip ? 196 : 258;
+    endShow('end', at(0, 8, 915, 0, '<h1>' + endTitle() + '</h1><div class="esub" style="margin-top:3px">' + endPlace() + '</div>') +
+      at(30, 64, 300, tall + 4, card, 'ecard', 'padding-top:12px' + (record ? ';border-color:#c99a2e' : '')) +
+      at(350, 64, 535, 0, '<div class="etag" style="text-align:left;margin-bottom:4px">ranking w telefonie · ' + done.diffName + '</div>' + rank.html) +
+      strip + endButtons('<button class="stat" data-a="stats">📊 Statystyki</button>'));
+    if (!done.shownAt) done.shownAt = now();
+    askPublicPlace();
+  }
+  /* miejsce na liście wszystkich graczy: tylko za zgodą i tylko w zwykłym wydaniu (serwer oddaje pierwszą dziesiątkę) */
+  function askPublicPlace() {
+    var w = done;
+    if (!net() || !cfg.share || w.asked) return;
+    w.asked = true;
+    ONLINE.flush().then(function () { return ONLINE.load(); }).then(function (c) {
+      var mine = {}, all = ranking(), place = 0;
+      Object.keys(all).forEach(function (d) { all[d].forEach(function (e) { mine[e.id] = 1; }); });
+      (c.lists[w.diff] || []).forEach(function (e, i) { if (!place && mine[e.id]) place = i + 1; });
+      w.publicLine = '🌍 wśród wszystkich: ' + (place ? 'Twój najlepszy jest ' + place + '.' : 'poza pierwszą dziesiątką');
+      var el = $('epublic');
+      if (el && done === w) el.textContent = w.publicLine;
+    }).catch(function () { });
+  }
+  var PARTS = [['pokonani', '#5aa9ff'], ['HP zamku', '#ff5f6d'], ['czas fal', '#6fe08a'], ['złoto', '#ffcf3a']];
+  function statsScreen() {
+    var totals = done.rows.map(function (r) { return r ? r[0] + r[1] + r[2] + r[3] : null; });
+    var top = Math.max.apply(null, totals.map(function (t) { return t || 0; }).concat([1])), bestWave = totals.indexOf(top) + 1;
+    var chart = '', i, j;
+    for (i = 0; i < DATA.WAVES; i++) {
+      var x = 40 + i * 42, y = 296, row = i < done.wave ? done.rows[i] : null, boss = (i + 1) % 5 === 0;
+      if (row) {
+        for (j = 0; j < 4; j++) { var h = row[j] * 172 / top; if (h > 0) { y -= h; chart += at(x + 6, y, 28, Math.max(1, h - 1), '', 'col', 'background:' + PARTS[j][1]); } }
+        chart += at(x, y - 15, 40, 0, '<b style="font-size:10.5px">' + totals[i] + '</b>');
+      } else chart += at(x + 6, 286, 28, 10, '', 'col', 'border:1px dashed #4a5d72');
+      chart += at(x, 301, 40, 0, (boss ? '☠' : '') + (i + 1), '', 'font-size:10.5px;font-weight:800;color:' + (i + 1 === done.wave && !done.win ? '#ff6a5a' : '#93a6b8'));
+    }
+    var known = done.rows.slice(0, done.wave).every(function (r) { return !!r; });
+    var notes = (top > 1 ? '<span class="epill" style="background:#ffffff14;border-color:#ffffff33">najlepsza fala: ' + bestWave + ' · +' + fmt(top) + '</span>' : '') +
+      (!known ? ' <span class="epill" style="background:#ffffff14;border-color:#ffffff33">wcześniejsze fale: gra zapisana w starszej wersji</span>' : '') +
+      (done.wave < DATA.WAVES ? ' <span class="epill" style="background:#ffffff14;border-color:#ffffff33">od fali ' + (done.wave + 1) + ': niegrane</span>' : '');
+    endShow('endstats', at(24, 10, 560, 0, '<h1 style="font-size:23px">' + endTitle() + '</h1><div class="esub" style="font-size:11px;margin-top:2px">' + endPlace() + '</div>', '', 'text-align:left') +
+      at(600, 8, 291, 0, '<div class="ebig" style="font-size:38px;text-align:right">' + fmt(done.score) + '</div>') +
+      at(24, 60, 867, 262, '', 'ecard') +
+      at(40, 68, 835, 0, '<b>Punkty fala po fali</b><span class="row" style="gap:14px">' + PARTS.map(function (p, k) { return '<span class="row" style="gap:4px;font-size:11.5px"><i class="sw" style="background:' + p[1] + '"></i>' + p[0] + ' <b>' + fmt(done.parts[k]) + '</b></span>'; }).join('') + '</span>', 'row', 'justify-content:space-between') +
+      at(40, 90, 835, 0, notes, '', 'text-align:right') + chart +
+      at(0, 332, 915, 0, 'Fala ' + done.wave + ' z ' + DATA.WAVES + ' · pokonani ' + done.kills + ' · HP zamku ' + done.hp + '/' + done.hpMax + ' · ' + timeWord() + ' ' + clockText(done.time) + ' · wieże ' + done.towers + (done.paths ? ': ' + done.paths : ''), 'esub') +
+      endButtons('<button data-a="statsback">‹ Wróć</button>'));
+  }
+  function unlockScreen() {
+    var f = castleById(done.news[0]), rays = '';
+    for (var i = 0; i < 18; i++) rays += '<path d="M0 0 L-26 -440 L26 -440Z" fill="#ffd53d" opacity=".09" transform="rotate(' + i * 20 + ')"/>';
+    endShow('unlock', '<svg class="rays" width="915" height="412" viewBox="-457 -206 915 412" aria-hidden="true"><g>' + rays + '</g></svg>' +
+      at(0, 24, 915, 0, '<div style="font-size:13px;font-weight:900;letter-spacing:3px;color:#ffd53d">NOWY ZAMEK</div><h1 style="font-size:36px;margin-top:4px">Odblokowano!</h1>') +
+      at(342, 100, 230, 190, '<canvas width="460" height="380" data-th="castle_' + f.id + '" style="width:230px;height:190px;filter:drop-shadow(0 0 22px #ffd53daa)"></canvas>') +
+      at(60, 296, 795, 0, '<div style="font:700 24px Georgia,serif">' + f.n + '</div><div style="font-size:12px;color:#b9c9d8;margin-top:3px">' + f.trait + '</div>') +
+      '<div class="ebtns"><button class="main" data-a="unlocked">Dalej</button></div>');
+    say('star');
+    if (!done.unlockAt) done.unlockAt = now();
   }
   function begin() {
     closeTip(); closeU5(); setW2('idle'); buildType = null; drag = null; hover = null; speed = 1; setDrawer(false);
@@ -1877,6 +2347,8 @@
   function coarse() { return !APP && window.matchMedia && matchMedia('(pointer:coarse)').matches; }
   $('ov').addEventListener('click', function (ev) {
     var b = ev.target.closest('button,[data-a]');
+    if (done && (modal === 'end' || modal === 'unlock') && now() - (modal === 'end' ? done.shownAt : done.unlockAt) < TAP_GUARD) return;
+    if (!b && modal === 'end') { say('tap'); statsScreen(); return; }       // stuknięcie w ekran otwiera statystyki
     if (!b || b.disabled) return;
     if (b.getAttribute('data-a') === 'skip') { intro(modal === 'intro-logo' ? 1 : 2); return; }
     say('tap');
@@ -1886,6 +2358,10 @@
     if (b.hasAttribute('data-castle')) { GAME.castleChoose(+b.getAttribute('data-castle')); persist(); if (S().castle.pending) castleScreen(); else hide(); return; }
     if (b.getAttribute('data-a') === 'reroll') { if (GAME.castleReroll()) { persist(); castleScreen(); } return; }
     var a = b.getAttribute('data-a');
+    if (a === 'stats') { statsScreen(); return; }
+    if (a === 'statsback') { resultScreen(); return; }
+    if (a === 'unlocked') { done.news.shift(); done.unlockAt = 0; if (done.news.length) unlockScreen(); else { done.shownAt = 0; resultScreen(); } return; }
+    if (a === 'again' && !ready(pick.faction)) { menuScreen(); return; }
     if (a === 'new' || a === 'again') { if (!ready(pick.faction)) return; keepGameNick(); if (coarse()) fullscreen(); newGame(); }
     else if (a === 'resume') {
       var ok = null;
@@ -1910,7 +2386,7 @@
     else if (a === 'quit') exitGame();
     else if (a === 'close') hide();
     else if (a === 'full') fullscreen();
-    else if (a === 'sound' || a === 'vib' || a === 'fx' || a === 'share') {
+    else if (a === 'sound' || a === 'vib' || a === 'fx' || a === 'share' || a === 'all') {
       var key = a;
       cfg[key] = cfg[key] !== true;
       if (key === 'share') cfg.shareV = 2;
@@ -1999,10 +2475,12 @@
     if (!a) return null;
     var stats = [], notes = [];
     if (a.dmg) stats.push(['Obrażenia', '' + Math.round(GAME.abilityDamage(a, GAME.nextWave()))]);
+    if (a.price) stats.push(['Koszt', a.price + ' zł']);
     if (a.cd) stats.push(['Odnawia się', secs(Math.round(GAME.skillCd(a.id) * 10) / 10)]);
     if (isAura(a)) notes.push('Działa cały czas, nie trzeba jej włączać');
     else notes.push('Działa tylko w czasie fali');
     if (a.aim) notes.push('Stuknij: gra celuje sama', 'Przeciągnij: celujesz', 'Róg ekranu: anuluj');
+    if (S().abil.length > 1) notes.push('Przytrzymaj 0,5 s i przeciągnij: zamiana miejsc');
     return { kind: 'skill', at: elementAt(el, 34), icon: neon(typeCol(a), a.ico), col: typeCol(a), title: a.n,
       sub: DATA.SKILL_TYPES[a.type].n + (isAura(a) ? ' · działa stale' : ' · na przycisk'), stats: stats, desc: a.d, ups: [], notes: notes };
   }
@@ -2141,6 +2619,9 @@
       if (f) hint(DATA.FIELDS[f].n + ': ' + DATA.FIELDS[f].d);
     }
   });
+  document.addEventListener('pointermove', sortMove);
+  document.addEventListener('pointerup', sortUp);
+  document.addEventListener('pointercancel', sortEnd);
   document.addEventListener('pointermove', aimMove);
   document.addEventListener('pointerup', aimUp);
   document.addEventListener('pointercancel', function () { aim = null; });
@@ -2282,7 +2763,7 @@
 
   if (document.fonts && document.fonts.load) document.fonts.load('700 38px BibMono');
   loadAssets(function () {
-    try { var c0 = JSON.parse(fetchStore(SET) || 'null'); if (c0) { cfg.sound = c0.sound !== false; cfg.vib = c0.vib !== false; cfg.fx = c0.fx !== false; cfg.nick = cleanNick(c0.nick); cfg.shareV = c0.shareV === 2 ? 2 : 0; cfg.share = c0.share === false ? false : c0.share === true && cfg.shareV === 2 ? true : null; if (c0.share === true && cfg.share === null) ONLINE.clear(); } } catch (e) { }
+    try { var c0 = JSON.parse(fetchStore(SET) || 'null'); if (c0) { cfg.sound = c0.sound !== false; cfg.vib = c0.vib !== false; cfg.fx = c0.fx !== false; cfg.all = c0.all === true; cfg.nick = cleanNick(c0.nick); cfg.shareV = c0.shareV === 2 ? 2 : 0; cfg.share = c0.share === false ? false : c0.share === true && cfg.shareV === 2 ? true : null; if (c0.share === true && cfg.share === null) ONLINE.clear(); } } catch (e) { }
     SFX.set(cfg.sound, cfg.vib);
     if (APP) document.body.classList.add('app');
     try { var p = JSON.parse(fetchStore(PICK) || 'null'); if (p && p.diff && DATA.DIFF[p.diff]) { pick.diff = p.diff; pick.faction = p.faction; } } catch (e) { }

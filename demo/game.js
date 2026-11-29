@@ -71,11 +71,12 @@ var GAME = (function (DATA, Roads) {
     var nodes = opt.nodes || Roads.random(rnd).nodes;
     S = { seed: seed, f: f, did: opt.diff || 'normal', diff: diff, theme: theme, ef: enemy, road: buildRoad(nodes),
       wave: 0, phase: 'build', gold: diff.gold + (f.startGold || 0), points: 0, towers: [], enemies: [], shots: [], patches: [], kegs: [], saws: [], minions: [], fx: [], souls: 0,
-      spawnQ: [], spawnT: 0, time: 0, kills: 0, score: 0, scoreHp: 0, scoreTime: 0, scoreGold: 0, sold: 0, fight: 0, real: 0, waveT: 0, par: 0, wn: 0, wt: 0, tid: 1, result: null, banner: null, rerollFree: 1, rerollCost: 60,
+      spawnQ: [], spawnT: 0, time: 0, byWave: [], kills: 0, score: 0, scoreHp: 0, scoreTime: 0, scoreGold: 0, sold: 0, fight: 0, real: 0, waveT: 0, par: 0, wn: 0, wt: 0, tid: 1, result: null, banner: null, rerollFree: 1, rerollCost: 60,
       mods: { tdmg: f.mods.tdmg || 1, cost: f.mods.cost || 1, gold: f.mods.gold || 1, hdmg: f.mods.hdmg || 1, crit: f.mods.crit || 0, xp: f.mods.xp || 1 },
       hpMax: 20 + (f.hp || 0), hp: 20 + (f.hp || 0), castle: null, hc: !!diff.hc, ev: [], proc: 0, traitCd: 0, bombs: [], wrecks: [], clouds: [],
       abil: [], bonus: { haste: 0, tdmg: 0, range: 0, cdr: 1, kgold: 0, xp: 0, cheap: 0 }, cardFree: diff.hc ? DATA.CARD_REROLL.hcFree : DATA.CARD_REROLL.free, cardCost: DATA.CARD_REROLL.cost,
-      pending: [], bastionT: 0, bastionLost: 0, feverT: 0, heatT: 0, steamT: 0 };
+      pending: [] };
+    resetCasts();
     if (S.hc) S.hp = 1;
     S.fields = genFields(mulberry(seed + 7));
     var cc = S.road.castle;
@@ -260,8 +261,18 @@ var GAME = (function (DATA, Roads) {
     neighbors(t).forEach(function (o) { if (o.path && o.path !== t.path && !seen[o.path]) { seen[o.path] = 1; n++; } });
     return Math.min(0.24, n * 0.08);
   }
+  /* zasięg wieży bez pożyczania (Splecione korzenie liczą z niego zasięg sąsiada) */
+  function rangeOf(t) {
+    var r = def(t).range;
+    if (t.type === 'legend') return r;
+    if (has(t, 'range')) r *= 1.25;
+    r *= 1 + S.bonus.range;
+    if (S.fields[t.c + ',' + t.r] === 'hill') r *= 1.2;
+    if (jammed(t)) r *= 1 - S.ef.t.cut;
+    return r;
+  }
   function stats(t) {
-    var d = def(t), s = { dmg: 0, rate: 0, range: d.range, min: d.min || 0, kind: kindOf(t), notes: [] };
+    var d = def(t), s = { dmg: 0, rate: 0, range: d.range, min: d.min || 0, kind: kindOf(t), notes: [], borrow: null };
     var dmg, rate, nb = neighbors(t), leg = t.type === 'legend';
     var mix = mixBonus(t);
     if (leg) { dmg = d.dmg; rate = 1 / d.tick; }
@@ -272,7 +283,6 @@ var GAME = (function (DATA, Roads) {
       if (t.path === 'frost' || t.path === 'bolt') dmg *= 1.2;
       if (has(t, 'heart')) dmg *= 1.25;
       if (has(t, 'speed')) rate *= 1.35;
-      if (has(t, 'range')) s.range *= 1.25;
       if (has(t, 'heavy')) { dmg *= 1.45; rate *= 0.85; }
     }
     s.boost = S.mods.tdmg * (1 + mix) * (1 + S.bonus.tdmg);
@@ -283,14 +293,25 @@ var GAME = (function (DATA, Roads) {
       s.notes.push('Chorąży: +' + Math.round(extra * 100) + '% obrażeń');
     }
     if (heat) { s.boost *= 1 + heat.bonus; s.notes.push('Przegrzanie: +' + Math.round(heat.bonus * 100) + '% obrażeń'); }
+    var blood = own('krew'), rum = own('rum'), pay = own('premia');
+    if (blood) { s.boost *= 1 + blood.bonus; s.notes.push('Czarna krew: +' + Math.round(blood.bonus * 100) + '% obrażeń'); }
     rate *= 1 + S.bonus.haste;
-    if (!leg) s.range *= 1 + S.bonus.range;
+    if (rum) { rate *= 1 + rum.haste; s.notes.push('Beczka rumu: +' + Math.round(rum.haste * 100) + '% tempa, co ' + rum.miss + '. strzał pudłuje'); }
+    if (pay) {
+      var wage = Math.min(pay.max, Math.floor(Math.max(0, S.gold) / pay.per) * pay.step);
+      rate *= 1 + wage; s.notes.push('Premia dla załogi: +' + Math.round(wage * 100) + '% tempa');
+    }
+    s.range = rangeOf(t);
     dmg *= s.boost;
+    if (!leg && own('sploty')) {
+      var lent = neighbors(t).filter(function (o) { return o.type !== 'legend'; }).map(function (o) { return { c: o.c, r: o.r, range: rangeOf(o) }; });
+      if (lent.length) { s.borrow = lent; s.notes.push('Splecione korzenie: sięga też tam, gdzie sąsiedzi (' + Math.round(own('sploty').borrow * 100) + '% obrażeń)'); }
+    }
     if (mix) s.notes.push('Różne ścieżki obok: +' + Math.round(mix * 100) + '%');
     var field = leg ? null : S.fields[t.c + ',' + t.r];                       // brama nie korzysta z pól specjalnych
-    if (field === 'hill') { s.range *= 1.2; s.notes.push('Wzgórze: +20% zasięgu'); }
+    if (field === 'hill') s.notes.push('Wzgórze: +20% zasięgu');
     if (field === 'power') { rate *= 1.15; s.notes.push('Pole mocy: +15% tempa'); }
-    if (jammed(t)) { s.range *= 1 - S.ef.t.cut; s.notes.push('Zakłócenia: −' + Math.round(S.ef.t.cut * 100) + '% zasięgu'); }
+    if (jammed(t)) { s.notes.push('Zakłócenia: −' + Math.round(S.ef.t.cut * 100) + '% zasięgu'); }
     if (t.frogT > 0) s.notes.push('Żaba: nie strzela');
     if (t.off > 0) s.notes.push('Ogłuszona wybuchem dyni');
     if (!leg && S.f.leg.atk === 'toll') {
@@ -304,7 +325,7 @@ var GAME = (function (DATA, Roads) {
   /* ---------- obrażenia i efekty ---------- */
   function alive(e) { return !e.dead; }
   function hit(e, amount, kind, src, o) {
-    if (e.dead || e.inv > 0 || amount <= 0) return 0;
+    if (e.dead || e.ally || e.inv > 0 || amount <= 0) return 0;
     o = o || {};
     var res = o.pure ? 1 : (e.res && e.res[kind]) || 1;                       // obrażenia umiejętności omijają odporności
     if (res < 1) {
@@ -327,6 +348,12 @@ var GAME = (function (DATA, Roads) {
       if (has(src, 'hunter') && e.cls === 'runner') amount *= 1.3;
       if (src.path === 'bolt' && has(src, 'giant') && e.boss) amount *= 1.3;
     }
+    if (src && !o.pure) {
+      var light = !o.dot && own('swiatlo');
+      if (light && e.hp > e.max * light.over) amount *= 1 + light.bonus;                // Światło sprawiedliwości
+      if (e.netT > 0) amount *= 1 + e.netB;                                             // Sieć
+      if (e.floatT > 0) amount *= 1 + e.floatB;                                         // Nieważkość
+    }
     var dealt = amount;
     if (e.sh > 0) {
       var mult = 1 + (src && has(src, 'breaker') ? 1 : 0) + (src && has(src, 'overload') ? 1 : 0) + (e.moltenT > 0 ? 1 : 0);
@@ -346,7 +373,20 @@ var GAME = (function (DATA, Roads) {
       if (lim && e.hp < e.max * lim) e.hp = 0;
     }
     if (e.hp <= 0) die(e);
+    if (src && !o.dot) resonate(e, dealt, kind);
     return dealt;
+  }
+  /* Magiczny rezonans: część trafienia przenosi się na innych wrogów tego samego rodzaju */
+  function resonate(e, dealt, kind) {
+    var a = own('rezonans');
+    if (!a || e.boss || dealt <= 0) return;
+    var left = a.count;
+    for (var i = 0; i < S.enemies.length && left > 0; i++) {
+      var o = S.enemies[i];
+      if (o === e || o.dead || o.boss || o.cls !== e.cls) continue;
+      left--;
+      hit(o, dealt * a.share, kind, null, { pure: true, dot: true });
+    }
   }
   var DMG_COL = { phys: '#f2f4f6', fire: '#ff9a4a', frost: '#9fdcff', bolt: '#ffe96a', poison: '#a8f070' };
 
@@ -363,13 +403,17 @@ var GAME = (function (DATA, Roads) {
     traitDie(e);
     S.kills += e.combo || 1;
     S.score += e.pts;                   // punkty rankingowe
+    waveRow()[0] += e.pts;
     if (S.hc && e.boss && S.hp < S.hpMax) {
       var heal = Math.min(DATA.HARDCORE.bossHeal + (S.f.hcHeal || 0), S.hpMax - S.hp);
       S.hp += heal;
       cue('heal');
       fx({ k: 'text', x: S.castle.x, y: S.castle.y - 1.4, life: 1.8, text: '+' + heal + ' HP za bossa', col: '#7dff9a' });
     }
-    S.gold += Math.round(e.gold * S.mods.gold * (1 + S.bonus.kgold));
+    var tithe = S.hc ? own('krew') : null;                        // Czarna krew w Hardcore płaci złotem zamiast HP
+    S.gold += Math.round(e.gold * S.mods.gold * (1 + S.bonus.kgold) * (tithe ? 1 - tithe.hcGold : 1));
+    if (e.spore) sprout(e);
+    if (e.brand) flare(e);
     addXp(e.xp * S.mods.xp * (1 + S.bonus.xp));
     if (S.f.soul) for (var u = 0; u < (e.combo || 1); u++) soulTaken();
     if (S.f.leg.atk === 'necro') raiseMinion(e);
@@ -547,11 +591,47 @@ var GAME = (function (DATA, Roads) {
   /* ---------- celowanie i ataki ---------- */
   function inRange(t, st, filter, area) {
     return S.enemies.filter(function (e) {
-      if (e.dead || e.chainT > 0) return false;
+      if (e.dead) return false;
       if (!area && S.clouds.length && hidden(e)) return false;
       var d = dist(t.c, t.r, e.x, e.y);
-      return d <= st.range + e.r && d >= st.min && (!filter || filter(e));
+      return d >= st.min && (d <= st.range + e.r || lentReach(st, e)) && (!filter || filter(e));
     });
+  }
+  function ownReach(t, st, e) { return dist(t.c, t.r, e.x, e.y) <= st.range + e.r; }
+  function lentReach(st, e) { return !!st.borrow && st.borrow.some(function (o) { return dist(o.c, o.r, e.x, e.y) <= o.range + e.r; }); }
+  /* Beczka rumu i Echo zaklęcia liczą kolejne ataki wieży. Zwraca true, gdy ten atak jest pudłem. */
+  function volleyMissed(t) {
+    t.shots = (t.shots || 0) + 1;
+    var rum = own('rum');
+    if (!rum || t.shots % rum.miss) return false;
+    fx({ k: 'text', x: t.c, y: t.r - 1.1, life: 0.8, text: 'PUDŁO', col: '#ffb46a' });
+    return true;
+  }
+  function echoLater(t, x, y, dmg) {
+    var a = own('echo');
+    if (a && t.shots % a.every === 0) S.pending.push({ k: 'echo', id: 'echo', t: a.delay, tid: t.id, x: x, y: y, dmg: dmg });
+  }
+  function echoHit(p) {
+    var t = S.towers.filter(function (o) { return o.id === p.tid; })[0];
+    if (!t || towerOff(t)) return;
+    var st = stats(t);
+    fx({ k: 'ring', x: p.x, y: p.y, max: 0.7, life: 0.35, col: '#c9a6ff' });
+    if (t.type === 'legend') { S.echoing = true; fireGate(t, st); S.echoing = false; return; }
+    var atk = DATA.TOWERS[t.type].atk, ctx = { mult: 1, extraJumps: 0, stun: atk === 'hammer' ? DATA.TOWERS[t.type].stun : 0, patched: false, freeze: false, conduct: false };
+    if (atk === 'ball' || atk === 'lob' || atk === 'keg') area(t, st, p.x, p.y, st.splash, p.dmg, ctx);
+    else if (atk === 'pulse') inRange(t, st, null, true).forEach(function (e) { strike(t, st, e, ownReach(t, st, e) ? p.dmg : p.dmg * own('sploty').borrow, ctx, { area: true }); });
+    else if (atk === 'saw') S.saws.push({ t: t, st: st, ctx: ctx, dmg: p.dmg, d: Math.min(S.road.len - 0.1, roadD(p.x, p.y) + 0.6), left: 3, hit: [], spin: 0 });
+    else {
+      var best = null, bd = 0.8;
+      S.enemies.forEach(function (e) { var d = dist(e.x, e.y, p.x, p.y); if (!e.dead && d <= bd) { bd = d; best = e; } });
+      if (best) strike(t, st, best, p.dmg, ctx, {});
+    }
+  }
+  /* odległość wzdłuż drogi dla punktu najbliżej (x, y) */
+  function roadD(x, y) {
+    var best = 0, bd = 1e9;
+    for (var d = 0; d <= S.road.len - 0.1; d += 0.2) { var p = pathPos(d), q = dist(x, y, p.x, p.y); if (q < bd) { bd = q; best = d; } }
+    return best;
   }
   function pickTarget(t, list) {
     var best = null, bv = -1;
@@ -582,13 +662,19 @@ var GAME = (function (DATA, Roads) {
     var mine = S.kegs.filter(function (k) { return k.owner === t.id; });
     if (mine.length >= 3) return false;
     var spots = [];
+    var lent = [];
     for (var d = 1.2; d < S.road.len - 0.4; d += 0.25) {
       var p = pathPos(d);
-      if (dist(t.c, t.r, p.x, p.y) <= st.range && !mine.some(function (k) { return dist(k.x, k.y, p.x, p.y) < 0.7; })) spots.push(p);
+      if (mine.some(function (k) { return dist(k.x, k.y, p.x, p.y) < 0.7; })) continue;
+      if (dist(t.c, t.r, p.x, p.y) <= st.range) spots.push(p);
+      else if (st.borrow && st.borrow.some(function (o) { return dist(o.c, o.r, p.x, p.y) <= o.range; })) lent.push(p);
     }
+    var weak = !spots.length && lent.length > 0;                  // pożyczony zasięg dopiero, gdy we własnym nie ma miejsca
+    if (weak) spots = lent;
     if (!spots.length) return false;
+    if (volleyMissed(t)) return true;
     var sp = spots[Math.random() * spots.length | 0];
-    S.kegs.push({ owner: t.id, x: sp.x, y: sp.y, arm: 0.3 });
+    S.kegs.push({ owner: t.id, x: sp.x, y: sp.y, arm: 0.3, weak: weak, echo: !!own('echo') && t.shots % own('echo').every === 0 });
     cue('keg');
     fx({ k: 'lob', x: t.c, y: t.r - 0.5, x2: sp.x, y2: sp.y, life: 0.3, col: '#8a5a2b' });
     return true;
@@ -596,8 +682,12 @@ var GAME = (function (DATA, Roads) {
 
   /* Bramy atakują tylko wrogów w swojej strefie (pod łukiem i po 2 kratki drogi przed i za). */
   function fireGate(t, st) {
-    var L = S.f.leg, list = S.enemies.filter(function (e) { return !e.dead && !(e.chainT > 0) && inZone(t, e); }).sort(function (a, b) { return b.d - a.d; });
+    var L = S.f.leg, list = S.enemies.filter(function (e) { return !e.dead && inZone(t, e); }).sort(function (a, b) { return b.d - a.d; });
     if (!list.length) return false;
+    if (!S.echoing) {
+      if (volleyMissed(t)) return true;
+      echoLater(t, list[0].x, list[0].y, 0);
+    }
     /* brama ma stałą liczbę pocisków; gdy wrogów jest mniej, skupia na nich wszystkie (ważne na bossów) */
     var shots = Math.max(L.shots, L.all ? list.length : 0), targets = [], top = t.o === 'v' ? 1.0 : 1.2;
     for (var n = 0; n < shots; n++) targets.push(list[n % list.length]);
@@ -743,10 +833,17 @@ var GAME = (function (DATA, Roads) {
     if (d.atk === 'keg') return dropKeg(t, st);
     list = inRange(t, st, null, d.atk === 'pulse');
     if (!list.length) return false;
+    if (st.borrow && d.atk !== 'pulse') {                          // najpierw cele we własnym zasięgu
+      var mine = list.filter(function (e) { return ownReach(t, st, e); });
+      if (mine.length) list = mine;
+    }
     target = pickTarget(t, list);
-    ctx = attackCtx(t);
-    var dmg = st.dmg * ctx.mult;
     t.anim = 0.18;
+    if (volleyMissed(t)) return true;
+    ctx = attackCtx(t);
+    var dmg = st.dmg * ctx.mult, borrow = st.borrow ? own('sploty').borrow : 1;
+    if (d.atk !== 'pulse' && st.borrow && !ownReach(t, st, target)) dmg *= borrow;
+    echoLater(t, target.x, target.y, dmg);
     cue({ arrow: 'arrow', ball: 'cannon', lob: 'catapult', snipe: 'snipe', hammer: 'hammer', pulse: 'windmill', saw: 'saw' }[d.atk]);
     if (d.atk === 'arrow') shoot(t, st, target, 'arrow', dmg, ctx);
     else if (d.atk === 'ball') shoot(t, st, target, 'ball', dmg, ctx);
@@ -758,7 +855,7 @@ var GAME = (function (DATA, Roads) {
       strike(t, st, target, dmg, ctx, {});
     } else if (d.atk === 'pulse') {
       fx({ k: 'wave', x: t.c, y: t.r, max: st.range, life: 0.35, col: t.path ? DATA.PATHS[t.path].col : '#e8e0c8' });
-      list.forEach(function (e) { strike(t, st, e, dmg, ctx, { area: true }); });
+      list.forEach(function (e) { strike(t, st, e, st.borrow && !ownReach(t, st, e) ? dmg * borrow : dmg, ctx, { area: true }); });
     } else if (d.atk === 'saw') {
       S.saws.push({ t: t, st: st, ctx: ctx, dmg: dmg, d: Math.min(S.road.len - 0.1, target.d + 0.6), left: 3, hit: [], spin: 0 });
     }
@@ -807,6 +904,7 @@ var GAME = (function (DATA, Roads) {
     e.burn = []; e.poisonT = 0; e.pdps = 0; e.shred = 0; e.slow = 0; e.slowT = 0; e.stunT = 0; e.crackT = 0; e.rotT = 0; e.weakT = 0; e.boomT = 0; e.inv = 0;
     e.flash = 0; e.acc = 0; e.numT = 0; e.walk = Math.random() * 6; e.dead = false; e.mark = 0; e.tolled = false; e.moltenT = 0; e.warped = false; e.pulls = 0;
     e.chainT = 0; e.starT = 0; e.tossT = 0; e.fever = null; e.hitBy = null; e.crushed = false;
+    e.netT = 0; e.netB = 0; e.floatT = 0; e.floatB = 0; e.spore = false; e.brand = false; e.strikeT = 0; e.mist = 0; e.craterT = 0; e.craterS = 0; e.handT = 0; e.rootsT = 0; e.ally = false; e.ported = false;
     e.combo = 0; e.near = 0; e.shortT = 0; e.hasteT = 0; e.rootT = 0; e.blessT = 0; e.ghosts = 0; e.smoked = false;
     e.castT = S.ef.t && S.ef.t.first ? S.ef.t.first + (e.eid % 4) * 0.35 : 0;      // rozrzut, żeby nie działali wszyscy naraz
     S.enemies.push(e);
@@ -845,11 +943,18 @@ var GAME = (function (DATA, Roads) {
     S.banner = null;                      // numer fali pokazuje napis na środku ekranu (ui.js)
     return true;
   }
+  /* punkty zdobyte w bieżącej fali: [pokonani, HP zamku, czas, złoto] (ekran statystyk po grze) */
+  function waveRow() {
+    var i = Math.max(0, S.wave - 1);
+    return S.byWave[i] || (S.byWave[i] = [0, 0, 0, 0]);
+  }
   /* punkty za HP zamku i za czas fali; w Hardcore czasem fali jest prawdziwy zegar (S.wt, z pauzami), liczony w ui.js */
   function waveScore() {
     var took = S.hc && S.wn === S.wave && S.wt > 0 ? S.wt : S.waveT;
     var forHp = Math.max(0, S.hp) * DATA.SCORE.hp, forTime = Math.max(0, Math.round(S.par - took)) * DATA.SCORE.time;
     S.scoreHp += forHp; S.scoreTime += forTime; S.score += forHp + forTime;
+    var row = waveRow();
+    row[1] += forHp; row[2] += forTime;
     return forHp + forTime;
   }
   /* punkty za złoto po odpartej fali (po nagrodzie w złocie; ostatnia fala nagrody nie ma) */
@@ -858,6 +963,7 @@ var GAME = (function (DATA, Roads) {
     if (rule.max) pts = Math.min(rule.max, pts);
     S.sold = 0;
     S.scoreGold += pts; S.score += pts;
+    waveRow()[3] += pts;
     return pts;
   }
   function endWave() {
@@ -865,6 +971,8 @@ var GAME = (function (DATA, Roads) {
     S.shots = []; S.saws = []; S.patches = []; S.minions = []; S.bombs = []; S.wrecks = []; S.clouds = [];
     S.towers.forEach(function (t) { t.off = t.offImm = t.frogT = t.frogImm = 0; });
     resetCasts();
+    var blood = own('krew'), bled = blood && !S.hc ? Math.max(0, Math.min(blood.hp, S.hp - 1)) : 0;     // przed punktami za HP
+    S.hp -= bled;
     var scored = waveScore();
     if (S.wave >= DATA.WAVES) { goldScore(); S.result = 'win'; return; }
     var pts = 1 + (S.wave % 5 === 0 ? 2 : 0) + (S.f.extraPts && S.f.extraPts.indexOf(S.wave) >= 0 ? 1 : 0);
@@ -874,7 +982,7 @@ var GAME = (function (DATA, Roads) {
     var bonus = Math.round((24 + S.wave) * S.mods.gold) + mine + loot;
     S.gold += bonus;
     var forGold = goldScore();
-    var msg = 'Fala odparta. +' + pts + (pts > 1 ? ' punkty' : ' punkt') + ' ulepszeń, +' + bonus + ' zł' + (loot ? ' (w tym łupy ' + loot + ')' : '') + ' · wynik +' + (scored + forGold) + (forGold ? ' (w tym za złoto ' + forGold + ')' : '');
+    var msg = 'Fala odparta. +' + pts + (pts > 1 ? ' punkty' : ' punkt') + ' ulepszeń, +' + bonus + ' zł' + (loot ? ' (w tym łupy ' + loot + ')' : '') + (bled ? ' · Czarna krew −' + bled + ' HP' : '') + ' · wynik +' + (scored + forGold) + (forGold ? ' (w tym za złoto ' + forGold + ')' : '');
     var w = nextWave();
     if (DATA.typesAt(w) > DATA.typesAt(w - 1)) {
       var nt = towerName(DATA.typesAt(w) === 5 ? 'legend' : S.f.tw[DATA.typesAt(w) - 1]);
@@ -897,7 +1005,7 @@ var GAME = (function (DATA, Roads) {
   function playable(fid) { return abilities(fid).length > 0; }
   function ownsActive() { return S.abil.some(function (id) { var a = ability(id); return !!(a && a.cd); }); }
   function skillCd(id) { var a = ability(id); return a && a.cd ? a.cd * (S.f.skcd || 1) * S.bonus.cdr : 0; }
-  function skillReady(id) { var a = own(id); return !!(a && a.cd && !S.result && S.phase === 'wave' && !(S.castle.cd[id] > 0)); }
+  function skillReady(id) { var a = own(id); return !!(a && a.cd && !S.result && S.phase === 'wave' && !(S.castle.cd[id] > 0) && !(a.price > S.gold)); }
   /* obrażenia umiejętności na fali w (przed limitem na bossa); korzysta z nich też okienko z opisem */
   function abilityDamage(a, w) { return (a.dmg || 0) * S.mods.hdmg * hpScale(w); }
   function abilityHit(e, a) {
@@ -941,12 +1049,32 @@ var GAME = (function (DATA, Roads) {
     var a = own('przegrzanie');
     return !!(a && S.phase === 'wave' && S.heatT % a.every >= a.every - a.cool);
   }
-  function resetCasts() { S.pending = []; S.bastionT = 0; S.bastionLost = 0; S.feverT = 0; S.heatT = 0; S.steamT = 0; }
-  /* ile HP traci zamek, gdy dojdzie do niego wróg; Ostatni bastion: razem najwyżej 1 i nigdy ostatnie */
-  function castleLoss(dmg) {
+  /* wszystko, co umiejętności trzymają w czasie jednej fali */
+  function resetCasts() {
+    S.pending = []; S.bastionT = 0; S.bastionLost = 0; S.feverT = 0; S.heatT = 0; S.steamT = 0;
+    S.thralls = []; S.bushes = []; S.swarms = []; S.beams = []; S.craters = []; S.hands = []; S.chests = [];
+    S.bellT = 0; S.strikeCd = 0; S.handT = 0; S.chestT = 0;
+    S.ransomT = 0; S.faith = 0; S.cryptT = 0; S.cryptLeft = 0; S.portalT = 0; S.portalLeft = 0; S.crewT = 0; S.crewCd = 0; S.crewN = 0; S.lossMsg = '';
+  }
+  /* ile HP traci zamek, gdy dojdzie do niego wróg. Po kolei: krypta, tarcza wiary, okup, Ostatni bastion (razem najwyżej 1 i nigdy ostatnie). */
+  function castleLoss(dmg, boss) {
+    S.lossMsg = '';
+    if (S.cryptT > 0 && S.cryptLeft > 0 && !boss) { S.cryptLeft--; S.lossMsg = 'Krypta pochłania!'; return 0; }
+    if (S.faith > 0) {
+      var used = Math.min(S.faith, dmg);
+      S.faith -= used; dmg -= used;
+      if (!dmg) { S.lossMsg = 'Tarcza wiary!'; return 0; }
+    }
+    var ransom = S.ransomT > 0 ? own('okup') : null;
+    if (ransom) {
+      var paid = Math.min(dmg, Math.floor(Math.max(0, S.gold) / ransom.rate));
+      if (paid > 0) { spend(paid * ransom.rate); dmg -= paid; cue('coin'); fx({ k: 'text', x: S.castle.x, y: S.castle.y - 2, life: 1, text: '-' + paid * ransom.rate + ' zł', col: '#ffd23f' }); }
+      if (!dmg) { S.lossMsg = 'Okup zapłacony'; return 0; }
+    }
     if (!(S.bastionT > 0)) return dmg;
     var loss = Math.max(0, Math.min(dmg, 1 - S.bastionLost, S.hp - 1));
     S.bastionLost += loss;
+    if (!loss) S.lossMsg = 'Bastion trzyma!';
     return loss;
   }
   /* największe skupiska wrogów */
@@ -969,7 +1097,7 @@ var GAME = (function (DATA, Roads) {
     }
     return out;
   }
-  function onBoard(e) { return !e.dead && !(e.chainT > 0) && e.x > -0.45 && e.x < COLS - 0.55; }
+  function onBoard(e) { return !e.dead && e.x > -0.45 && e.x < COLS - 0.55; }
   /* gdzie wróg będzie za dt sekund (głazy i kowadło spadają z opóźnieniem) */
   function lead(e, dt) {
     var speed = e.spd * (1 - Math.min(0.5, e.slowT > 0 ? e.slow : 0)) * (e.rage && e.hp < e.max * 0.5 ? 1.4 : 1) * (e.hasteT > 0 ? 1 + S.ef.t.haste : 1);
@@ -979,7 +1107,7 @@ var GAME = (function (DATA, Roads) {
   function autoAim(id) {
     var a = ability(id);
     if (!a || !a.aim) return null;
-    var pts = S.enemies.filter(onBoard).map(function (e) { var p = lead(e, a.delay + (a.gap || 0)); return { e: e, x: p.x, y: p.y }; });
+    var pts = S.enemies.filter(onBoard).map(function (e) { var p = lead(e, (a.delay || 0) + (a.gap || 0)); return { e: e, x: p.x, y: p.y }; });
     if (!pts.length) return null;
     if (a.aim.pick === 'strong') {
       pts.sort(function (p, q) { return (q.e.hp + q.e.sh) - (p.e.hp + p.e.sh); });
@@ -993,7 +1121,7 @@ var GAME = (function (DATA, Roads) {
       var list = S.enemies.filter(function (e) { return onBoard(e) && !e.boss; }).sort(function (p, q) { return (q.hp + q.sh) - (p.hp + p.sh); }).slice(0, a.count);
       if (!list.length) return false;
       list.forEach(function (e) {
-        e.inv = Math.max(e.inv, a.time); e.chainT = a.time; stun(e, a.time, a.time);
+        e.chainT = a.time; stun(e, a.time, a.time);          // stoi, ale da się go zranić, więc wieże obok nie czekają bezczynnie
         fx({ k: 'ring', x: e.x, y: e.y, max: 0.8, life: 0.5, col: '#c479ff' });
       });
     },
@@ -1018,18 +1146,142 @@ var GAME = (function (DATA, Roads) {
     },
     zawor: function (a) {
       for (var i = 0; i < a.puffs; i++) S.pending.push({ k: 'puff', id: a.id, t: 0.05 + i * a.every });
+    },
+    /* Leśne Bractwo */
+    zarodniki: function (a) {
+      var list = leaders(a.count, function (e) { return !e.boss && !e.spore; });
+      if (!list.length) return false;
+      list.forEach(function (e) { e.spore = true; fx({ k: 'ring', x: e.x, y: e.y, max: 0.7, life: 0.45, col: '#8ee05a' }); });
+    },
+    pszczoly: function (a, at) {
+      S.swarms.push({ x: at.x, y: at.y, t: a.time, max: a.time, tick: 0.1, r: a.hit, tg: null });
+    },
+    korzenie: function (a) {
+      var list = S.enemies.filter(function (e) { return onBoard(e) && dist(S.castle.x, S.castle.y, e.x, e.y) <= a.reach; });
+      if (!list.length) return false;
+      list.forEach(function (e) { stun(e, a.time, a.bossTime); e.rootsT = e.boss ? a.bossTime : a.time; });
+      fx({ k: 'wave', x: S.castle.x, y: S.castle.y, max: a.reach, life: 0.55, col: '#7aa83a' });
+    },
+    /* Złota Gildia */
+    przekupstwo: function (a) {
+      var list = toughest(a.count);
+      if (!list.length) return false;
+      list.forEach(function (e) {
+        e.dead = true; e.merged = true;                       // schodzi z drogi: bez złota, punktów i śladów po sobie
+        fx({ k: 'lob', x: S.castle.x, y: S.castle.y - 1, x2: e.x, y2: e.y - 0.3, life: 0.35, col: '#ffd23f' });
+        fx({ k: 'leave', x: e.x, y: e.y, life: 0.9, si: e.si, dir: e.dir, flip: e.flip });
+      });
+      cue('coin');
+    },
+    proch: function (a, at) {
+      S.pending.push({ k: 'keg', id: a.id, t: a.delay, x: at.x, y: at.y });
+      fx({ k: 'fall', what: 'keg', x: at.x, y: at.y, life: a.delay });
+    },
+    okup: function (a) {
+      S.ransomT = a.time;
+      fx({ k: 'wave', x: S.castle.x, y: S.castle.y, max: 2, life: 0.6, col: '#ffd23f' });
+    },
+    /* Czerwony Zakon */
+    pietno: function (a) {
+      var list = leaders(a.count, function (e) { return !e.brand; });
+      if (!list.length) return false;
+      list.forEach(function (e) { e.brand = true; fx({ k: 'ring', x: e.x, y: e.y, max: 0.7, life: 0.45, col: '#ffb43c' }); });
+    },
+    slup: function (a, at) {
+      var tg = strongestNear(at.x, at.y, a.aim.r) || strongestNear(at.x, at.y, 2.5);
+      if (!tg) return false;
+      S.beams.push({ x: tg.x, y: tg.y, t: a.time, max: a.time, tick: 0.05, tg: tg });
+    },
+    tarczawiary: function (a) {
+      S.faith = S.hc ? a.hcAbsorb : a.absorb;
+      fx({ k: 'wave', x: S.castle.x, y: S.castle.y, max: 2.2, life: 0.6, col: '#ff8a7a' });
+    },
+    /* Czarna Cytadela */
+    opetanie: function (a) {
+      var e = toughest(1)[0];
+      if (!e) return false;
+      S.enemies.splice(S.enemies.indexOf(e), 1);            // nie jest już wrogiem: wieże i zamek go nie widzą
+      e.ally = true; e.stunT = 0; e.rootT = 0; e.burn = []; e.poisonT = 0; e.chainT = 0; e.inv = 0; e.slowT = 0;
+      S.thralls.push({ e: e, t: a.time, tick: 0.2 });
+      fx({ k: 'ring', x: e.x, y: e.y, max: 0.9, life: 0.5, col: '#43c98f' });
+      fx({ k: 'text', x: e.x, y: e.y - 1.1, life: 1.2, text: 'OPĘTANY!', col: '#7dffc0' });
+    },
+    czaszka: function (a, at) {
+      S.pending.push({ k: 'skull', id: a.id, t: a.delay, x: at.x, y: at.y, n: 1 });
+      fx({ k: 'fall', what: 'skull', x: at.x, y: at.y, life: a.delay });
+    },
+    krypta: function (a) {
+      S.cryptT = a.time; S.cryptLeft = a.count;
+      fx({ k: 'wave', x: S.castle.x, y: S.castle.y, max: 2, life: 0.6, col: '#43c98f' });
+    },
+    /* Zamek Akademii */
+    niewazkosc: function (a) {
+      var list = toughest(a.count);
+      if (!list.length) return false;
+      list.forEach(function (e) {
+        stun(e, a.time, a.time); e.floatT = a.time; e.floatB = a.bonus;
+        fx({ k: 'ring', x: e.x, y: e.y, max: 0.8, life: 0.5, col: '#c9a6ff' });
+      });
+    },
+    meteor: function (a, at) {
+      S.pending.push({ k: 'meteor', id: a.id, t: a.delay, x: at.x, y: at.y });
+      fx({ k: 'fall', what: 'meteor', x: at.x, y: at.y, life: a.delay });
+    },
+    portal: function (a) {
+      S.portalT = a.time; S.portalLeft = a.count;
+      var from = pathPos(0.6);
+      fx({ k: 'ring', x: S.castle.x, y: S.castle.y, max: 1.6, life: 0.6, col: '#c9a6ff' });
+      fx({ k: 'ring', x: from.x, y: from.y, max: 1.2, life: 0.6, col: '#7ee8ff' });
+    },
+    /* Piracka Zatoka */
+    siec: function (a) {
+      var pts = S.enemies.filter(onBoard).map(function (e) { return { e: e, x: e.x, y: e.y }; });
+      if (!pts.length) return false;
+      var p = crowds(pts, a.hit, 1)[0];
+      around(p.x, p.y, a.hit).filter(onBoard).forEach(function (e) {
+        stun(e, a.time, a.bossTime); e.netT = e.boss ? a.bossTime : a.time; e.netB = a.bonus;
+      });
+      fx({ k: 'net', x: p.x, y: p.y, r: a.hit, life: 0.5 });
+    },
+    salwa: function (a, at) {
+      var mid = roadD(at.x, at.y);
+      for (var i = 0; i < a.balls; i++) {
+        var d = Math.max(0.2, Math.min(S.road.len - 0.2, mid - a.span / 2 + a.span * i / (a.balls - 1))), p = pathPos(d), t = a.delay + i * a.gap;
+        S.pending.push({ k: 'ball', id: a.id, t: t, x: p.x, y: p.y });
+        fx({ k: 'fall', what: 'ball', x: p.x, y: p.y, life: t });
+      }
+    },
+    zaloga: function (a) {
+      S.crewT = a.time; S.crewCd = 0.15; S.crewN = 0;
+      fx({ k: 'wave', x: S.castle.x, y: S.castle.y, max: a.reach, life: 0.5, col: '#2bb3c9' });
     }
   };
+  /* wrogowie najbliżej zamku */
+  function leaders(n, ok) { return S.enemies.filter(function (e) { return onBoard(e) && ok(e); }).sort(function (p, q) { return q.d - p.d; }).slice(0, n); }
+  /* najsilniejsi zwykli wrogowie */
+  function toughest(n) { return S.enemies.filter(function (e) { return onBoard(e) && !e.boss; }).sort(function (p, q) { return (q.hp + q.sh) - (p.hp + p.sh); }).slice(0, n); }
+  function strongestNear(x, y, rad) {
+    return around(x, y, rad).filter(onBoard).sort(function (p, q) { return (q.hp + q.sh) - (p.hp + p.sh); })[0] || null;
+  }
+  /* zamiana dwóch zdobytych umiejętności miejscami na pasku (czasy odnowienia idą razem z umiejętnością) */
+  function swapSkills(i, j) {
+    if (i === j || !S.abil[i] || !S.abil[j]) return false;
+    var keep = S.abil[i];
+    S.abil[i] = S.abil[j]; S.abil[j] = keep;
+    return true;
+  }
   function skill(id, at) {
     if (!skillReady(id)) return false;
     var a = ability(id);
     if (a.aim) { at = at || autoAim(id); if (!at) return false; }
     if (CAST[id](a, at) === false) return false;
+    if (a.price) spend(a.price);
     S.castle.cd[id] = skillCd(id);
     cue('skill');
     return true;
   }
   function land(p) {
+    if (p.k === 'echo') { echoHit(p); return; }
     var a = ability(p.id);
     if (p.k === 'puff') {
       cue('boom');
@@ -1043,8 +1295,41 @@ var GAME = (function (DATA, Roads) {
       return;
     }
     cue('boom');
-    fx({ k: 'big', x: p.x, y: p.y, r: a.hit, life: 1.7, what: p.k });
+    if (p.k === 'ball') fx({ k: 'small', x: p.x, y: p.y, r: a.hit + 0.15, life: 0.45 });                  // salwa: wiele mniejszych wybuchów
+    else fx({ k: 'big', x: p.x, y: p.y, r: a.hit, life: 1.7, what: p.k });
+    var before = S.kills;
     around(p.x, p.y, a.hit).forEach(function (e) { abilityHit(e, a); if (a.stun && !e.dead) stun(e, a.stun, a.stun * 0.4); });
+    if (p.k === 'meteor') S.craters.push({ x: p.x, y: p.y, r: a.hit, t: a.crater, max: a.crater, slow: a.slow });
+    if (p.k === 'skull' && S.kills > before && p.n < a.falls) {
+      var rest = S.enemies.filter(onBoard).map(function (e) { var q = lead(e, a.again); return { e: e, x: q.x, y: q.y }; });
+      if (rest.length) {
+        var next = crowds(rest, a.aim.r, 1)[0];
+        S.pending.push({ k: 'skull', id: a.id, t: a.again, x: next.x, y: next.y, n: p.n + 1 });
+        fx({ k: 'fall', what: 'skull', x: next.x, y: next.y, life: a.again });
+      }
+    }
+  }
+  /* Zarodniki: w miejscu śmierci wyrasta krzak */
+  function sprout(e) {
+    var a = own('zarodniki');
+    e.spore = false;
+    if (!a) return;
+    if (S.bushes.length >= 10) S.bushes.shift();
+    S.bushes.push({ x: e.x, y: e.y, t: a.time, max: a.time, tick: 0.2, r: a.hit });
+    fx({ k: 'ring', x: e.x, y: e.y, max: 0.7, life: 0.4, col: '#8ee05a' });
+  }
+  /* Piętno: śmierć napiętnowanego rani pozostałych */
+  function flare(e) {
+    var a = own('pietno');
+    e.brand = false;
+    if (!a) return;
+    var others = S.enemies.filter(function (o) { return o !== e && !o.dead && o.brand; });
+    if (!others.length) return;
+    fx({ k: 'ring', x: e.x, y: e.y, max: 1, life: 0.4, col: '#fff2a8' });
+    others.forEach(function (o) {
+      fx({ k: 'bolt', x: e.x, y: e.y - 0.3, x2: o.x, y2: o.y - 0.3, life: 0.22, col: '#ffe9a0' });
+      abilityHit(o, a);
+    });
   }
   /* Wybuchy pary: co kilka sekund w dwóch największych skupiskach */
   function steam(a) {
@@ -1057,12 +1342,168 @@ var GAME = (function (DATA, Roads) {
     });
     return true;
   }
+  /* aury na wrogów, które działają co kilka sekund */
+  function tickAuras(dt) {
+    var a, pool;
+    if ((a = own('para'))) { S.steamT += dt; if (S.steamT >= a.every && steam(a)) S.steamT = 0; }
+    if ((a = own('dzwon'))) {
+      S.bellT += dt;
+      pool = S.enemies.filter(onBoard);
+      if (S.bellT >= a.every && pool.length) {
+        S.bellT = 0; cue('grate');
+        pool.forEach(function (e) { stun(e, a.time, a.time); });
+        fx({ k: 'bell', x: S.castle.x, y: S.castle.y - 1.2, life: 0.9 });
+      }
+    }
+    if ((a = own('strajk'))) {
+      S.strikeCd += dt;
+      if (S.strikeCd >= a.every) {
+        var who = toughest(99).filter(function (e) { return !(e.stunT > 0); })[0];
+        if (who) {
+          S.strikeCd = 0; stun(who, a.time, a.time); who.strikeT = a.time;
+          fx({ k: 'text', x: who.x, y: who.y - 1.2, life: 1.2, text: 'STRAJK!', col: '#ffd23f' });
+        }
+      }
+    }
+    if ((a = own('rece'))) {
+      S.handT += dt;
+      pool = S.enemies.filter(function (e) { return onBoard(e) && e.d < S.road.len - 1.5; });
+      if (S.handT >= a.every && pool.length) {
+        S.handT = 0;
+        var d = Math.min(S.road.len - 0.8, pool[Math.random() * pool.length | 0].d + 0.8), q = pathPos(d);
+        if (S.hands.length >= 2) S.hands.shift();
+        S.hands.push({ d: d, x: q.x, y: q.y, t: 9 });
+      }
+    }
+    for (var i = S.hands.length - 1; i >= 0; i--) {
+      var h = S.hands[i], rule = own('rece');
+      h.t -= dt;
+      var caught = rule && S.enemies.filter(function (e) { return !e.dead && !(e.chainT > 0) && Math.abs(e.d - h.d) <= 0.2 + e.r * 0.3; })[0];
+      if (caught) {
+        stun(caught, rule.hold, rule.bossHold); caught.handT = caught.boss ? rule.bossHold : rule.hold;
+        cue('hammer'); S.hands.splice(i, 1);
+      } else if (h.t <= 0) S.hands.splice(i, 1);
+    }
+    if ((a = own('skrzynie'))) {
+      S.chestT += dt;
+      pool = S.enemies.filter(function (e) { return onBoard(e) && !e.boss && e.d < S.road.len - 2; });
+      if (S.chestT >= a.every && pool.length && S.chests.length < 2) {
+        S.chestT = 0;
+        var cd = Math.min(S.road.len - 0.8, pool[Math.random() * pool.length | 0].d + 1), cp = pathPos(cd);
+        S.chests.push({ d: cd, x: cp.x, y: cp.y, t: 20, fuse: 0 });
+      }
+    }
+    for (var j = S.chests.length - 1; j >= 0; j--) {
+      var box = S.chests[j], boxRule = own('skrzynie');
+      if (!boxRule) { S.chests.splice(j, 1); continue; }
+      if (box.fuse > 0) {
+        box.fuse -= dt;
+        if (box.fuse <= 0) {
+          S.chests.splice(j, 1);
+          cue('boom'); fx({ k: 'small', x: box.x, y: box.y, r: boxRule.hit, life: 0.5 });
+          around(box.x, box.y, boxRule.hit).forEach(function (e) { abilityHit(e, boxRule); });
+        }
+        continue;
+      }
+      var opener = S.enemies.filter(function (e) { return !e.dead && !e.boss && !(e.chainT > 0) && Math.abs(e.d - box.d) <= 0.2; })[0];
+      if (opener) { stun(opener, boxRule.open, boxRule.open); box.fuse = boxRule.open; }
+      else if ((box.t -= dt) <= 0) S.chests.splice(j, 1);
+    }
+  }
+  /* to, co po użyciu umiejętności działa przez jakiś czas */
+  function tickEffects(dt) {
+    var i, a;
+    ['ransomT', 'cryptT', 'portalT'].forEach(function (k) { if (S[k] > 0) S[k] -= dt; });
+    a = own('zarodniki');
+    for (i = S.bushes.length - 1; i >= 0; i--) {
+      var b = S.bushes[i];
+      b.t -= dt; b.tick -= dt;
+      if (a && b.tick <= 0) { b.tick += a.tick; around(b.x, b.y, a.hit).forEach(function (e) { abilityHit(e, a); }); }
+      if (b.t <= 0) S.bushes.splice(i, 1);
+    }
+    a = own('pszczoly');
+    for (i = S.swarms.length - 1; i >= 0; i--) {
+      var w = S.swarms[i];
+      w.t -= dt; w.tick -= dt;
+      if (a) {
+        if (!w.tg || w.tg.dead || w.tg.ally || dist(w.tg.x, w.tg.y, w.x, w.y) > 2.6) {
+          w.tg = around(w.x, w.y, a.hit).filter(onBoard).sort(function (p, q) { return q.d - p.d; })[0] || null;
+        }
+        if (w.tg) {
+          var gap = dist(w.x, w.y, w.tg.x, w.tg.y), step = Math.min(gap, a.speed * dt);
+          if (gap > 0.01) { w.x += (w.tg.x - w.x) / gap * step; w.y += (w.tg.y - w.y) / gap * step; }
+        }
+        if (w.tick <= 0) { w.tick += a.tick; around(w.x, w.y, a.hit).forEach(function (e) { abilityHit(e, a); }); }
+      }
+      if (w.t <= 0) S.swarms.splice(i, 1);
+    }
+    a = own('slup');
+    for (i = S.beams.length - 1; i >= 0; i--) {
+      var m = S.beams[i];
+      m.t -= dt; m.tick -= dt;
+      if (a) {
+        if (!m.tg || m.tg.dead || m.tg.ally) m.tg = strongestNear(m.x, m.y, 2.2);
+        if (m.tg) {
+          var far = dist(m.x, m.y, m.tg.x, m.tg.y), move = Math.min(far, 7 * dt);
+          if (far > 0.01) { m.x += (m.tg.x - m.x) / far * move; m.y += (m.tg.y - m.y) / far * move; }
+        }
+        if (m.tick <= 0) { m.tick += a.tick; around(m.x, m.y, a.hit).forEach(function (e) { abilityHit(e, a); }); }
+      }
+      if (m.t <= 0) S.beams.splice(i, 1);
+    }
+    for (i = S.craters.length - 1; i >= 0; i--) {
+      var c = S.craters[i];
+      c.t -= dt;
+      around(c.x, c.y, c.r).forEach(function (e) { e.craterT = 0.15; e.craterS = c.slow; });
+      if (c.t <= 0) S.craters.splice(i, 1);
+    }
+    a = own('zaloga');
+    if (S.crewT > 0 && a) {
+      S.crewT -= dt; S.crewCd -= dt;
+      if (S.crewCd <= 0) {
+        S.crewCd += a.every;
+        var near = S.enemies.filter(function (e) { return onBoard(e) && dist(S.castle.x, S.castle.y, e.x, e.y) <= a.reach + e.r; });
+        if (near.length) {
+          var aim = near[Math.random() * near.length | 0], stuns = ++S.crewN % 3 === 0;
+          fx({ k: 'lob', x: S.castle.x, y: S.castle.y - 1.2, x2: aim.x, y2: aim.y - 0.2, life: 0.25, col: stuns ? '#7ee8ff' : '#3a8a4a' });
+          fx({ k: 'small', x: aim.x, y: aim.y, r: 0.45, life: 0.35 });
+          cue('keg');
+          around(aim.x, aim.y, a.hit).forEach(function (e) { abilityHit(e, a); if (stuns && !e.dead) stun(e, a.stun, a.bossStun); });
+        }
+      }
+    }
+    moveThralls(dt);
+  }
+  /* Opętanie: opętany idzie pod prąd i bije swoich, po czasie pada (nagrody i punkty jak za pokonanego) */
+  function moveThralls(dt) {
+    var a = own('opetanie');
+    for (var i = S.thralls.length - 1; i >= 0; i--) {
+      var h = S.thralls[i], e = h.e;
+      h.t -= dt; h.tick -= dt;
+      var foe = null, bd = a ? a.hit + e.r : 0;
+      S.enemies.forEach(function (o) { var d = dist(o.x, o.y, e.x, e.y); if (!o.dead && !(o.chainT > 0) && d <= bd) { bd = d; foe = o; } });
+      if (!foe) {
+        e.d = Math.max(0.2, e.d - Math.max(0.4, e.spd) * dt); e.walk += dt * 6;
+        var p = pathPos(e.d);
+        e.x = p.x; e.y = p.y;
+        if (p.dx > 0.1) { e.dir = 'r'; e.flip = true; } else if (p.dx < -0.1) { e.dir = 'r'; e.flip = false; } else { e.dir = p.dy > 0 ? 'u' : 'd'; e.flip = false; }
+      } else if (a && h.tick <= 0) {
+        h.tick = a.tick;
+        var blow = e.max * a.share;
+        if (foe.boss) blow = Math.min(blow, foe.max * a.bossCap);
+        cue('hammer');
+        fx({ k: 'boom', x: foe.x, y: foe.y, max: 0.45, life: 0.22, col: '#6dffc0' });
+        hit(foe, blow, 'phys', null, { pure: true });
+      }
+      if (h.t <= 0) { S.thralls.splice(i, 1); e.ally = false; die(e); }
+    }
+  }
   function tickCasts(dt) {
     if (S.bastionT > 0) S.bastionT -= dt;
     if (S.feverT > 0) S.feverT -= dt;
     S.heatT += dt;
-    var para = own('para');
-    if (para) { S.steamT += dt; if (S.steamT >= para.every && steam(para)) S.steamT = 0; }
+    tickAuras(dt);
+    tickEffects(dt);
     for (var i = S.pending.length - 1; i >= 0; i--) {
       var p = S.pending[i];
       p.t -= dt;
@@ -1317,6 +1758,8 @@ var GAME = (function (DATA, Roads) {
       }
     }
     var auraTowers = S.towers.filter(function (o) { return has(o, 'aura'); });
+    var fog = own('mgla');
+    var pickets = S.enemies.filter(function (o) { return o.strikeT > 0 && !o.dead; });                                   // Strajk: nikt ich nie wyminie
     var healers = S.enemies.filter(function (o) { return o.heal && !o.dead; });
     for (i = 0; i < S.enemies.length; i++) {
       e = S.enemies[i];
@@ -1324,7 +1767,7 @@ var GAME = (function (DATA, Roads) {
       if (e.flash > 0) e.flash -= dt;
       if (e.numT > 0) e.numT -= dt;
       if (e.inv > 0) e.inv -= dt;
-      ['slowT', 'crackT', 'rotT', 'weakT', 'boomT', 'moltenT', 'chainT', 'starT', 'tossT', 'shortT', 'hasteT', 'blessT'].forEach(function (k) { if (e[k] > 0) e[k] -= dt; });
+      ['slowT', 'crackT', 'rotT', 'weakT', 'boomT', 'moltenT', 'chainT', 'starT', 'tossT', 'shortT', 'hasteT', 'blessT', 'netT', 'floatT', 'strikeT', 'craterT', 'handT', 'rootsT'].forEach(function (k) { if (e[k] > 0) e[k] -= dt; });
       if (e.fever) { tickFever(e, dt); if (e.dead) continue; }
       for (var b = e.burn.length - 1; b >= 0; b--) {
         var br = e.burn[b], step = Math.min(dt, br.t);
@@ -1349,20 +1792,34 @@ var GAME = (function (DATA, Roads) {
       }
       var slow = e.slowT > 0 ? e.slow : 0;
       if (e.weakT > 0) slow += 0.1;
+      if (fog) { e.mist = (e.mist || 0) + dt; slow += Math.min(1, e.mist / fog.ramp) * fog.max * (e.boss ? 0.5 : 1); }      // Mgła z bagien
+      if (e.craterT > 0) slow += e.craterS;
       if (auraTowers.some(function (a) { return dist(a.c, a.r, e.x, e.y) <= DATA.TOWERS[a.type].range + 0.3; })) slow += 0.1;
       var speed = e.spd * (1 - Math.min(0.5, slow));
       if (e.rage && e.hp < e.max * 0.5) speed *= 1.4;
       if (e.hasteT > 0) speed *= 1 + S.ef.t.haste;
       if (e.rootT > 0) speed = 0;
       if (e.stunT > 0) { e.stunT -= dt; speed = 0; }
-      e.d += speed * dt;
-      e.walk += speed * dt * 7;
+      var stride = speed * dt;
+      for (var k = 0; k < pickets.length; k++) {
+        var line = pickets[k].d - 0.3;
+        if (pickets[k] !== e && e.d <= pickets[k].d && e.d + stride > line) stride = Math.max(0, line - e.d);
+      }
+      e.d += stride;
+      e.walk += stride * 7;
       if (e.d >= S.road.len - 0.1) {
+        if (S.portalT > 0 && S.portalLeft > 0 && !e.boss && !e.ported) {                     // Portal ratunkowy: każdego tylko raz
+          S.portalLeft--; e.ported = true;
+          fx({ k: 'ring', x: e.x, y: e.y - 0.2, max: 0.9, life: 0.45, col: '#c9a6ff' });
+          place(e, 0.2);
+          fx({ k: 'ring', x: e.x, y: e.y - 0.2, max: 0.9, life: 0.45, col: '#7ee8ff' });
+          continue;
+        }
         e.dead = true;
-        var loss = castleLoss(e.dmg);
+        var loss = castleLoss(e.dmg, e.boss);
         S.hp -= loss;
         cue('hurt');
-        fx({ k: 'text', x: c.x, y: c.y - 1.4, life: 0.9, text: loss ? '-' + loss + ' HP' : 'Bastion trzyma!', col: loss ? '#ff6a5a' : '#ffe38a' });
+        fx({ k: 'text', x: c.x, y: c.y - 1.4, life: 0.9, text: loss ? '-' + loss + ' HP' : S.lossMsg, col: loss ? '#ff6a5a' : '#ffe38a' });
         if (S.hp <= 0) { S.hp = 0; S.result = 'lose'; return; }
         continue;
       }
@@ -1411,13 +1868,15 @@ var GAME = (function (DATA, Roads) {
     for (i = S.kegs.length - 1; i >= 0; i--) {
       var keg = S.kegs[i];
       if (keg.arm > 0) { keg.arm -= dt; continue; }
-      var trig = S.enemies.some(function (o) { return !o.dead && !(o.chainT > 0) && dist(o.x, o.y, keg.x, keg.y) <= 0.3 + o.r; });
+      var trig = S.enemies.some(function (o) { return !o.dead && dist(o.x, o.y, keg.x, keg.y) <= 0.3 + o.r; });
       if (!trig) continue;
       S.kegs.splice(i, 1);
       var owner = S.towers.filter(function (o) { return o.id === keg.owner; })[0];
       if (!owner) continue;
       var kst = stats(owner), kctx = attackCtx(owner);
-      area(owner, kst, keg.x, keg.y, kst.splash, kst.dmg * kctx.mult, kctx);
+      var kdmg = kst.dmg * kctx.mult * (keg.weak && own('sploty') ? own('sploty').borrow : 1);
+      area(owner, kst, keg.x, keg.y, kst.splash, kdmg, kctx);
+      if (keg.echo && own('echo')) S.pending.push({ k: 'echo', id: 'echo', t: own('echo').delay, tid: owner.id, x: keg.x, y: keg.y, dmg: kdmg });
     }
     for (i = S.patches.length - 1; i >= 0; i--) {
       var pa = S.patches[i];
@@ -1434,7 +1893,7 @@ var GAME = (function (DATA, Roads) {
     c.atk -= dt;
     if (c.atk <= 0) {
       var near = null, nd = 2.9;
-      S.enemies.forEach(function (o) { if (!o.dead && !(o.chainT > 0) && !(S.clouds.length && hidden(o))) { var d = dist(c.x, c.y, o.x, o.y); if (d < nd) { nd = d; near = o; } } });
+      S.enemies.forEach(function (o) { if (!o.dead && !(S.clouds.length && hidden(o))) { var d = dist(c.x, c.y, o.x, o.y); if (d < nd) { nd = d; near = o; } } });
       if (near) {
         var cd = 30 * S.mods.hdmg * (1 + c.dmgBonus) * (1 + 0.12 * (c.lvl - 1));
         if (Math.random() < S.mods.crit) cd *= 2;
@@ -1444,7 +1903,27 @@ var GAME = (function (DATA, Roads) {
       } else c.atk = 0.1;
     }
     for (i = S.enemies.length - 1; i >= 0; i--) if (S.enemies[i].dead) S.enemies.splice(i, 1);
-    if (!S.spawnQ.length && !S.enemies.length && !S.result) endWave();
+    if (!S.spawnQ.length && !S.enemies.length && !S.thralls.length && !S.result) endWave();
+  }
+
+  /* ---------- odblokowywanie zamków ---------- */
+  /* czy zamek jest nagrodą, której gracz jeszcze nie ma. progress: { total: suma punktów po mnożniku, open: { zamek: true } } */
+  function castleLocked(progress, castle) {
+    var U = DATA.UNLOCK;
+    var reward = U.single.castle === castle || U.total.some(function (q) { return q.castle === castle; });
+    return reward && !(progress && progress.open && progress.open[castle]);
+  }
+  /* dolicza skończoną grę. Zwraca nowy postęp, punkty doliczone do licznika i zamki odblokowane tą grą (po kolei). */
+  function unlockApply(progress, diff, score) {
+    var U = DATA.UNLOCK, open = {}, k, fresh = [];
+    var before = Math.max(0, progress && +progress.total || 0);
+    for (k in progress && progress.open || {}) if (progress.open[k]) open[k] = true;
+    var gain = Math.round(Math.max(0, score) * (U.mult[diff] || 0));
+    var next = { total: before + gain, open: open };
+    function give(castle) { if (!open[castle]) { open[castle] = true; fresh.push(castle); } }
+    U.total.forEach(function (q) { if (next.total >= q.at) give(q.castle); });
+    if (U.single.diffs.indexOf(diff) >= 0 && gain >= U.single.at) give(U.single.castle);
+    return { progress: next, before: before, gain: gain, fresh: fresh };
   }
 
   /* ---------- zapis ---------- */
@@ -1453,7 +1932,7 @@ var GAME = (function (DATA, Roads) {
     if (!S || S.result || S.phase !== 'build') return null;
     var c = S.castle;
     return JSON.stringify({ v: 3, seed: S.seed, faction: S.f.id, diff: S.did, theme: S.theme.id, enemy: S.ef.id, nodes: S.road.nodes, fields: S.fields,
-      wave: S.wave, gold: S.gold, points: S.points, hp: S.hp, hpMax: S.hpMax, kills: S.kills, score: S.score, scoreHp: S.scoreHp, scoreTime: S.scoreTime, scoreGold: S.scoreGold, sold: S.sold, fight: S.fight, real: S.real, time: S.time, tid: S.tid, rerollFree: S.rerollFree, rerollCost: S.rerollCost,
+      wave: S.wave, gold: S.gold, points: S.points, hp: S.hp, hpMax: S.hpMax, kills: S.kills, byWave: S.byWave, score: S.score, scoreHp: S.scoreHp, scoreTime: S.scoreTime, scoreGold: S.scoreGold, sold: S.sold, fight: S.fight, real: S.real, time: S.time, tid: S.tid, rerollFree: S.rerollFree, rerollCost: S.rerollCost,
       kegs: S.kegs, souls: S.souls, abil: S.abil, bonus: S.bonus, cardFree: S.cardFree, cardCost: S.cardCost,
       castle: { lvl: c.lvl, xp: c.xp, need: c.need, pending: c.pending, offer: c.offer, got: c.got, cd: c.cd, dmgBonus: c.dmgBonus },
       towers: S.towers.map(function (t) { var o = {}; KEEP.forEach(function (k) { o[k] = t[k]; }); return o; }) });
@@ -1464,6 +1943,7 @@ var GAME = (function (DATA, Roads) {
     newGame({ faction: d.faction, diff: d.diff, theme: d.theme, enemy: d.enemy, nodes: d.nodes, seed: d.seed });
     ['wave', 'gold', 'points', 'hp', 'hpMax', 'kills', 'time', 'tid', 'rerollFree', 'rerollCost', 'fields', 'kegs', 'abil', 'bonus', 'cardFree', 'cardCost'].forEach(function (k) { S[k] = d[k]; });
     S.souls = d.souls || 0;
+    S.byWave = d.byWave || [];            // zapis ze starszej wersji nie ma punktów z wcześniejszych fal
     S.score = d.score || 0; S.scoreHp = d.scoreHp || 0; S.scoreTime = d.scoreTime || 0; S.scoreGold = d.scoreGold || 0; S.sold = d.sold || 0; S.fight = d.fight || 0; S.real = d.real || 0;
     for (var k in d.castle) S.castle[k] = d.castle[k];
     S.towers = d.towers.map(function (o) { o.cd = 0.3; o.freezeCd = 0; o.stormCd = 8; o.grateCd = 2; o.grateT = 0; o.salvoT = 0; o.souls = 0; o.anim = 0; o.off = o.offImm = o.frogT = o.frogImm = 0; return o; });
@@ -1477,8 +1957,8 @@ var GAME = (function (DATA, Roads) {
     footprint: footprint, gateSpot: gateSpot, gateSpots: gateSpots, placeState: placeState, zoneCells: zoneCells,
     offer: offer, choose: choose, canUpgrade: canUpgrade, canReroll: canReroll, reroll: reroll, upCost: upCost, maxLevel: maxLevel,
     castleOffer: castleOffer, castleChoose: castleChoose, castleReroll: castleReroll, canCastleReroll: canCastleReroll,
-    abilities: abilities, ability: ability, playable: playable, skill: skill, skillReady: skillReady, skillCd: skillCd, autoAim: autoAim, abilityDamage: abilityDamage, overheated: overheated,
-    slowed: slowed, jammed: jammed, towerOff: towerOff, BOSS_SLOW: BOSS_SLOW, towerName: towerName, hpScale: hpScale
+    abilities: abilities, ability: ability, playable: playable, skill: skill, swapSkills: swapSkills, skillReady: skillReady, skillCd: skillCd, autoAim: autoAim, abilityDamage: abilityDamage, overheated: overheated,
+    castleLocked: castleLocked, unlockApply: unlockApply, slowed: slowed, jammed: jammed, towerOff: towerOff, BOSS_SLOW: BOSS_SLOW, towerName: towerName, hpScale: hpScale
   };
 })(typeof DATA !== 'undefined' ? DATA : require('./data.js'), typeof Roads !== 'undefined' ? Roads : require('./roads.js'));
 if (typeof module !== 'undefined') module.exports = GAME;

@@ -322,7 +322,7 @@ for (const f of NEW) for (const castle of Object.keys(DATA.ABILITIES)) {
       S().hp = S().hpMax;
     }
     GAME.update(1 / 30); steps++;
-    S().hp = Math.max(S().hp, 5);
+    S().hp = Math.max(S().hp, S().hpMax);                  // także boss i zbita grupa naraz nie mogą zburzyć zamku
     if (steps % 30 === 0) for (const e of S().enemies) if (!Number.isFinite(e.hp) || !Number.isFinite(e.d) || !Number.isFinite(e.x) || !Number.isFinite(e.max)) bad++;
     if (steps % 600 === 0) for (const e of S().enemies) e.hp -= e.max * 0.4;      // żeby gra bez wież szła do przodu
     if (steps % 90 === 0) { const e = S().enemies[0]; if (e) { e.hp = 0; e.sh = 0; } for (const id of S().abil) GAME.skill(id); }

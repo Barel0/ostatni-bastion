@@ -88,7 +88,7 @@ var DATA = (function () {
     crown: [
       { id: 'chorazy', type: 'tw', n: 'Chorąży', ico: 'choragiew', d: 'Wieże obok innej wieży zadają +14% obrażeń, a samotne +5%.', near: 0.14, alone: 0.05 },
       { id: 'przytloczenie', type: 'ew', n: 'Przytłoczenie', ico: 'gwiazdy', d: 'Wróg trafiony przez 3 różne wieże staje na 0,5 s. Każdy tylko raz, boss na 0,2 s.', towers: 3, stun: 0.5, bossStun: 0.2 },
-      { id: 'kajdany', type: 'kl', n: 'Kajdany zdrajców', ico: 'lancuch', cd: 24, d: '4 najsilniejszych zwykłych wrogów stoi 3 s i w tym czasie nie można ich zranić. Dzielisz falę na dwie części.', count: 4, time: 3 },
+      { id: 'kajdany', type: 'kl', n: 'Kajdany zdrajców', ico: 'lancuch', cd: 24, d: '4 najsilniejszych zwykłych wrogów stoi 3 s w kajdanach. Dzielisz falę na dwie części, a wieże dalej mogą ich bić.', count: 4, time: 3 },
       { id: 'katapulty', type: 'at', n: 'Katapulty królewskie', ico: 'glaz', cd: 20, d: 'Wskazujesz miejsce: po 1 s spadają tam 3 głazy, każdy z osobnym wybuchem.',
         aim: { r: 1.2, pick: 'group' }, delay: 1.0, gap: 0.25, hit: 0.9, dmg: 55, bossCap: 0.025 },
       { id: 'bastion', type: 'ob', n: 'Ostatni bastion', ico: 'tarcza', cd: 40, d: 'Przez 8 s zamek może stracić najwyżej 1 HP i nie może paść.', time: 8 }
@@ -100,6 +100,58 @@ var DATA = (function () {
       { id: 'kowadlo', type: 'at', n: 'Kowadło z nieba', ico: 'kowadlo', cd: 20, d: 'Wskazujesz miejsce: gigantyczne kowadło zadaje ogromne obrażenia na jednym polu. Dobre na bossa.',
         aim: { r: 0.6, pick: 'strong' }, delay: 0.7, hit: 0.6, dmg: 240, bossCap: 0.09, stun: 0.5 },
       { id: 'zawor', type: 'ob', n: 'Zawór pary', ico: 'zawor', cd: 30, d: '3 podmuchy co 2 s odrzucają wrogów przy zamku o 1,5 pola (bossa o 0,4).', puffs: 3, every: 2, reach: 4.5, push: 1.5, bossPush: 0.4 }
+    ],
+    forest: [
+      { id: 'sploty', type: 'tw', n: 'Splecione korzenie', ico: 'sploty', d: 'Sąsiednie wieże dzielą zasięg. Strzał w pożyczonym zasięgu zadaje 60% obrażeń.', borrow: 0.6 },
+      { id: 'mgla', type: 'ew', n: 'Mgła z bagien', ico: 'mgla', d: 'Im dłużej wróg idzie we mgle, tym jest wolniejszy, do 18% (boss o połowę mniej).', max: 0.18, ramp: 12 },
+      { id: 'zarodniki', type: 'kl', n: 'Zarodniki', ico: 'zarodniki', cd: 22, d: '6 wrogów najbliżej zamku dostaje zarodniki. Po śmierci wyrasta z nich krzak, który rani przechodzących.',
+        count: 6, time: 7, tick: 0.5, hit: 0.6, dmg: 9, bossCap: 0.004 },
+      { id: 'pszczoly', type: 'at', n: 'Rój pszczół', ico: 'pszczola', cd: 20, d: 'Wskazujesz miejsce: rój krąży tam 5 s i leci za wrogiem, który próbuje uciec.',
+        aim: { r: 1.1, pick: 'group' }, time: 5, tick: 0.5, hit: 1.1, speed: 2.4, dmg: 10, bossCap: 0.006 },
+      { id: 'korzenie', type: 'ob', n: 'Korzenie', ico: 'korzenie', cd: 30, d: 'Wszyscy wrogowie w promieniu 4 pól od zamku stoją 2,5 s (boss 1,2 s).', reach: 4, time: 2.5, bossTime: 1.2 }
+    ],
+    guild: [
+      { id: 'premia', type: 'tw', n: 'Premia dla załogi', ico: 'premia', d: 'Wieże i brama strzelają o 1% szybciej za każde 25 zł w skarbcu (do 50%).', per: 25, step: 0.01, max: 0.5 },
+      { id: 'strajk', type: 'ew', n: 'Strajk', ico: 'strajk', d: 'Co 8 s najsilniejszy zwykły wróg staje na 2,5 s i nikt za nim nie może go wyminąć.', every: 8, time: 2.5 },
+      { id: 'przekupstwo', type: 'kl', n: 'Przekupstwo', ico: 'przekupstwo', cd: 18, price: 40, d: 'Za 40 zł do 5 najsilniejszych zwykłych wrogów schodzi z drogi i znika, bez złota i punktów za nich.', count: 5 },
+      { id: 'proch', type: 'at', n: 'Skrzynia z prochem', ico: 'proch', cd: 14, price: 30, d: 'Za 30 zł: wskazujesz miejsce, po 1,5 s następuje wielki wybuch (promień 1,6 pola).',
+        aim: { r: 1.6, pick: 'group' }, delay: 1.5, hit: 1.6, dmg: 320, bossCap: 0.05 },
+      { id: 'okup', type: 'ob', n: 'Okup', ico: 'okup', cd: 34, d: 'Przez 10 s zamek zamiast HP płaci złotem: 20 zł za każde HP.', time: 10, rate: 20 }
+    ],
+    order: [
+      { id: 'swiatlo', type: 'tw', n: 'Światło sprawiedliwości', ico: 'slonce', d: 'Wieże i brama zadają +15% obrażeń wrogom, którzy mają więcej niż 75% HP.', bonus: 0.15, over: 0.75 },
+      { id: 'dzwon', type: 'ew', n: 'Dzwon', ico: 'dzwon', d: 'Co 18 s dzwon ogłusza wszystkich wrogów na 0,6 s.', every: 18, time: 0.6 },
+      { id: 'pietno', type: 'kl', n: 'Piętno', ico: 'pietno', cd: 26, d: '6 wrogów najbliżej zamku dostaje piętno. Gdy któryś ginie, wybucha światłem raniącym pozostałych napiętnowanych.',
+        count: 6, dmg: 40, bossCap: 0.02 },
+      { id: 'slup', type: 'at', n: 'Słup światła', ico: 'slup', cd: 20, d: 'Wskazujesz miejsce: przez 3 s promień podąża za najsilniejszym wrogiem stamtąd.',
+        aim: { r: 1.0, pick: 'strong' }, time: 3, tick: 0.25, hit: 0.55, dmg: 20, bossCap: 0.008 },
+      { id: 'tarczawiary', type: 'ob', n: 'Tarcza wiary', ico: 'tarczawiary', cd: 40, d: 'Zamek dostaje osłonę, która do końca fali pochłania 4 obrażenia (w Hardcore 2).', absorb: 4, hcAbsorb: 2 }
+    ],
+    citadel: [
+      { id: 'krew', type: 'tw', n: 'Czarna krew', ico: 'krew', d: 'Wieże i brama zadają +15% obrażeń, ale po każdej fali zamek traci 1 HP (nigdy ostatniego). W Hardcore zamiast tego masz 15% mniej złota za pokonanych.', bonus: 0.15, hp: 1, hcGold: 0.15 },
+      { id: 'rece', type: 'ew', n: 'Cmentarne ręce', ico: 'reka', d: 'Co 10 s z drogi wyrasta ręka i trzyma pierwszego wroga, który na nią trafi, przez 1,5 s.', every: 10, hold: 1.5, bossHold: 0.5 },
+      { id: 'opetanie', type: 'kl', n: 'Opętanie', ico: 'oko', cd: 28, d: 'Najsilniejszy zwykły wróg przez 6 s walczy po Twojej stronie, a potem pada.', time: 6, tick: 0.6, hit: 0.9, share: 0.08, bossCap: 0.012 },
+      { id: 'czaszka', type: 'at', n: 'Czaszka zagłady', ico: 'czaszka', cd: 24, d: 'Wskazujesz miejsce: czaszka wybucha. Jeśli kogoś zabije, spada jeszcze raz w następną grupę (do 3 razy).',
+        aim: { r: 1.2, pick: 'group' }, delay: 1.0, again: 0.8, falls: 3, hit: 1.2, dmg: 60, bossCap: 0.035 },
+      { id: 'krypta', type: 'ob', n: 'Krypta', ico: 'krypta', cd: 32, d: 'Przez 10 s pierwszych 3 zwykłych wrogów, którzy dojdą do zamku, pochłania krypta i nie tracisz HP.', time: 10, count: 3 }
+    ],
+    academy: [
+      { id: 'echo', type: 'tw', n: 'Echo zaklęcia', ico: 'echo', d: 'Co szósty atak każdej wieży (i bramy) powtarza się po 1 s w tym samym miejscu.', every: 6, delay: 1 },
+      { id: 'rezonans', type: 'ew', n: 'Magiczny rezonans', ico: 'rezonans', d: 'Trafienie wroga zadaje też 4% tych obrażeń maksymalnie 5 innym wrogom tego samego rodzaju.', share: 0.04, count: 5 },
+      { id: 'niewazkosc', type: 'kl', n: 'Nieważkość', ico: 'piorko', cd: 24, d: '4 najsilniejszych zwykłych wrogów unosi się nad drogą na 3 s: nie idą, a wieże zadają im +30%.', count: 4, time: 3, bonus: 0.3 },
+      { id: 'meteor', type: 'at', n: 'Meteor', ico: 'meteor', cd: 22, d: 'Wskazujesz miejsce: po 2 s spada meteor, potem krater przez 4 s spowalnia.',
+        aim: { r: 1.4, pick: 'group' }, delay: 2.0, hit: 1.4, dmg: 105, bossCap: 0.05, crater: 4, slow: 0.35 },
+      { id: 'portal', type: 'ob', n: 'Portal ratunkowy', ico: 'portal', cd: 36, d: 'Przez 6 s wrogowie dochodzący do zamku trafiają portalem na początek drogi (do 3; każdego tylko raz, bossów nie cofa).', time: 6, count: 3 }
+    ],
+    pirates: [
+      { id: 'rum', type: 'tw', n: 'Beczka rumu', ico: 'rum', d: 'Wieże i brama strzelają o 20% szybciej, ale co dziesiąty strzał pudłuje.', haste: 0.2, miss: 10 },
+      { id: 'skrzynie', type: 'ew', n: 'Zaminowane skrzynie', ico: 'skrzynia', d: 'Co 10 s na drodze pojawia się skrzynia. Zwykły wróg staje, żeby ją otworzyć, a po 1 s wybucha ona i rani wszystkich obok.',
+        every: 10, open: 1, hit: 1.1, dmg: 45, bossCap: 0.02 },
+      { id: 'siec', type: 'kl', n: 'Sieć', ico: 'siec', cd: 24, d: 'Sieć spada na największą grupę: przez 4 s stoją i dostają +25% obrażeń (boss 1,5 s).', hit: 1.2, time: 4, bossTime: 1.5, bonus: 0.25 },
+      { id: 'salwa', type: 'at', n: 'Salwa z burty', ico: 'armata', cd: 20, d: 'Wskazujesz odcinek: 8 kul uderza po kolei, wybuch za wybuchem.',
+        aim: { r: 1.8, pick: 'group' }, delay: 0.5, gap: 0.18, balls: 8, span: 3.5, hit: 0.75, dmg: 30, bossCap: 0.012 },
+      { id: 'zaloga', type: 'ob', n: 'Załoga na murach', ico: 'butelka', cd: 28, d: 'Przez 8 s załoga rzuca butelki we wrogów w promieniu 2,5 pola od zamku. Co trzecia ogłusza.',
+        time: 8, every: 0.5, reach: 2.5, hit: 0.6, dmg: 22, bossCap: 0.008, stun: 0.8, bossStun: 0.2 }
     ]
   };
   /* Pozostałe karty awansu zamku. once: raz w grze. need: karta pojawia się tylko, gdy ma sens. */
@@ -227,9 +279,9 @@ var DATA = (function () {
 
   var DIFF = {
     easy: { n: 'Łatwy', hp: 1.25, gold: 360 },
-    normal: { n: 'Normalny', hp: 1.73, gold: 330 },
+    normal: { n: 'Normalny', hp: 1.75, gold: 330 },
     hard: { n: 'Trudny', hp: 2.08, gold: 320 },
-    hardcore: { n: 'Hardcore', hp: 1.81, gold: 330, hc: true }
+    hardcore: { n: 'Hardcore', hp: 1.76, gold: 330, hc: true }
   };
   /* Wzmocnienia wrogów w Hardcore (zamek zaczyna z 1 HP; +2 HP po pokonaniu bossa). */
   var HARDCORE = {
@@ -241,12 +293,20 @@ var DATA = (function () {
      Limit = czas wypuszczania wrogów + przejście całej drogi w tempie pace (kratki na sekundę), więc zależy od fali i mapy.
      gold / goldHc: część złota posiadanego po nagrodzie za falę (rate) i najwięcej punktów za jedną falę (max, 0 = bez limitu). */
   var SCORE = { hp: 10, time: 5, pace: 0.6, gold: { rate: 0.05, max: 100 }, goldHc: { rate: 0.5, max: 0 } };
+  /* Odblokowywanie zamków za punkty rankingowe (decyzje użytkownika 2026-11-29). Mnożnik działa tylko na licznik nagród,
+     ranking się nie zmienia. total: po kolei, za sumę ze wszystkich skończonych gier (także przegranych; przerwane się nie liczą).
+     single: osobno od tamtych, za wynik z jednej gry po mnożniku i tylko na podanych poziomach. Start: te cztery są zamknięte. */
+  var UNLOCK = {
+    mult: { easy: 0.5, normal: 1, hard: 2, hardcore: 3 },
+    total: [{ castle: 'academy', at: 50000 }, { castle: 'citadel', at: 200000 }, { castle: 'forge', at: 500000 }],
+    single: { castle: 'order', at: 28000, diffs: ['hard', 'hardcore'] }
+  };
   var WAVES = 20;
   /* odblokowania: numer fali, przed którą budujesz */
   function typesAt(w) { return w >= 15 ? 5 : w >= 6 ? 4 : w >= 3 ? 3 : 2; }
   function slotsAt(w) { return w >= 15 ? 7 : w >= 10 ? 6 : w >= 6 ? 5 : w >= 3 ? 4 : 3; } /* zwykłe wieże; od fali 15 dochodzi osobne miejsce legendy */
 
   return { TOWERS: TOWERS, FACTIONS: FACTIONS, SKILL_TYPES: SKILL_TYPES, ABILITIES: ABILITIES, ABILITY_SLOTS: ABILITY_SLOTS, CASTLE_CARDS: CASTLE_CARDS, CARD_REROLL: CARD_REROLL, TEST_BUILD: TEST_BUILD, LEGEND_COST: LEGEND_COST, PATHS: PATHS, PATH_IDS: PATH_IDS, LEVEL_DMG: LEVEL_DMG, UNITS: UNITS, BOSSES: BOSSES,
-    ENEMY_FACTIONS: ENEMY_FACTIONS, HARDCORE: HARDCORE, SCORE: SCORE, THEMES: THEMES, FIELDS: FIELDS, DIFF: DIFF, WAVES: WAVES, typesAt: typesAt, slotsAt: slotsAt };
+    ENEMY_FACTIONS: ENEMY_FACTIONS, HARDCORE: HARDCORE, SCORE: SCORE, THEMES: THEMES, UNLOCK: UNLOCK, FIELDS: FIELDS, DIFF: DIFF, WAVES: WAVES, typesAt: typesAt, slotsAt: slotsAt };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;

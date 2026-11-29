@@ -87,15 +87,18 @@ function placeGate(stat) {
   return !!GAME.build('legend', spots[0].c, spots[0].r);
 }
 const CARD_RANK = { pt: 70, haste: 55, tdmg: 55, range: 40, kgold: 40, wall: 35, xp: 30, cdr: 30, cheap: 25, gold: 25, dmg: 10 };
+/* jak blisko zamku (kratki drogi) musi być wróg, żeby bot użył obrony; domyślnie 2,5 */
+const BOT_REACH = { zawor: 3.5, korzenie: 4, portal: 1.5, tarczawiary: 3 };
 /* umiejętności na przycisk: bot używa ich jak niezły gracz, bez celowania ręcznego */
 function cast() {
   const S = GAME.S, left = e => S.road.len - e.d, many = n => S.enemies.length >= n || S.enemies.some(e => e.boss);
   for (const id of S.abil) {
     if (!GAME.skillReady(id)) continue;
     const a = GAME.ability(id);
+    if (a.price && S.gold < a.price + 120) continue;                 // płatnych nie używa, gdy brakuje na budowę
     if (a.type === 'at') { if (many(3)) GAME.skill(id); }
     else if (a.type === 'kl') { if (many(5)) GAME.skill(id); }
-    else if (S.enemies.some(e => left(e) < (id === 'zawor' ? a.reach - 1 : 2.5))) GAME.skill(id);
+    else if (S.enemies.some(e => left(e) < (BOT_REACH[id] || 2.5))) GAME.skill(id);
   }
 }
 const PREF = { path: { steel: 3, fire: 3.4, frost: 3, bolt: 3, poison: 3.2 } };

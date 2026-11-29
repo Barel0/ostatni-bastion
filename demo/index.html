@@ -29,6 +29,68 @@ button:disabled{opacity:.45;cursor:default}
 #stats{left:8px;top:8px;height:28px;display:flex;align-items:center;padding:0 5px;background:#000a;border-radius:20px}
 .st{display:flex;align-items:center;gap:4px;padding:0 7px;font-size:13px;font-weight:800;white-space:nowrap}
 .st.low b{color:#ff6a5a}
+/* HUD 1: punkty rankingowe (żółta strzałka) i mały zegar w tym samym rzędzie; po prawej zdobywane właśnie punkty (1B) */
+.st .si{width:14px;height:14px;flex:none}.st .sup{width:15px;height:15px}
+.ssep{width:1px;height:16px;background:#ffffff38;margin:0 3px}
+.st.srank{padding-right:4px;gap:3px;font-size:14px}.st.srank b{color:#ffd53d;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
+.st.sclock{padding-left:4px;gap:3px;font-size:11.5px;color:#cfe0ee;font-variant-numeric:tabular-nums}.st .sck{width:12px;height:12px}
+.hc .st.srank b{color:#ffb02e;text-shadow:0 0 6px #ff6a00,0 0 12px #ff3a00}
+.hc .st.sclock{color:#ffb27a;text-shadow:0 0 6px #ff4a00}
+.hc #stats{box-shadow:0 0 0 1px #ff6a2a66,0 0 12px #ff3a0055}
+#hud>#gain{left:0;top:8px;height:28px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .28s,transform .28s}
+#hud>#gain.on{opacity:1;transform:none;transition:opacity .08s,transform .08s}
+#gain svg{display:block;overflow:visible}
+
+/* ekran końca: układ 9 z paskiem nagrody; ekran 2: słupki fala po fali (układ 5) */
+#ov.full.endfull{background:#070a0fdb}
+#stage.ending #hud,#stage.ending #w2{visibility:hidden}
+.sel915.endw{text-align:center;font-variant-numeric:tabular-nums;animation:endin .35s ease-out}
+@keyframes endin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.endw h1{font:700 28px/1.05 Georgia,'Noto Serif',serif;color:var(--ac);white-space:nowrap}
+.endw .esub{color:#b9c9d8;font-size:12px;white-space:nowrap}
+.endw .ecard{background:#141d29f2;border:1px solid #33465b;border-radius:14px}
+.endw .etag{font-size:9.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#93a6b8;white-space:nowrap}
+.endw .ebig{font-weight:900;color:#ffd53d;line-height:1;white-space:nowrap}
+.endw .epill{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:20px;background:#8ef07c22;border:1px solid #8ef07c88;font-size:12.5px;font-weight:700;white-space:nowrap}
+.endw .epill b{color:#8ef07c}
+.endw .erec{display:inline-block;font-size:12px;font-weight:900;letter-spacing:1.5px;color:#2a1802;background:linear-gradient(#ffe58a,#d19d1c);border-radius:20px;padding:3px 13px;box-shadow:0 0 18px #ffd53daa}
+.endw .row{display:flex;align-items:center;gap:6px}
+.endw .rr{height:38px;padding:0 10px 0 6px;gap:8px;border-radius:10px;background:#17212e;border:1.5px solid #2b3b4e;text-align:left;margin-bottom:5px}
+.endw .rr.me{background:#3a2d08;border-color:#ffd53d;box-shadow:0 0 12px #ffd53d55}
+.endw .rr i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:900 12px system-ui;background:#2b3b4e;color:#cfe0ee;flex:none}
+.endw .rr.m1 i{background:linear-gradient(#ffe58a,#c8941a);color:#1a1204}.endw .rr.m2 i{background:linear-gradient(#eef3f8,#8b9aaa);color:#1a1204}.endw .rr.m3 i{background:linear-gradient(#f0b184,#9a5527);color:#1a1204}
+.endw .rr canvas{width:38px;height:32px;flex:none}
+.endw .rr b{font-size:13px;width:98px;overflow:hidden;white-space:nowrap}
+.endw .rr span{flex:1;font-size:10.5px;color:#93a6b8;white-space:nowrap}
+.endw .rr em{font-style:normal;font-weight:900;font-size:14px;color:#ffd53d}
+.endw .rgap{height:17px;margin:-3px 0 3px;font-size:11px;font-weight:900;color:#8ef07c}
+.endw .ebar{height:11px;border-radius:6px;background:#ffffff1c;overflow:hidden;position:relative}
+.endw .ebar s{position:absolute;top:0;bottom:0;left:0}
+.endw .lockpic{width:62px;height:54px;flex:none;position:relative}.endw .lockpic canvas{width:62px;height:54px;filter:grayscale(1) brightness(.45)}
+.endw .lockpic span{position:absolute;left:0;right:0;top:15px;font-size:19px}
+.endw .ebtns{left:0;right:0;bottom:10px;display:flex;gap:10px;justify-content:center}
+.endw .ebtns button{padding:9px 20px;min-width:136px;font-size:14px;font-weight:700}
+.endw .ebtns .main{background:#2d6b3a;border-color:#4a9a5a;font-weight:800}
+.endw .ebtns .stat{background:#27405c;border-color:#5a86b8}
+.endw .sw{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none}
+.endw .col{position:absolute;border-radius:2px}
+.endw .conf{width:5px;height:9px;animation:conf linear infinite;pointer-events:none}
+@keyframes conf{from{transform:translateY(-40px) rotate(0)}to{transform:translateY(430px) rotate(540deg)}}
+.endw .rays{left:0;top:0;pointer-events:none}.endw .rays g{animation:spin 26s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Hardcore: żar jak S10 */
+#box.hot .endw h1,#box.hot .endw .ebig{background:linear-gradient(#fff2a8,#ff9a1f 55%,#e0421a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px #ff6a00aa);padding-bottom:2px}
+#box.hot .endw .ebig svg{display:none}
+#box.hot .endw .ecard{background:#1c0b06f2;border-color:#ff6a2a;box-shadow:0 0 16px #ff3a0066}
+#box.hot .endw .rr{background:#1c0f0a;border-color:#6a2c18}#box.hot .endw .rr.me{background:#4a1c06;border-color:#ff9a2a;box-shadow:0 0 14px #ff6a00aa}
+#box.hot .endw .ebtns button{background:#1c0b06;border-color:#ff6a2a88;color:#ffd2b0}
+#box.hot .endw .ebtns .main{background:linear-gradient(#8a2208,#3d0d03);border-color:#ff6a2a;box-shadow:0 0 16px #ff3a00aa}
+#box.hot .endw .mem{position:absolute}
+/* zamek, którego jeszcze nie ma */
+.fc.locked canvas{filter:grayscale(1) brightness(.5)}
+.fc.locked small{font-size:17px;background:none}
+.fdtxt .fdlock{margin:3px 0 0;padding:1px 8px;border-radius:9px;border:1px solid #c99a2e;background:#241c07;font-size:10px;line-height:15px;white-space:nowrap;color:#ffe38a}
+#fdetail.haslock .hpl{display:none!important}
 #ladder{left:8px;top:40px;width:330px;height:22px}
 #ladder i{position:absolute;display:flex;align-items:center;justify-content:center;width:14px;border-radius:3px;font:800 9px/1 system-ui;font-style:normal;box-shadow:0 1px 3px #0009}
 #boss{right:8px;top:8px;min-height:26px;max-width:340px;padding:2px 13px;border-radius:20px;background:#3a1115e8;border:2px solid #c94a52;color:#ffc4bc;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 3px 10px #0008}
@@ -43,8 +105,15 @@ button:disabled{opacity:.45;cursor:default}
 .sk i{position:absolute;inset:0;border-radius:50%;pointer-events:none;display:flex;align-items:center;justify-content:center;font:900 18px/1 system-ui;font-style:normal;color:#fff;text-shadow:0 1px 3px #000,0 0 4px #000}
 .sk u,.lvslot u{position:absolute;right:-4px;top:-4px;min-width:19px;height:19px;border-radius:10px;background:#101a26;border:1.5px solid #fff;color:#fff;font:900 12px/16px system-ui;text-decoration:none;text-align:center}
 .sk u.aimb,.lvslot u.aimb{font-size:10px}
+.sk em.price{position:absolute;left:-7px;top:-5px;z-index:1;padding:0 4px;height:15px;border-radius:8px;background:#2a1f05;border:1.5px solid #ffd23f;color:#ffe38a;font:900 9px/12px system-ui;font-style:normal;white-space:nowrap;pointer-events:none}
 .sk small{position:absolute;left:-5px;right:-5px;top:57px;font-size:8px;font-weight:800;line-height:1.05;text-align:center;text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none}
 .sk.off .neon{filter:saturate(.35) brightness(.7)}
+/* zamiana miejsc: podniesiona umiejętność świeci na biało, miejsce docelowe na żółto */
+.sk.lift{z-index:3;transform:scale(1.15)}
+.sk.lift .neon{animation:none!important;filter:none;box-shadow:0 0 0 3px #fff,0 0 22px 6px var(--k)!important}
+.sk.swapto{transform:scale(1.1)}
+.sk.swapto .neon{animation:none!important;filter:none;box-shadow:0 0 0 3px #ffd23f,0 0 20px 6px #ffd23f!important}
+.hc .sk.lift .neon{box-shadow:0 0 0 3px #ffe38a,0 0 24px 8px #ff6a00!important}
 .sk.aura .neon{animation:aura 2.4s ease-in-out infinite}
 @keyframes aura{0%,100%{box-shadow:0 0 8px var(--k),inset 0 0 10px color-mix(in srgb,var(--k) 55%,#0000)}50%{box-shadow:0 0 18px 3px var(--k),inset 0 0 14px color-mix(in srgb,var(--k) 70%,#0000)}}
 .neon{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#0b111a;border:2.5px solid var(--k);color:var(--k);box-shadow:0 0 10px var(--k),inset 0 0 10px color-mix(in srgb,var(--k) 55%,#0000);pointer-events:none}
@@ -307,7 +376,7 @@ button:disabled{opacity:.45;cursor:default}
 .fdtxt span{height:22px;line-height:20px;overflow:hidden;white-space:nowrap;text-align:center;border:1px solid var(--ln);border-radius:6px;background:#0e1621;font-size:11.5px}
 .fdsk{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .fdtxt .fdsk>span{height:52px;line-height:1.1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 2px 1px;white-space:normal}
-.fdtxt .fdsk .neon{width:24px;height:24px;flex:none;display:grid;padding:0;background:#0b111a;border:2px solid var(--k);border-radius:50%;box-shadow:0 0 6px var(--k)}.fdsk b{font-size:9px;line-height:1.1}
+.fdtxt .fdsk .neon{width:24px;height:24px;flex:none;display:grid;padding:0;background:#0b111a;border:2px solid var(--k);border-radius:50%;box-shadow:0 0 6px var(--k)}.fdsk b{font-size:9px;line-height:1.1}.fdsk b.long{font-size:7.8px;letter-spacing:-.1px}
 .fdtxt p.fdsoon{font-size:12px;color:#ffd9a8;line-height:1.35}
 .fdgate span{border-color:#8a6a2a;color:#ffd76a}
 #fdetail .hpl{display:none;color:#ff8a6a;font-weight:800;font-size:12px}
@@ -463,8 +532,12 @@ button:disabled{opacity:.45;cursor:default}
       <div class="st" title="fala">🌊 <b id="hwave">1/20</b></div>
       <div class="st" id="sthp" title="zamek">❤ <b id="hhp">20</b></div>
       <div class="st" title="złoto">🪙 <b id="hgold">0</b></div>
-      <div class="st" title="punkty ulepszeń">⬆ <b id="hpts">0</b></div>
+      <div class="st" title="punkty ulepszeń"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5 12.6 11.6" stroke="#d9a066" stroke-width="3.6" stroke-linecap="round" fill="none"/><path d="M9.2 5.2 14 1.9l8 8-3.3 3.4-2.6-2.2-1.7 1.6-4-4 1.5-1.6Z" fill="#9fd8ff" stroke="#24557a" stroke-width="1.4" stroke-linejoin="round"/></svg> <b id="hpts">0</b></div>
+      <span class="ssep"></span>
+      <div class="st srank" title="punkty rankingowe"><svg class="si sup" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 22.2 12.6H16.4V22H7.6V12.6H1.8Z" fill="#ffd21f" stroke="#6b4600" stroke-width="1.8" stroke-linejoin="round"/></svg><b id="hscore">0</b></div>
+      <div class="st sclock" title="czas liczony do rankingu"><svg class="si sck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.8V12l3.8 2.2"/></svg><b id="hclock">0:00</b></div>
     </div>
+    <div id="gain" aria-hidden="true"></div>
     <div id="ladder"></div>
     <div id="skills"></div>
     <button id="twbtn" aria-label="Wieże"><canvas width="68" height="80"></canvas><span>Wieże</span></button>
