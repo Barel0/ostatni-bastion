@@ -46,15 +46,24 @@
   function now() { return (window.performance ? performance.now() : Date.now()) / 1000; }
 
   /* ---------- obrazki ---------- */
+  /* Arkusze nowych frakcji wrogów (ASSETS.lazy) wczytują się dopiero przed grą z nimi, a przy innej frakcji są zwalniane,
+     żeby telefon nie trzymał w pamięci wszystkich naraz. */
+  var lazyPage = {};
   function loadAssets(done) {
-    var left = ASSETS.pages.length;
-    ASSETS.pages.forEach(function (uri, i) {
+    Object.keys(ASSETS.lazy || {}).forEach(function (id) { ASSETS.lazy[id].forEach(function (i) { lazyPage[i] = id; }); });
+    var eager = ASSETS.pages.map(function (u, i) { return i; }).filter(function (i) { return !lazyPage[i]; }), left = eager.length;
+    eager.forEach(function (i) {
       var im = new Image();
       im.onload = im.onerror = function () { if (--left === 0) done(); };
-      im.src = uri;
+      im.src = ASSETS.pages[i];
       pages[i] = im;
     });
   }
+  function pageImg(i) {
+    if (!pages[i]) { var im = new Image(); im.src = ASSETS.pages[i]; pages[i] = im; }
+    return pages[i];                    // niewczytany jeszcze obrazek po prostu się nie narysuje
+  }
+  function enemyPages(id) { for (var i in lazyPage) { if (lazyPage[i] === id) pageImg(+i); else pages[+i] = null; } }
   /* rysuje sprite tak, żeby punkt podstawy modelu znalazł się w (x, y) */
   function sprite(g, name, x, y, scale, flip) {
     var s = ASSETS.s[name];
@@ -62,9 +71,9 @@
     var k = SPR * (scale || 1);
     if (flip) {
       g.save(); g.translate(x, y); g.scale(-1, 1);
-      g.drawImage(pages[s[0]], s[1], s[2], s[3], s[4], -s[5] * k, -s[6] * k, s[3] * k, s[4] * k);
+      g.drawImage(pageImg(s[0]), s[1], s[2], s[3], s[4], -s[5] * k, -s[6] * k, s[3] * k, s[4] * k);
       g.restore();
-    } else g.drawImage(pages[s[0]], s[1], s[2], s[3], s[4], x - s[5] * k, y - s[6] * k, s[3] * k, s[4] * k);
+    } else g.drawImage(pageImg(s[0]), s[1], s[2], s[3], s[4], x - s[5] * k, y - s[6] * k, s[3] * k, s[4] * k);
   }
   function thumb(canvas, name) {
     var s = ASSETS.s[name], g = canvas.getContext('2d');
@@ -358,6 +367,81 @@
     g.fillStyle = '#12100e'; g.fillRect(x - w / 2 - 2, y - 2, w + 4, 9);
     g.fillStyle = col; g.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, frac)), 5);
   }
+  function badge(g, x, y, text, col, ink) {
+    g.fillStyle = col; g.strokeStyle = '#12100e'; g.lineWidth = 2.5; ellipse(g, x, y, 14, 14); g.fill(); g.stroke();
+    g.fillStyle = ink; g.font = '900 15px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y + 1); g.textBaseline = 'alphabetic';
+  }
+  /* ---------- znaki cech nowych frakcji ---------- */
+  function drawWreck(g, w) {
+    var x = sx(w.x), y = sy(w.y) + FOOT, name = 'e_' + S().ef.id + '_' + w.si + '_' + w.dir + '_0';
+    g.fillStyle = 'rgba(40,22,10,.45)'; ellipse(g, x, y, 34, 15); g.fill();
+    g.save(); g.translate(x, y); g.rotate(w.flip ? 0.5 : -0.5); g.scale(1, 0.55); g.globalAlpha = Math.min(1, w.t / 0.6) * 0.92;
+    sprite(g, name, 0, 0, 1, w.flip);
+    g.restore();
+    g.fillStyle = '#8a5a32'; g.strokeStyle = '#241408'; g.lineWidth = 2;
+    for (var i = 0; i < 4; i++) { var px = x - 30 + i * 20, py = y + 4 - (i % 2) * 7; g.save(); g.translate(px, py); g.rotate(i * 1.1); g.fillRect(-9, -3, 18, 6); g.strokeRect(-9, -3, 18, 6); g.restore(); }
+  }
+  function drawBomb(g, b) {
+    var x = sx(b.x), y = sy(b.y) + FOOT, blink = Math.floor(clock * 9) % 2;
+    g.strokeStyle = blink ? '#ff3a1c' : '#ffd23f'; g.lineWidth = 3; ellipse(g, x, y, 22, 11); g.stroke();
+    g.save(); g.translate(x, y - 16); g.rotate(clock * 7);
+    g.fillStyle = '#e8761c'; g.strokeStyle = '#2a1204'; g.lineWidth = 2.5; ellipse(g, 0, 0, 15, 13); g.fill(); g.stroke();
+    g.fillStyle = '#ffe23f'; g.fillRect(-8, -4, 5, 4); g.fillRect(3, -4, 5, 4); g.fillRect(-6, 4, 12, 3);
+    g.fillStyle = '#4f7a2c'; g.fillRect(-2, -18, 4, 7);
+    g.restore();
+  }
+  function drawCloud(g, c) {
+    var x = sx(c.x), y = sy(c.y) + FOOT - 14, a = Math.min(1, c.t / 0.5, (c.max - c.t) / 0.25 + 0.2);
+    for (var i = 0; i < 11; i++) {
+      var an = i * 2.4 + clock * 0.5, rr0 = (i % 4) / 4 * c.r * CW * 0.78, px = x + Math.cos(an) * rr0, py = y + Math.sin(an) * rr0 * 0.6;
+      g.fillStyle = 'rgba(' + (i % 2 ? '88,70,120' : '62,52,86') + ',' + (0.4 * a) + ')'; ellipse(g, px, py, 34 + (i % 3) * 9, 27 + (i % 3) * 7); g.fill();
+    }
+  }
+  /* pod wrogiem: zasięg zakłóceń, korzenie, pęd, błogosławieństwo */
+  function drawTraitUnder(g, e, x, y, sh) {
+    var m = S().ef.mech, T = S().ef.t, i;
+    if (m === 'jam' && !e.boss && (e.cls === 'brute' || e.cls === 'shield')) {
+      if (e.shortT > 0) { g.strokeStyle = '#ffe96a'; g.lineWidth = 2.5; g.beginPath(); for (i = 0; i < 8; i++) { var qx = x - 28 + i * 8, qy = y - 4 + (i % 2) * 9; if (i) g.lineTo(qx, qy); else g.moveTo(qx, qy); } g.stroke(); }
+      else { g.strokeStyle = 'rgba(93,252,224,.55)'; g.lineWidth = 2.5; g.setLineDash([7, 9]); g.lineDashOffset = -clock * 26; ellipse(g, x, y, T.r * CW, T.r * CW * 0.7); g.stroke(); g.setLineDash([]); }
+    }
+    if (e.rootT > 0) {
+      g.strokeStyle = '#6b4128'; g.lineWidth = 5; g.lineCap = 'round';
+      for (i = 0; i < 7; i++) { var a = i * 0.9 + 0.3; g.beginPath(); g.moveTo(x + Math.cos(a) * sh * 0.3, y + Math.sin(a) * sh * 0.15); g.quadraticCurveTo(x + Math.cos(a + 0.4) * sh, y + Math.sin(a + 0.4) * sh * 0.5, x + Math.cos(a) * sh * 1.45, y + Math.sin(a) * sh * 0.72); g.stroke(); }
+      g.lineCap = 'butt';
+    }
+    if (e.blessT > 0) { g.fillStyle = 'rgba(255,226,122,.42)'; ellipse(g, x, y, sh + 12, sh * 0.55 + 7); g.fill(); }
+  }
+  /* nad wrogiem: aureola, pancerz z korzeni, pęd z mrozu, duchy */
+  function drawTraitOver(g, e, x, y, hgt) {
+    var i;
+    if (e.blessT > 0) { g.strokeStyle = '#ffe27a'; g.lineWidth = 4; ellipse(g, x, y - hgt - 2, 17, 6); g.stroke(); }
+    if (e.hasteT > 0) {
+      var back = e.dir === 'r' ? (e.flip ? 1 : -1) : 0, up = e.dir === 'd' ? -1 : e.dir === 'u' ? 1 : 0;
+      g.strokeStyle = 'rgba(160,224,255,.9)'; g.lineWidth = 3;
+      for (i = 0; i < 3; i++) { var ph = (clock * 3 + i / 3) % 1, ox = x + (back ? back * (22 + ph * 22) : -14 + i * 14), oy = y - hgt * 0.5 + (back ? -14 + i * 14 : up * (hgt * 0.45 + ph * 18)); g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + back * 14, oy + up * 14); g.stroke(); }
+    }
+    if (e.rootT > 0) { g.fillStyle = '#b98a4a'; g.strokeStyle = '#241408'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 9, y - hgt - 26); g.lineTo(x + 9, y - hgt - 26); g.lineTo(x + 8, y - hgt - 17); g.lineTo(x, y - hgt - 10); g.lineTo(x - 8, y - hgt - 17); g.closePath(); g.fill(); g.stroke(); }
+    for (i = 0; i < e.ghosts; i++) {
+      var an = clock * 2.6 + i * Math.PI + e.eid, gx = x + Math.cos(an) * 24, gy = y - hgt * 0.55 + Math.sin(an) * 10;
+      g.fillStyle = 'rgba(141,255,208,.85)'; ellipse(g, gx, gy, 6, 7); g.fill(); g.fillStyle = '#0a2a20'; g.fillRect(gx - 3, gy - 2, 2, 3); g.fillRect(gx + 1, gy - 2, 2, 3);
+    }
+  }
+  /* wieża w kłopocie: żaba, ogłuszenie, zakłócenia */
+  function drawTowerTrouble(g, t) {
+    var x = sx(t.c), y = sy(t.r) + 22, i;
+    if (t.frogT > 0) {
+      var hop = Math.abs(Math.sin(clock * 7)) * 7;
+      g.fillStyle = 'rgba(60,150,50,.38)'; ellipse(g, x, y - 4, 42, 22); g.fill();
+      sprite(g, 'e_coven_3_d_' + (Math.floor(clock * 8) % 6), x, y - 40 - hop, 1.5);
+      g.fillStyle = '#fff'; g.strokeStyle = '#12100e'; g.lineWidth = 4; g.font = '900 15px system-ui'; g.textAlign = 'center'; g.strokeText(Math.ceil(t.frogT) + ' s', x, y + 14); g.fillText(Math.ceil(t.frogT) + ' s', x, y + 14);
+    } else if (t.off > 0) {
+      g.fillStyle = '#ffe96a'; g.strokeStyle = '#3a2400'; g.lineWidth = 3; g.font = '800 22px system-ui'; g.textAlign = 'center';
+      for (i = 0; i < 3; i++) { var a = clock * 5 + i * 2.09, tx = x + Math.cos(a) * 24, ty = y - 74 + Math.sin(a) * 8; g.strokeText('✶', tx, ty); g.fillText('✶', tx, ty); }
+    } else if (S().ef.mech === 'jam' && S().phase === 'wave' && GAME.jammed(t)) {
+      g.strokeStyle = '#5dfce0'; g.lineWidth = 3;
+      for (i = 0; i < 3; i++) { var yy = y - 66 + i * 12, off = Math.sin(clock * 23 + i * 2) * 7; g.beginPath(); g.moveTo(x - 26 + off, yy); g.lineTo(x - 8 + off, yy - 5); g.lineTo(x + 8 + off, yy + 5); g.lineTo(x + 26 + off, yy); g.stroke(); }
+    }
+  }
   function drawEnemy(g, e) {
     var x = sx(e.x), y = sy(e.y) + FOOT, big = e.boss ? 1 : 0;
     var sh = (e.r + 0.08) * CW;
@@ -366,12 +450,14 @@
     if (e.tossT > 0) y -= Math.sin(clamp(e.tossT / 0.55, 0, 1) * Math.PI) * 30;      // para i zawór podrzucają
     if (e.slowT > 0) { g.strokeStyle = '#8fd8ff'; g.lineWidth = 4; ellipse(g, x, y, sh + 3, sh * 0.55 + 2); g.stroke(); }
     if (e.poisonT > 0) { g.fillStyle = 'rgba(120,230,70,.45)'; ellipse(g, x, y, sh * 0.8, sh * 0.4); g.fill(); }
+    drawTraitUnder(g, e, x, y, sh);
     if (e.heal) { g.strokeStyle = 'rgba(120,255,150,.45)'; g.lineWidth = 2; ellipse(g, x, y, 1.35 * CW, 1.35 * CW * 0.7); g.stroke(); }
     var name = 'e_' + S().ef.id + '_' + e.si + '_' + e.dir + '_' + (Math.floor(e.walk) % 6);
-    if (e.inv > 0) g.globalAlpha = 0.55;
-    sprite(g, name, x, y, 1, e.flip);
+    if (e.inv > 0 && !(e.blessT > 0)) g.globalAlpha = 0.55;
+    var grow = e.combo ? 1.38 : 1;
+    sprite(g, name, x, y, grow, e.flip);
     g.globalAlpha = 1;
-    var s = ASSETS.s[name], hgt = s ? s[6] * SPR : 60;
+    var s = ASSETS.s[name], hgt = s ? s[6] * SPR * grow : 60;
     if (e.burn.length) for (var i = 0; i < 3; i++) {
       var ph = (clock * 2.4 + i / 3 + e.eid * 0.13) % 1;
       g.fillStyle = 'rgba(255,' + (120 + i * 40) + ',30,' + (1 - ph) + ')'; ellipse(g, x - 12 + i * 12, y - hgt * 0.35 - ph * 28, 5 - ph * 3, 8 - ph * 4); g.fill();
@@ -383,6 +469,8 @@
     var bw = big ? 90 : Math.max(30, e.r * CW * 1.7), by = y - hgt - (big ? 12 : 6);
     bar(g, x, by, bw, e.hp / e.max, '#ff4a3d');
     if (e.sh > 0) bar(g, x, by - 8, bw, e.sh / e.shMax, '#6ec8ff');
+    if (e.combo) badge(g, x - bw / 2 - 16, by + 2, '×' + e.combo, '#ffd23f', '#3a2400');
+    drawTraitOver(g, e, x, y, hgt);
     if (e.mark) { g.fillStyle = '#b6f08a'; g.strokeStyle = '#123008'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + bw / 2 + 9, by - 6); g.lineTo(x + bw / 2 + 15, by + 3); g.lineTo(x + bw / 2 + 3, by + 3); g.closePath(); g.fill(); g.stroke(); }
     if (big) { g.font = '800 15px system-ui'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#000'; g.strokeText(e.name, x, by - 14); g.fillStyle = '#ffd0c8'; g.fillText(e.name, x, by - 14); }
   }
@@ -746,9 +834,13 @@
       } else list.push({ y: sy(t.r) + 22, f: function () { drawTower(ctx, t, sx(t.c), sy(t.r) + 22, dim); } });
     });
     s.enemies.forEach(function (e) { list.push({ y: sy(e.y) + FOOT, f: function () { drawEnemy(ctx, e); } }); });
+    s.wrecks.forEach(function (w) { list.push({ y: sy(w.y) + FOOT - 2, f: function () { drawWreck(ctx, w); } }); });
+    s.bombs.forEach(function (b) { list.push({ y: sy(b.y) + FOOT + 2, f: function () { drawBomb(ctx, b); } }); });
     s.kegs.forEach(function (k) { list.push({ y: sy(k.y) + 12, f: function () { drawKeg(ctx, k); } }); });
     s.minions.forEach(function (m) { if (m.x !== undefined) list.push({ y: sy(m.y) + FOOT + 1, f: function () { drawMinion(ctx, m); } }); });
     list.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.f(); });
+    s.clouds.forEach(function (c) { drawCloud(ctx, c); });
+    s.towers.forEach(function (t) { drawTowerTrouble(ctx, t); });
     drawMarkLabels(ctx, mk);
     if (ghost) { if (ghost.type === 'legend') drawGate(ctx, ghost, 0.66); else drawTower(ctx, ghost, sx(ghost.c), sy(ghost.r) + 22, 0.62); }
     if (s.bastionT > 0) drawBastion(ctx, cx, cy, s.bastionT);
@@ -1759,6 +1851,7 @@
     closeTip(); closeU5(); setW2('idle'); buildType = null; drag = null; hover = null; speed = 1; setDrawer(false);
     aim = null; aimFlash = null;
     $('fx').innerHTML = '';
+    enemyPages(S().ef.id);
     buildGround(); initPanel(); updatePanel();
     lastPhase = S().phase;
     wall = Date.now();

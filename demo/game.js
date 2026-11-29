@@ -73,7 +73,7 @@ var GAME = (function (DATA, Roads) {
       wave: 0, phase: 'build', gold: diff.gold + (f.startGold || 0), points: 0, towers: [], enemies: [], shots: [], patches: [], kegs: [], saws: [], minions: [], fx: [], souls: 0,
       spawnQ: [], spawnT: 0, time: 0, kills: 0, score: 0, scoreHp: 0, scoreTime: 0, scoreGold: 0, sold: 0, fight: 0, real: 0, waveT: 0, par: 0, wn: 0, wt: 0, tid: 1, result: null, banner: null, rerollFree: 1, rerollCost: 60,
       mods: { tdmg: f.mods.tdmg || 1, cost: f.mods.cost || 1, gold: f.mods.gold || 1, hdmg: f.mods.hdmg || 1, crit: f.mods.crit || 0, xp: f.mods.xp || 1 },
-      hpMax: 20 + (f.hp || 0), hp: 20 + (f.hp || 0), castle: null, hc: !!diff.hc, ev: [],
+      hpMax: 20 + (f.hp || 0), hp: 20 + (f.hp || 0), castle: null, hc: !!diff.hc, ev: [], proc: 0, traitCd: 0, bombs: [], wrecks: [], clouds: [],
       abil: [], bonus: { haste: 0, tdmg: 0, range: 0, cdr: 1, kgold: 0, xp: 0, cheap: 0 }, cardFree: diff.hc ? DATA.CARD_REROLL.hcFree : DATA.CARD_REROLL.free, cardCost: DATA.CARD_REROLL.cost,
       pending: [], bastionT: 0, bastionLost: 0, feverT: 0, heatT: 0, steamT: 0 };
     if (S.hc) S.hp = 1;
@@ -176,7 +176,7 @@ var GAME = (function (DATA, Roads) {
     var price = cost(type);
     spend(price);
     var t = { id: S.tid++, type: type, c: c, r: r, path: null, level: 0, cards: [], mastery: null, spentGold: price, spentPts: 0,
-      cd: 0.3, mode: type !== 'legend' && DATA.TOWERS[type].strong ? 'strong' : 'first', offer: null, n: 0, freezeCd: 0, stormCd: 8, kegCd: 0.5, grateCd: 2, grateT: 0, anim: 0 };
+      cd: 0.3, mode: type !== 'legend' && DATA.TOWERS[type].strong ? 'strong' : 'first', offer: null, n: 0, freezeCd: 0, stormCd: 8, kegCd: 0.5, grateCd: 2, grateT: 0, anim: 0, off: 0, offImm: 0, frogT: 0, frogImm: 0 };
     if (type === 'legend') { var sp = gateSpot(c, r); t.k = sp.k; t.o = sp.o; }
     S.towers.push(t);
     fx({ k: 'ring', x: c, y: r, max: 0.9, life: 0.4, col: S.f.col });
@@ -290,6 +290,9 @@ var GAME = (function (DATA, Roads) {
     var field = leg ? null : S.fields[t.c + ',' + t.r];                       // brama nie korzysta z pól specjalnych
     if (field === 'hill') { s.range *= 1.2; s.notes.push('Wzgórze: +20% zasięgu'); }
     if (field === 'power') { rate *= 1.15; s.notes.push('Pole mocy: +15% tempa'); }
+    if (jammed(t)) { s.range *= 1 - S.ef.t.cut; s.notes.push('Zakłócenia: −' + Math.round(S.ef.t.cut * 100) + '% zasięgu'); }
+    if (t.frogT > 0) s.notes.push('Żaba: nie strzela');
+    if (t.off > 0) s.notes.push('Ogłuszona wybuchem dyni');
     if (!leg && S.f.leg.atk === 'toll') {
       var toll = nb.filter(function (o) { return o.type === 'legend'; })[0];
       if (toll) { var aura = toll.mastery === 'crew' ? 0.4 : S.f.leg.aura; rate *= 1 + aura; s.notes.push('Załoga Rogatki: +' + Math.round(aura * 100) + '% tempa'); }
@@ -312,6 +315,10 @@ var GAME = (function (DATA, Roads) {
     }
     amount *= res;
     if (o.splash && e.splashRes) amount *= e.splashRes;
+    if (mech('cold') && kind === 'fire') amount *= S.ef.t.fire;
+    if (mech('wall') && src && src.type !== 'legend' && !o.splash && !o.dot && !o.area && covered(e)) { amount *= 1 - S.ef.t.cut; proc(); }
+    if (e.rootT > 0 && !o.pure) amount *= 1 - S.ef.t.armor;
+    if (mech('jam') && kind === 'bolt') e.shortT = S.ef.t.short;
     if (!o.pure) amount *= 1 + Math.min(0.35, (e.crackT > 0 ? 0.25 : 0) + (e.rotT > 0 ? 0.2 : 0));
     if (e.mark && src && src.type !== 'legend') amount *= 1 + e.mark;               // znacznik Bramy Strzelców
     if (!o.dot && src && src.type !== 'legend') {
@@ -353,7 +360,8 @@ var GAME = (function (DATA, Roads) {
     }
     e.dead = true;
     cue(e.boss ? 'bossdie' : 'die');
-    S.kills++;
+    traitDie(e);
+    S.kills += e.combo || 1;
     S.score += e.pts;                   // punkty rankingowe
     if (S.hc && e.boss && S.hp < S.hpMax) {
       var heal = Math.min(DATA.HARDCORE.bossHeal + (S.f.hcHeal || 0), S.hpMax - S.hp);
@@ -363,7 +371,7 @@ var GAME = (function (DATA, Roads) {
     }
     S.gold += Math.round(e.gold * S.mods.gold * (1 + S.bonus.kgold));
     addXp(e.xp * S.mods.xp * (1 + S.bonus.xp));
-    if (S.f.soul) soulTaken();
+    if (S.f.soul) for (var u = 0; u < (e.combo || 1); u++) soulTaken();
     if (S.f.leg.atk === 'necro') raiseMinion(e);
     for (var i = 0; i < 6; i++) fx({ k: 'bit', x: e.x, y: e.y - 0.2, vx: (Math.random() - 0.5) * 2.6, vy: -Math.random() * 2, life: 0.5, col: '#e9eef2' });
     var near = function (rad) { return S.enemies.filter(function (o) { return o !== e && !o.dead && dist(o.x, o.y, e.x, e.y) <= rad; }); };
@@ -458,7 +466,8 @@ var GAME = (function (DATA, Roads) {
       if (has(t, 'ground') && !ctx.patched) { ctx.patched = true; patch('fire', e.x, e.y, t, raw * 0.25); }
     } else if (t.path === 'frost') {
       var sl = has(t, 'deep') ? 0.35 : 0.25, st = has(t, 'deep') ? 2.5 : 1.5;
-      e.slow = Math.max(e.slowT > 0 ? e.slow : 0, sl); e.slowT = Math.max(e.slowT, st);
+      if (mech('cold')) { if (!(e.hasteT > 0)) proc(); e.hasteT = Math.max(e.hasteT, st); }
+      else { e.slow = Math.max(e.slowT > 0 ? e.slow : 0, sl); e.slowT = Math.max(e.slowT, st); }
       e.burn.forEach(function (b) { b.t *= 0.5; });                                    // Para: mróz skraca palenie
       if (has(t, 'shards')) e.shards = Math.max(e.shards || 0, raw * 0.6);
       if (t.mastery === 'crack') e.crackT = Math.max(e.crackT, st);
@@ -495,7 +504,7 @@ var GAME = (function (DATA, Roads) {
     var raw = dmg;
     if (has(t, 'crit') && Math.random() < 0.25) raw *= 2;
     var ex = e.x, ey = e.y, wasSlow = e.slowT > 0;
-    var dealt = hit(e, raw, st.kind, t, { splash: o.splash });
+    var dealt = hit(e, raw, st.kind, t, { splash: o.splash, area: o.area });
     if (o.splash && S.feverT > 0 && !e.dead) ignite(e, raw);
     applyPath(e, t, raw, dealt, ctx);
     if (ctx.stun) e.stunT = Math.max(e.stunT, e.boss ? ctx.stun * 0.4 : ctx.stun);
@@ -536,19 +545,20 @@ var GAME = (function (DATA, Roads) {
   }
 
   /* ---------- celowanie i ataki ---------- */
-  function inRange(t, st, filter) {
+  function inRange(t, st, filter, area) {
     return S.enemies.filter(function (e) {
       if (e.dead || e.chainT > 0) return false;
+      if (!area && S.clouds.length && hidden(e)) return false;
       var d = dist(t.c, t.r, e.x, e.y);
       return d <= st.range + e.r && d >= st.min && (!filter || filter(e));
     });
   }
   function pickTarget(t, list) {
     var best = null, bv = -1;
-    list.forEach(function (e) { var v = t.mode === 'strong' ? e.hp + e.sh + e.d * 0.001 : e.d; if (v > bv) { bv = v; best = e; } });
+    list.forEach(function (e) { var v = (t.mode === 'strong' ? e.hp + e.sh + e.d * 0.001 : e.d) + (e.rootT > 0 ? 1e9 : 0); if (v > bv) { bv = v; best = e; } });      // zakorzeniony ściąga strzały
     return best;
   }
-  function sorted(t, list) { return list.sort(function (a, b) { return t.mode === 'strong' ? (b.hp + b.sh) - (a.hp + a.sh) : b.d - a.d; }); }
+  function sorted(t, list) { return list.sort(function (a, b) { return ((b.rootT > 0) - (a.rootT > 0)) || (t.mode === 'strong' ? (b.hp + b.sh) - (a.hp + a.sh) : b.d - a.d); }); }
 
   function shoot(t, st, target, kind, dmg, ctx, extra) {
     var s = { kind: kind, t: t, st: st, ctx: ctx, dmg: dmg, x: t.c, y: t.r - 0.6, sx: t.c, sy: t.r - 0.6, tg: target, tx: target.x, ty: target.y, el: 0 };
@@ -731,7 +741,7 @@ var GAME = (function (DATA, Roads) {
     if (t.type === 'legend') return fireGate(t, st);
     var d = DATA.TOWERS[t.type], list, target, ctx;
     if (d.atk === 'keg') return dropKeg(t, st);
-    list = inRange(t, st);
+    list = inRange(t, st, null, d.atk === 'pulse');
     if (!list.length) return false;
     target = pickTarget(t, list);
     ctx = attackCtx(t);
@@ -748,7 +758,7 @@ var GAME = (function (DATA, Roads) {
       strike(t, st, target, dmg, ctx, {});
     } else if (d.atk === 'pulse') {
       fx({ k: 'wave', x: t.c, y: t.r, max: st.range, life: 0.35, col: t.path ? DATA.PATHS[t.path].col : '#e8e0c8' });
-      list.forEach(function (e) { strike(t, st, e, dmg, ctx, {}); });
+      list.forEach(function (e) { strike(t, st, e, dmg, ctx, { area: true }); });
     } else if (d.atk === 'saw') {
       S.saws.push({ t: t, st: st, ctx: ctx, dmg: dmg, d: Math.min(S.road.len - 0.1, target.d + 0.6), left: 3, hit: [], spin: 0 });
     }
@@ -768,7 +778,7 @@ var GAME = (function (DATA, Roads) {
   function spawn(ui, d0, child) {
     var u = DATA.UNITS[ui], w = Math.max(1, S.wave), F = S.ef;
     var b = S.hc ? DATA.HARDCORE.units[u.cls] : {};
-    var hp = u.hp * hpScale(w) * S.diff.hp * F.hp * (b.hp || 1);
+    var hp = u.hp * hpScale(w) * S.diff.hp * F.hp * (b.hp || 1) * (S.hc && F.hcHp || 1);
     var p = pathPos(d0 || 0);
     var e = { eid: eidc++, si: ui, cls: u.cls, boss: null, name: F.names[ui], d: d0 || 0, x: p.x, y: p.y, dir: 'r', flip: false, hp: hp, max: hp, spd: u.spd * (b.spd || 1), r: u.r,
       gold: u.gold * Math.max(0.3, 1.1 - w * 0.075), pts: child ? 0 : u.pts, xp: u.xp, dmg: u.dmg, res: b.res ? extend(u.res || {}, b.res) : u.res || null, splashRes: u.splashRes || 0,
@@ -784,7 +794,7 @@ var GAME = (function (DATA, Roads) {
   }
   function spawnBoss(i) {
     var b = DATA.BOSSES[i], F = S.ef, kind = bossResist(i), res = b.res || null;
-    var hp = b.hp * S.diff.hp * F.hp * (S.hc ? DATA.HARDCORE.bossHp : 1);
+    var hp = b.hp * S.diff.hp * F.hp * (S.hc ? DATA.HARDCORE.bossHp * (F.hcHp || 1) : 1);
     if (kind) { res = extend(res || {}, {}); res[kind] = (res[kind] || 1) * DATA.HARDCORE.bossResist; }
     var p = pathPos(0);
     cue('boss');
@@ -797,6 +807,8 @@ var GAME = (function (DATA, Roads) {
     e.burn = []; e.poisonT = 0; e.pdps = 0; e.shred = 0; e.slow = 0; e.slowT = 0; e.stunT = 0; e.crackT = 0; e.rotT = 0; e.weakT = 0; e.boomT = 0; e.inv = 0;
     e.flash = 0; e.acc = 0; e.numT = 0; e.walk = Math.random() * 6; e.dead = false; e.mark = 0; e.tolled = false; e.moltenT = 0; e.warped = false; e.pulls = 0;
     e.chainT = 0; e.starT = 0; e.tossT = 0; e.fever = null; e.hitBy = null; e.crushed = false;
+    e.combo = 0; e.near = 0; e.shortT = 0; e.hasteT = 0; e.rootT = 0; e.blessT = 0; e.ghosts = 0; e.smoked = false;
+    e.castT = S.ef.t && S.ef.t.first ? S.ef.t.first + (e.eid % 4) * 0.35 : 0;      // rozrzut, żeby nie działali wszyscy naraz
     S.enemies.push(e);
     return e;
   }
@@ -850,7 +862,8 @@ var GAME = (function (DATA, Roads) {
   }
   function endWave() {
     S.phase = 'build';
-    S.shots = []; S.saws = []; S.patches = []; S.minions = [];
+    S.shots = []; S.saws = []; S.patches = []; S.minions = []; S.bombs = []; S.wrecks = []; S.clouds = [];
+    S.towers.forEach(function (t) { t.off = t.offImm = t.frogT = t.frogImm = 0; });
     resetCasts();
     var scored = waveScore();
     if (S.wave >= DATA.WAVES) { goldScore(); S.result = 'win'; return; }
@@ -959,8 +972,8 @@ var GAME = (function (DATA, Roads) {
   function onBoard(e) { return !e.dead && !(e.chainT > 0) && e.x > -0.45 && e.x < COLS - 0.55; }
   /* gdzie wróg będzie za dt sekund (głazy i kowadło spadają z opóźnieniem) */
   function lead(e, dt) {
-    var speed = e.spd * (1 - Math.min(0.5, e.slowT > 0 ? e.slow : 0)) * (e.rage && e.hp < e.max * 0.5 ? 1.4 : 1);
-    return pathPos(Math.min(S.road.len - 0.1, e.d + speed * Math.max(0, dt - Math.max(0, e.stunT))));
+    var speed = e.spd * (1 - Math.min(0.5, e.slowT > 0 ? e.slow : 0)) * (e.rage && e.hp < e.max * 0.5 ? 1.4 : 1) * (e.hasteT > 0 ? 1 + S.ef.t.haste : 1);
+    return pathPos(Math.min(S.road.len - 0.1, e.d + speed * Math.max(0, dt - Math.max(0, e.stunT, e.rootT || 0))));
   }
   /* cel po zwykłym stuknięciu: największa grupa albo najsilniejszy wróg; null, gdy nie ma w kogo */
   function autoAim(id) {
@@ -1121,6 +1134,158 @@ var GAME = (function (DATA, Roads) {
   var BOSS_SLOW = { range: 2.8, rate: 0.55 };
   function slowed(t) { return S.enemies.some(function (o) { return o.boss === 'slow' && !o.dead && dist(t.c, t.r, o.x, o.y) <= BOSS_SLOW.range; }); }
 
+  /* ---------- cechy nowych frakcji wrogów (liczby w DATA.ENEMY_FACTIONS[...].t) ---------- */
+  /* S.proc liczy zadziałania cechy w tej grze (dla testów i strojenia balansu) */
+  function proc() { S.proc++; }
+  /* Wściekła kuchnia: trzech zwykłych wrogów idących razem łączy się w jeden Zestaw o sumie ich HP, nagród i obrażeń */
+  function comboReady(e) { return !e.dead && !e.boss && !e.combo && e.cls !== 'swarm' && e.slowT <= 0 && e.stunT <= 0; }
+  function comboTick(dt) {
+    var T = S.ef.t, list = S.enemies.filter(comboReady).sort(function (a, b) { return b.d - a.d; }), near = {}, i, j;
+    if (S.traitCd > 0) S.traitCd -= dt;
+    for (i = 0; i + 2 < list.length; i++) if (list[i].d - list[i + 2].d <= T.span) for (j = 0; j < 3; j++) near[list[i + j].eid] = 1;
+    S.enemies.forEach(function (e) { e.near = near[e.eid] ? (e.near || 0) + dt : 0; });
+    if (S.traitCd > 0) return;
+    for (i = 0; i + 2 < list.length; i++) {
+      var g = [list[i], list[i + 1], list[i + 2]];
+      if (g[0].d - g[2].d > T.span || g.some(function (e) { return e.near < T.hold; })) continue;
+      S.traitCd = T.every;
+      merge(g);
+      return;
+    }
+  }
+  function merge(g) {
+    var lead = g.slice().sort(function (a, b) { return b.max - a.max; })[0], mid = g[1].d;
+    var sum = function (k) { return g.reduce(function (s, e) { return s + e[k]; }, 0); };
+    var keep = S.ef.t.keep, hp = sum('hp') * keep, max = sum('max') * keep, sh = sum('sh') * keep, shMax = sum('shMax') * keep, gold = sum('gold'), pts = sum('pts'), xp = sum('xp'), dmg = sum('dmg');
+    var spd = Math.min(g[0].spd, g[1].spd, g[2].spd);
+    g.forEach(function (e) { if (e !== lead) { e.dead = true; e.merged = true; fx({ k: 'bolt', x: e.x, y: e.y - 0.3, x2: lead.x, y2: lead.y - 0.3, life: 0.25, col: '#ffd23f' }); } });
+    lead.hp = hp; lead.max = max; lead.sh = sh; lead.shMax = shMax; lead.gold = gold; lead.pts = pts; lead.xp = xp; lead.dmg = dmg; lead.spd = spd;
+    lead.r = Math.min(0.46, lead.r * 1.35); lead.combo = 3; lead.name = 'Zestaw: ' + lead.name;
+    place(lead, mid);
+    cue('hammer');
+    proc();
+    fx({ k: 'ring', x: lead.x, y: lead.y - 0.2, max: 1, life: 0.45, col: '#ffd23f' });
+    fx({ k: 'text', x: lead.x, y: lead.y - 1.1, life: 1.2, text: 'ZESTAW!', col: '#ffd23f' });
+  }
+  function mech(m) { return S.ef.mech === m; }
+  /* czy ten wróg „nosi” cechę swojej frakcji (które klasy, mówi lista) */
+  function carrier(e, list) { return !e.dead && !e.boss && list.indexOf(e.cls) >= 0; }
+  var JAMMERS = ['brute', 'shield'], WRECKS = ['brute', 'shield'], ROOTERS = ['brute', 'shield'], CASTERS = ['brute'], SMOKERS = ['brute', 'shield'], PRIESTS = ['runner'];
+  /* Wieża wyłączona z walki: ogłuszona wybuchem dyni albo zamieniona w żabę. Brama jest za wielka na jedno i drugie. */
+  function towerOff(t) { return t.off > 0 || t.frogT > 0; }
+  /* Ekranogłowi: ekran w pobliżu skraca zasięg wieży; piorun robi zwarcie */
+  function jammed(t) {
+    return mech('jam') && t.type !== 'legend' && S.enemies.some(function (e) { return carrier(e, JAMMERS) && !(e.shortT > 0) && dist(t.c, t.r, e.x, e.y) <= S.ef.t.r; });
+  }
+  /* Meblowy bunt: wrak osłania idących tuż za nim */
+  function covered(e) {
+    var T = S.ef.t;
+    return S.wrecks.some(function (w) { return w.d > e.d && w.d - e.d <= T.reach; });
+  }
+  /* Klan cienia: w dym nie da się celować (obszarówki, brama, przeskoki i umiejętności trafiają normalnie) */
+  function hidden(e) { return S.clouds.some(function (c) { return dist(c.x, c.y, e.x, e.y) <= c.r; }); }
+  function nearestTower(e, range, ok) {
+    var best = null, bd = range;
+    S.towers.forEach(function (t) { if (t.type !== 'legend' && ok(t)) { var d = dist(t.c, t.r, e.x, e.y); if (d <= bd) { bd = d; best = t; } } });
+    return best;
+  }
+  function bombTick(dt) {
+    var T = S.ef.t;
+    for (var i = S.bombs.length - 1; i >= 0; i--) {
+      var b = S.bombs[i];
+      b.t -= dt; b.d = Math.min(S.road.len - 0.1, b.d + T.roll / T.fuse * dt);
+      var p = pathPos(b.d); b.x = p.x; b.y = p.y;
+      if (b.t > 0) continue;
+      S.bombs.splice(i, 1);
+      cue('boom');
+      fx({ k: 'boom', x: b.x, y: b.y, max: 0.9, life: 0.35, col: '#ff8a1c' });
+      var tw = nearestTower(b, T.range, function (t) { return !towerOff(t) && !(t.offImm > 0); });
+      if (!tw) continue;
+      tw.off = T.stun; tw.offImm = T.stun + T.immune;
+      proc();
+      fx({ k: 'bolt', x: b.x, y: b.y - 0.2, x2: tw.c, y2: tw.r - 0.4, life: 0.25, col: '#ffb43c' });
+    }
+  }
+  function rootTick(e, dt) {
+    var T = S.ef.t;
+    if (!carrier(e, ROOTERS)) return;
+    if (e.rootT > 0) { e.rootT -= dt; if (e.burn.length) e.rootT = 0; return; }
+    if (e.castT > 0) { e.castT -= dt; return; }
+    if (e.burn.length || e.stunT > 0 || e.d < 1.5) return;
+    e.rootT = T.time; e.castT = T.every;
+    proc();
+    fx({ k: 'ring', x: e.x, y: e.y, max: 0.7, life: 0.4, col: '#8a5a32' });
+  }
+  function frogTick(e, dt) {
+    var T = S.ef.t;
+    if (!carrier(e, CASTERS) || e.stunT > 0) return;
+    e.castT -= dt;
+    if (e.castT > 0) return;
+    var tw = nearestTower(e, T.range, function (t) { return !towerOff(t) && !(t.frogImm > 0); });
+    if (!tw) { e.castT = 0.5; return; }
+    e.castT = T.every; tw.frogT = T.time; tw.frogImm = T.time + T.immune;
+    proc();
+    cue('zap');
+    fx({ k: 'bolt', x: e.x, y: e.y - 0.5, x2: tw.c, y2: tw.r - 0.5, life: 0.35, col: '#7dff5a' });
+    fx({ k: 'text', x: tw.c, y: tw.r - 1.1, life: 1.2, text: 'ŻABA!', col: '#9dff6a' });
+  }
+  function smokeTick(e) {
+    var T = S.ef.t;
+    if (!carrier(e, SMOKERS) || e.smoked || e.hp >= e.max * T.at) return;
+    e.smoked = true;
+    S.clouds.push({ x: e.x, y: e.y, r: T.r, t: T.time, max: T.time });
+    proc();
+    cue('keg');
+    fx({ k: 'ring', x: e.x, y: e.y, max: T.r, life: 0.35, col: '#9a8ab8' });
+  }
+  function blessTick(e, dt) {
+    var T = S.ef.t;
+    if (!carrier(e, PRIESTS) || e.stunT > 0) return;
+    e.castT -= dt;
+    if (e.castT > 0) return;
+    var who = null;
+    S.enemies.forEach(function (o) { if (o !== e && !o.dead && !o.boss && !(o.blessT > 0) && !(o.inv > 0) && dist(o.x, o.y, e.x, e.y) <= T.range && (!who || o.d > who.d)) who = o; });
+    if (!who) { e.castT = 0.5; return; }
+    e.castT = T.every; who.inv = T.time; who.blessT = T.time;
+    proc();
+    cue('heal');
+    fx({ k: 'bolt', x: e.x, y: e.y - 0.5, x2: who.x, y2: who.y - 0.4, life: 0.3, col: '#ffe27a' });
+  }
+  /* co zostawia po sobie pokonany wróg nowej frakcji */
+  function traitDie(e) {
+    var T = S.ef.t;
+    if (mech('bomb') && !e.boss && e.cls !== 'swarm' && !e.burn.length) S.bombs.push({ d: e.d, x: e.x, y: e.y, t: T.fuse });
+    else if (mech('wall') && !e.boss && WRECKS.indexOf(e.cls) >= 0) {
+      if (S.wrecks.length >= T.max) S.wrecks.shift();
+      S.wrecks.push({ d: e.d, x: e.x, y: e.y, t: T.time, si: e.si, dir: e.dir, flip: e.flip });
+    } else if (mech('ghost') && !e.boss) {
+      var who = null, bd = T.range;
+      S.enemies.forEach(function (o) { if (o !== e && !o.dead && !o.boss && o.ghosts < T.max) { var d = dist(o.x, o.y, e.x, e.y); if (d <= bd) { bd = d; who = o; } } });
+      if (!who) return;
+      var bonus = e.max * T.share;
+      who.hp += bonus; who.max += bonus; who.ghosts++;
+      proc();
+      fx({ k: 'bolt', x: e.x, y: e.y - 0.4, x2: who.x, y2: who.y - 0.4, life: 0.4, col: '#8dffd0' });
+      fx({ k: 'ring', x: who.x, y: who.y - 0.2, max: 0.6, life: 0.4, col: '#8dffd0' });
+    }
+  }
+  /* działanie cechy w czasie fali (przed ruchem wrogów) */
+  function traitTick(dt) {
+    var m = S.ef.mech, i;
+    if (!m) return;
+    S.towers.forEach(function (t) { ['off', 'offImm', 'frogT', 'frogImm'].forEach(function (k) { if (t[k] > 0) t[k] -= dt; }); });
+    if (m === 'combo') comboTick(dt);
+    else if (m === 'bomb') bombTick(dt);
+    else if (m === 'root' || m === 'frog' || m === 'smoke' || m === 'bless') {
+      for (i = 0; i < S.enemies.length; i++) {
+        var e = S.enemies[i];
+        if (m === 'root') rootTick(e, dt); else if (m === 'frog') frogTick(e, dt); else if (m === 'smoke') smokeTick(e); else blessTick(e, dt);
+      }
+    }
+    for (i = S.wrecks.length - 1; i >= 0; i--) { S.wrecks[i].t -= dt; if (S.wrecks[i].t <= 0) S.wrecks.splice(i, 1); }
+    for (i = S.clouds.length - 1; i >= 0; i--) { S.clouds[i].t -= dt; if (S.clouds[i].t <= 0) S.clouds.splice(i, 1); }
+  }
+
   /* ---------- aktualizacja ---------- */
   function update(dt) {
     if (S.result) return;
@@ -1142,6 +1307,7 @@ var GAME = (function (DATA, Roads) {
     for (var id in c.cd) if (c.cd[id] > 0) c.cd[id] = Math.max(0, c.cd[id] - dt);
     tickCasts(dt);
 
+    traitTick(dt);
     if (S.spawnQ.length) {
       S.spawnT -= dt;
       if (S.spawnT <= 0) {
@@ -1158,7 +1324,7 @@ var GAME = (function (DATA, Roads) {
       if (e.flash > 0) e.flash -= dt;
       if (e.numT > 0) e.numT -= dt;
       if (e.inv > 0) e.inv -= dt;
-      ['slowT', 'crackT', 'rotT', 'weakT', 'boomT', 'moltenT', 'chainT', 'starT', 'tossT'].forEach(function (k) { if (e[k] > 0) e[k] -= dt; });
+      ['slowT', 'crackT', 'rotT', 'weakT', 'boomT', 'moltenT', 'chainT', 'starT', 'tossT', 'shortT', 'hasteT', 'blessT'].forEach(function (k) { if (e[k] > 0) e[k] -= dt; });
       if (e.fever) { tickFever(e, dt); if (e.dead) continue; }
       for (var b = e.burn.length - 1; b >= 0; b--) {
         var br = e.burn[b], step = Math.min(dt, br.t);
@@ -1186,6 +1352,8 @@ var GAME = (function (DATA, Roads) {
       if (auraTowers.some(function (a) { return dist(a.c, a.r, e.x, e.y) <= DATA.TOWERS[a.type].range + 0.3; })) slow += 0.1;
       var speed = e.spd * (1 - Math.min(0.5, slow));
       if (e.rage && e.hp < e.max * 0.5) speed *= 1.4;
+      if (e.hasteT > 0) speed *= 1 + S.ef.t.haste;
+      if (e.rootT > 0) speed = 0;
       if (e.stunT > 0) { e.stunT -= dt; speed = 0; }
       e.d += speed * dt;
       e.walk += speed * dt * 7;
@@ -1206,6 +1374,8 @@ var GAME = (function (DATA, Roads) {
     var cooling = overheated();                       // Przegrzanie: stygnące wieże i brama nie robią nic
     for (i = 0; !cooling && i < S.towers.length; i++) {
       t = S.towers[i];
+      if (S.ef.mech === 'jam') { var jam = jammed(t); if (jam && !t.wasJam) proc(); t.wasJam = jam; }
+      if (towerOff(t)) continue;
       if (t.type === 'legend') gateTick(t, dt);
       if (t.freezeCd > 0) t.freezeCd -= dt;
       if (t.stormCd > 0) t.stormCd -= dt;
@@ -1256,6 +1426,7 @@ var GAME = (function (DATA, Roads) {
         if (o.dead || dist(o.x, o.y, pa.x, pa.y) > 0.55 + o.r) return;
         if (pa.kind === 'fire') hit(o, pa.power * dt * (1), 'fire', null, { dot: true });
         else if (pa.kind === 'poison') { o.poisonT = Math.max(o.poisonT, 0.3); o.pdps = Math.max(o.pdps, pa.power); o.shred = Math.max(o.shred, 0.5); }
+        else if (mech('cold')) o.hasteT = Math.max(o.hasteT, 0.2);
         else { o.slow = Math.max(o.slowT > 0 ? o.slow : 0, pa.power); o.slowT = Math.max(o.slowT, 0.2); }
       });
       if (pa.t <= 0) S.patches.splice(i, 1);
@@ -1263,7 +1434,7 @@ var GAME = (function (DATA, Roads) {
     c.atk -= dt;
     if (c.atk <= 0) {
       var near = null, nd = 2.9;
-      S.enemies.forEach(function (o) { if (!o.dead && !(o.chainT > 0)) { var d = dist(c.x, c.y, o.x, o.y); if (d < nd) { nd = d; near = o; } } });
+      S.enemies.forEach(function (o) { if (!o.dead && !(o.chainT > 0) && !(S.clouds.length && hidden(o))) { var d = dist(c.x, c.y, o.x, o.y); if (d < nd) { nd = d; near = o; } } });
       if (near) {
         var cd = 30 * S.mods.hdmg * (1 + c.dmgBonus) * (1 + 0.12 * (c.lvl - 1));
         if (Math.random() < S.mods.crit) cd *= 2;
@@ -1295,7 +1466,7 @@ var GAME = (function (DATA, Roads) {
     S.souls = d.souls || 0;
     S.score = d.score || 0; S.scoreHp = d.scoreHp || 0; S.scoreTime = d.scoreTime || 0; S.scoreGold = d.scoreGold || 0; S.sold = d.sold || 0; S.fight = d.fight || 0; S.real = d.real || 0;
     for (var k in d.castle) S.castle[k] = d.castle[k];
-    S.towers = d.towers.map(function (o) { o.cd = 0.3; o.freezeCd = 0; o.stormCd = 8; o.grateCd = 2; o.grateT = 0; o.salvoT = 0; o.souls = 0; o.anim = 0; return o; });
+    S.towers = d.towers.map(function (o) { o.cd = 0.3; o.freezeCd = 0; o.stormCd = 8; o.grateCd = 2; o.grateT = 0; o.salvoT = 0; o.souls = 0; o.anim = 0; o.off = o.offImm = o.frogT = o.frogImm = 0; return o; });
     return S;
   }
 
@@ -1307,7 +1478,7 @@ var GAME = (function (DATA, Roads) {
     offer: offer, choose: choose, canUpgrade: canUpgrade, canReroll: canReroll, reroll: reroll, upCost: upCost, maxLevel: maxLevel,
     castleOffer: castleOffer, castleChoose: castleChoose, castleReroll: castleReroll, canCastleReroll: canCastleReroll,
     abilities: abilities, ability: ability, playable: playable, skill: skill, skillReady: skillReady, skillCd: skillCd, autoAim: autoAim, abilityDamage: abilityDamage, overheated: overheated,
-    slowed: slowed, BOSS_SLOW: BOSS_SLOW, towerName: towerName, hpScale: hpScale
+    slowed: slowed, jammed: jammed, towerOff: towerOff, BOSS_SLOW: BOSS_SLOW, towerName: towerName, hpScale: hpScale
   };
 })(typeof DATA !== 'undefined' ? DATA : require('./data.js'), typeof Roads !== 'undefined' ? Roads : require('./roads.js'));
 if (typeof module !== 'undefined') module.exports = GAME;
