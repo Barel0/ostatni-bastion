@@ -66,8 +66,9 @@ var GAME = (function (DATA, Roads) {
   function newGame(opt) {
     var seed = opt.seed !== undefined ? opt.seed : (Math.random() * 1e9) | 0, rnd = mulberry(seed);
     var f = byId(DATA.FACTIONS, opt.faction), diff = DATA.DIFF[opt.diff] || DATA.DIFF.normal;
-    var theme = opt.theme ? byId(DATA.THEMES, opt.theme) : pickOther(DATA.THEMES, opt.lastTheme, rnd);
+    if (!opt.theme) rnd();        // dawne losowanie mapy: liczba nadal jest zużywana, więc ten sam numer gry daje tę samą frakcję i drogę
     var enemy = opt.enemy ? byId(DATA.ENEMY_FACTIONS, opt.enemy) : pickOther(DATA.ENEMY_FACTIONS, opt.lastEnemy, rnd);
+    var theme = byId(DATA.THEMES, opt.theme || enemy.map);        // mapa należy do frakcji wrogów (theme podają tylko testy)
     var nodes = opt.nodes || Roads.random(rnd).nodes;
     S = { seed: seed, f: f, did: opt.diff || 'normal', diff: diff, theme: theme, ef: enemy, road: buildRoad(nodes),
       wave: 0, phase: 'build', gold: diff.gold + (f.startGold || 0), points: 0, towers: [], enemies: [], shots: [], patches: [], kegs: [], saws: [], minions: [], fx: [], souls: 0,
@@ -133,7 +134,7 @@ var GAME = (function (DATA, Roads) {
     if (S.road.set[c + ',' + r]) return 'Tu biegnie droga';
     if (isCastle(c, r)) return 'Tu stoi Bastion';
     var field = DATA.FIELDS[S.fields[c + ',' + r]];
-    if (field && field.obstacle) return field.n + ' blokuje budowę';
+    if (field && field.obstacle) return S.theme.obst.n + ': tu nie można budować';
     var o = towerAt(c, r);
     if (o && o !== self) return 'Pole zajęte';
     return '';
@@ -1941,7 +1942,7 @@ var GAME = (function (DATA, Roads) {
   function load(text) {
     var d = JSON.parse(text);
     if (!d || d.v !== 3) return null;
-    newGame({ faction: d.faction, diff: d.diff, theme: d.theme, enemy: d.enemy, nodes: d.nodes, seed: d.seed });
+    newGame({ faction: d.faction, diff: d.diff, enemy: d.enemy, nodes: d.nodes, seed: d.seed });        // starsze zapisy miały losową mapę; teraz idzie za frakcją
     ['wave', 'gold', 'points', 'hp', 'hpMax', 'kills', 'time', 'tid', 'rerollFree', 'rerollCost', 'fields', 'kegs', 'abil', 'bonus', 'cardFree', 'cardCost'].forEach(function (k) { S[k] = d[k]; });
     S.souls = d.souls || 0;
     S.byWave = d.byWave || [];            // zapis ze starszej wersji nie ma punktów z wcześniejszych fal

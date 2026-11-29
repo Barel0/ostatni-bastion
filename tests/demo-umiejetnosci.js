@@ -7,7 +7,7 @@ let errors = 0, checks = 0;
 const ok = (c, m) => { checks++; if (!c) { errors++; console.log('BŁĄD:', m); } };
 const S = () => GAME.S;
 const near = (a, b, eps) => Math.abs(a - b) <= (eps || 1e-6);
-const start = (faction, diff) => GAME.newGame({ faction, diff: diff || 'normal', seed: 5, enemy: 'aliens', theme: 'meadow' });
+const start = (faction, diff) => GAME.newGame({ faction, diff: diff || 'normal', seed: 5, enemy: 'aliens', theme: 'mars' });
 const run = sec => { for (let i = 0; i < Math.round(sec * 30); i++) GAME.update(1 / 30); };
 /* fala bez losowych wrogów; zamek nie strzela, żeby nie psuł pomiarów */
 function quiet(wave) { S().wave = (wave || 3) - 1; GAME.startWave(); S().spawnQ = [{ ui: 0, gap: 1e9 }]; S().spawnT = 1e9; S().castle.atk = 1e9; }

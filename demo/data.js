@@ -174,7 +174,7 @@ var DATA = (function () {
   /* Wersja testowa nowych umiejętności: nie wysyła wyników do publicznego rankingu (nowe zasady = nowy ranking później). */
   var TEST_BUILD = true;
   /* numer wersji: dołączany do zgłoszeń błędów; build.py wymaga, żeby --version był taki sam */
-  var VERSION = '0.13';
+  var VERSION = '0.14';
   var LEGEND_COST = 600;
 
   /* Ścieżki: id, nazwa, kolor obramówki, rodzaj obrażeń, opis poziomu I, 6 kart (poziomy II i III), 2 mistrzostwa. */
@@ -220,65 +220,78 @@ var DATA = (function () {
     { si: 8, pts: 1000, mech: 'revive', hp: 11000, spd: 0.42, gold: 100, xp: 120, dmg: 12, r: 0.55, d: 'Raz wstaje z połową HP. Jeśli płonie, tylko z 25%.' }
   ];
   var ENEMY_FACTIONS = [
-    { id: 'aliens', n: 'Kosmici', mech: '', hp: 1.0, d: 'Bez dodatkowej mechaniki.',
+    { id: 'aliens', map: 'mars', n: 'Kosmici', mech: '', hp: 1.0, d: 'Bez dodatkowej mechaniki.',
       names: ['Zielonek', 'Spodek', 'Pancernik', 'Rój', 'Tarczownik', 'Al Husain Wisimulaha', 'Skurvvinox', 'Matka Roju', 'Bóg Kosmitów'] },
-    { id: 'night', n: 'Dzieci Nocy', mech: 'heal', hp: 0.73, d: 'Opancerzony leczy wrogów wokół siebie.',
+    { id: 'night', map: 'night', n: 'Dzieci Nocy', mech: 'heal', hp: 0.73, d: 'Opancerzony leczy wrogów wokół siebie.',
       names: ['Opętany', 'Wilkołak', 'Nekromanta', 'Kościany sługa', 'Czarny rycerz', 'Zszyty Kolos', 'Hrabia', 'Pani Cieni', 'Pan Nekropolii'] },
-    { id: 'horde', n: 'Dzika Horda', mech: 'rage', hp: 0.87, d: 'Poniżej połowy HP biegną 40% szybciej.',
+    { id: 'horde', map: 'meadow', n: 'Dzika Horda', mech: 'rage', hp: 0.87, d: 'Poniżej połowy HP biegną 40% szybciej.',
       names: ['Jaskiniowiec', 'Ork łupieżca', 'Ork osiłek', 'Ptasi zbój', 'Dziki tarczownik', 'Lodowy Kolos', 'Zbieracz Łupów', 'Szaman Hordy', 'Wódz Hordy'] },
-    { id: 'machines', n: 'Bunt Maszyn', mech: 'shield', hp: 0.86, d: 'Każdy ma dodatkową tarczę równą 20% HP.',
+    { id: 'machines', map: 'city', n: 'Bunt Maszyn', mech: 'shield', hp: 0.86, d: 'Każdy ma dodatkową tarczę równą 20% HP.',
       names: ['Robot roboczy', 'Robot kurier', 'Kloc', 'Śrubka', 'Strażnik z rdzy', 'Mech Zagłady', 'Prototyp X', 'Kuźnik', 'Pierwsza Maszyna'] },
-    { id: 'circus', n: 'Cyrk Potworów', mech: 'split', hp: 0.9, d: 'Opancerzony rozpada się na 3 małe.',
+    { id: 'circus', map: 'circus', n: 'Cyrk Potworów', mech: 'split', hp: 0.9, d: 'Opancerzony rozpada się na 3 małe.',
       names: ['Klaun', 'Dinuś', 'Przebieraniec', 'Mały klaun', 'Zepsuta maskotka', 'Wielki Klaun', 'Dino-Gwiazda', 'Dyrektor Cyrku', 'Zepsuty Miś'] },
     /* Nowe frakcje (2026-11-29): każda ma własną cechę; liczby cechy w t, logika w game.js (sekcja „cechy nowych frakcji”). */
-    { id: 'pumpkin', n: 'Dyniogłowi', mech: 'bomb', hp: 0.965, t: { fuse: 1.2, roll: 1.3, range: 1.7, stun: 1.4, immune: 3 },
+    { id: 'pumpkin', map: 'pumpkin', n: 'Dyniogłowi', mech: 'bomb', hp: 0.965, t: { fuse: 1.2, roll: 1.3, range: 1.7, stun: 1.4, immune: 3 },
       d: 'Pokonana dynia toczy się dalej, wybucha i ogłusza wieżę. Płonący wrogowie nie zostawiają dyni.',
       names: ['Dyniak', 'Strach na wróble', 'Dyniowy parobek', 'Dynik', 'Grabarz', 'Dyniowy pająk', 'Dyniowy upiór', 'Furmanka dyń', 'Król Dyń'] },
-    { id: 'screens', n: 'Ekranogłowi', mech: 'jam', hp: 0.975, t: { r: 1.5, cut: 0.2, short: 4 },
+    { id: 'screens', map: 'screens', n: 'Ekranogłowi', mech: 'jam', hp: 0.975, t: { r: 1.5, cut: 0.2, short: 4 },
       d: 'Opancerzeni i Tarczownicy skracają zasięg wież obok. Trafienie piorunem robi zwarcie.',
       names: ['Widz', 'Kurier sygnału', 'Blaszany odbiornik', 'Myszka', 'Klawiaturnik', 'Zawieszony komputer', 'Latający ekran', 'Wieża monitorów', 'Pan Automat'] },
-    { id: 'furniture', n: 'Meblowy bunt', mech: 'wall', hp: 0.995, t: { time: 3, reach: 1.7, cut: 0.4, max: 5 },
+    { id: 'furniture', map: 'furniture', n: 'Meblowy bunt', mech: 'wall', hp: 0.995, t: { time: 3, reach: 1.7, cut: 0.4, max: 5 },
       d: 'Wrak rozbitego mebla zasłania idących za nim przed strzałami. Obrażenia obszarowe go omijają.',
       names: ['Krzesło zbój', 'Lampa biegaczka', 'Fotel osiłek', 'Kubek', 'Stołek z blatem', 'Leniwa kanapa', 'Fotel biurowy', 'Komoda matka', 'Wielki regał'] },
-    { id: 'kitchen', n: 'Wściekła kuchnia', mech: 'combo', hp: 0.74, hcHp: 1.05, t: { span: 1.8, hold: 1.2, every: 4, keep: 1 },
+    { id: 'kitchen', map: 'kitchen', n: 'Wściekła kuchnia', mech: 'combo', hp: 0.74, hcHp: 1.05, t: { span: 1.8, hold: 1.2, every: 4, keep: 1 },
       d: 'Trzej wrogowie idący razem łączą się w duży Zestaw. Spowolnieni się nie łączą.',
       names: ['Burger rozbójnik', 'Lodowy sprinter', 'Gar gulaszu', 'Pomidorek', 'Keczup z pizzą', 'Lodomat', 'Latająca pizza', 'Piekielna kuchenka', 'Lodówka pożeraczka'] },
-    { id: 'winter', n: 'Zimowa zemsta', mech: 'cold', hp: 1.035, t: { haste: 0.15, fire: 1.3 },
+    { id: 'winter', map: 'winter', n: 'Zimowa zemsta', mech: 'cold', hp: 1.035, t: { haste: 0.15, fire: 1.3 },
       d: 'Mróz ich przyspiesza, zamiast spowalniać. Ogień zadaje im więcej.',
       names: ['Zły bałwan', 'Pierniczek', 'Paczka niespodzianka', 'Śnieżka', 'Elf z ciastkiem', 'Król śniegu', 'Rozpędzone sanie', 'Ekspres prezentów', 'Wściekła choinka'] },
-    { id: 'wildwood', n: 'Gniew lasu', mech: 'root', hp: 1.045, t: { first: 3, every: 8, time: 2, armor: 0.5 },
+    { id: 'wildwood', map: 'wildwood', n: 'Gniew lasu', mech: 'root', hp: 1.045, t: { first: 3, every: 8, time: 2, armor: 0.5 },
       d: 'Opancerzeni i Tarczownicy wrastają w drogę, twardnieją i ściągają strzały. Płonący nie mogą.',
       names: ['Krzakor', 'Suchodrzew', 'Kamienny strażnik', 'Kiełek', 'Pniak tarczownik', 'Bagienna wierzba', 'Leśny rogacz', 'Stara karpa', 'Pradawny dąb'] },
-    { id: 'haunted', n: 'Nawiedzone rzeczy', mech: 'ghost', hp: 0.855, t: { range: 2.2, share: 0.25, max: 2 },
+    { id: 'haunted', map: 'haunted', n: 'Nawiedzone rzeczy', mech: 'ghost', hp: 0.855, t: { range: 2.2, share: 0.25, max: 2 },
       d: 'Duch pokonanego wchodzi w sąsiada i dodaje mu HP. Warto trafiać wielu naraz.',
       names: ['Księga kłapacz', 'Widmowa torba', 'Przeklęte lustro', 'Zła świeczka', 'Chodząca trumna', 'Stary zegar', 'Zjawa w łańcuchach', 'Czarna księga', 'Nawiedzony dwór'] },
-    { id: 'coven', n: 'Sabat czarownic', mech: 'frog', hp: 0.825, t: { first: 3, every: 7, range: 2.6, time: 2.5, immune: 4 },
+    { id: 'coven', map: 'coven', n: 'Sabat czarownic', mech: 'frog', hp: 0.825, t: { first: 3, every: 7, range: 2.6, time: 2.5, immune: 4 },
       d: 'Żywy kocioł zamienia pobliską wieżę w żabę. Ogłuszony nie czaruje.',
       names: ['Czarownica', 'Kronikarka', 'Żywy kocioł', 'Żabka', 'Strażnik runy', 'Ropucha w kapeluszu', 'Wiedźma na miotle', 'Chata na kurzej łapce', 'Arcywiedźma'] },
-    { id: 'shadow', n: 'Klan cienia', mech: 'smoke', hp: 0.99, t: { at: 0.65, r: 1.2, time: 2.8 },
+    { id: 'shadow', map: 'dungeon', n: 'Klan cienia', mech: 'smoke', hp: 0.99, t: { at: 0.65, r: 1.2, time: 2.8 },
       d: 'Ranni osiłkowie i strażnicy rzucają dym, w który wieże nie celują. Obszarówki i brama trafiają.',
       names: ['Zakapturzony', 'Ninja', 'Dymny zbój', 'Nietoperz', 'Kolczasty strażnik', 'Pająk cienia', 'Czarny kruk', 'Maska demona', 'Mistrz klanu'] },
-    { id: 'crusade', n: 'Święta krucjata', mech: 'bless', hp: 0.985, t: { first: 2, every: 6, range: 1.6, time: 1.3 },
+    { id: 'crusade', map: 'crusade', n: 'Święta krucjata', mech: 'bless', hp: 0.985, t: { first: 2, every: 6, range: 1.6, time: 1.3 },
       d: 'Kapłan daje sąsiadowi chwilę nietykalności. Ogłuszony nie błogosławi.',
       names: ['Rycerz', 'Kapłan', 'Paladyn', 'Skrzydlata iskra', 'Pawężnik', 'Wielki dzwon', 'Skrzydlaty rycerz', 'Wóz chorążych', 'Złoty Kolos'] }
   ];
 
+  /* Mapy: każda frakcja wrogów ma swoją (pole map w ENEMY_FACTIONS, wybór użytkownika 2026-11-29). Na polach planszy są tylko
+     budowle i pola specjalne; ozdoby d_<id>_0..4 stoją poza planszą. obst: grafika i nazwa przeszkody na tej mapie.
+     dk: największa skala ozdób (stare ozdoby w skali gry, nowe mogą być trochę większe). */
   var THEMES = [
-    { id: 'meadow', n: 'Królewska łąka', ground: ['#79a843', '#81b04a'], road: '#c39b66', edge: '#8a6a3c' },
-    { id: 'dungeon', n: 'Lochy', ground: ['#4a5166', '#515870'], road: '#8a7358', edge: '#d9a45a' },
-    { id: 'mars', n: 'Obca planeta', ground: ['#9c5f4a', '#a46651'], road: '#59606e', edge: '#39d5e8' },
-    { id: 'night', n: 'Noc grozy', ground: ['#2f3a44', '#35414b'], road: '#8a735a', edge: '#c9a06a', dark: true },
-    { id: 'winter', n: 'Zimowa kraina', ground: ['#bccde0', '#c7d7e7'], road: '#8398ae', edge: '#eef6ff' },
-    { id: 'city', n: 'Metropolia', ground: ['#959ca4', '#9da4ac'], road: '#454b56', edge: '#d9dde2', dashes: true }
+    { id: 'meadow', n: 'Królewska łąka', ground: ['#79a843', '#81b04a'], road: '#c39b66', edge: '#8a6a3c', dk: 0.66, obst: { spr: 'o_logs', n: 'Stos pni' } },
+    { id: 'dungeon', n: 'Lochy', ground: ['#4a5166', '#515870'], road: '#8a7358', edge: '#d9a45a', dk: 0.66, obst: { spr: 'o_runes', n: 'Runiczne głazy' } },
+    { id: 'mars', n: 'Obca planeta', ground: ['#9c5f4a', '#a46651'], road: '#59606e', edge: '#39d5e8', dk: 0.66, obst: { spr: 'o_lander', n: 'Rozbity lądownik' } },
+    { id: 'night', n: 'Noc grozy', ground: ['#2f3a44', '#35414b'], road: '#8a735a', edge: '#c9a06a', dark: true, dk: 0.66, obst: { spr: 'o_grave', n: 'Krzywy nagrobek' } },
+    { id: 'winter', n: 'Zimowa kraina', ground: ['#bccde0', '#c7d7e7'], road: '#8398ae', edge: '#eef6ff', dk: 0.66, obst: { spr: 'o_snowman', n: 'Bałwan przy zaspie' } },
+    { id: 'city', n: 'Metropolia', ground: ['#959ca4', '#9da4ac'], road: '#454b56', edge: '#d9dde2', dashes: true, dk: 0.66, obst: { spr: 'o_cargo_y', n: 'Kontenery z nadajnikiem' } },
+    { id: 'pumpkin', n: 'Dyniowe pola', ground: ['#6e4f2c', '#775634'], road: '#cfa868', edge: '#4a3017', dk: 1, obst: { spr: 'o_pumpkins', n: 'Strach w dyniach' } },
+    { id: 'kitchen', n: 'Wielka kuchnia', ground: ['#e8dcc4', '#dfd2b8'], road: '#a87844', edge: '#7a5530', dk: 1, obst: { spr: 'o_crates', n: 'Skrzynki z jedzeniem' } },
+    { id: 'wildwood', n: 'Stary bór', ground: ['#3f6b2e', '#466f33'], road: '#7a5f3e', edge: '#2f2718', dk: 1, obst: { spr: 'o_stump', n: 'Prastary pień' } },
+    { id: 'screens', n: 'Serwerownia', ground: ['#232b3d', '#283144'], road: '#4d5a73', edge: '#6fe8ff', dk: 1, obst: { spr: 'o_cargo', n: 'Kontenery z nadajnikiem' } },
+    { id: 'furniture', n: 'Salon olbrzyma', ground: ['#6e4a32', '#76513a'], road: '#b8695a', edge: '#e8c070', dk: 1, obst: { spr: 'o_barricade', n: 'Barykada z mebli' } },
+    { id: 'haunted', n: 'Opuszczony dwór', ground: ['#35303f', '#3b3646'], road: '#6b5f74', edge: '#9d8ac0', dk: 1, obst: { spr: 'o_grave', n: 'Krzywy nagrobek' } },
+    { id: 'coven', n: 'Mokradła', ground: ['#33354d', '#393b55'], road: '#6f5e77', edge: '#8dff6a', dk: 1, obst: { spr: 'o_cauldron', n: 'Kocioł sabatu' } },
+    { id: 'crusade', n: 'Katedralne wzgórze', ground: ['#8aa055', '#92a85c'], road: '#ddd3b8', edge: '#8a7a56', dk: 1, obst: { spr: 'o_sword', n: 'Miecz w kamieniu' } },
+    { id: 'circus', n: 'Wesołe miasteczko', ground: ['#2e2a4a', '#343052'], road: '#a8497a', edge: '#ffd23f', dk: 1, obst: { spr: 'o_podium', n: 'Podest cyrkowy' } }
   ];
 
   var FIELDS = {
-    hill: { n: 'Wzgórze', d: '+20% zasięgu', mult: 1.2, col: '#d6b878', ico: '▲', long: 'Wieża postawiona na wzgórzu ma o 20% większy zasięg.' },
-    power: { n: 'Pole mocy', d: '+15% tempa', mult: 1.15, col: '#ffd23f', ico: '✦', long: 'Wieża na polu mocy strzela o 15% szybciej.' },
-    gold: { n: 'Złoże', d: '+8 zł po każdej fali', col: '#7be0c3', ico: '◆', long: 'Wieża na złożu daje +8 zł po każdej fali.' },
-    /* obstacle: pole przeszkody (nie można na nim budować). Kolejną przeszkodę dodaje się tutaj z tym samym znacznikiem,
-       potem trzeba ją narysować (paintGround w ui.js) i dopisać do losowania (genFields w game.js). */
-    rock: { n: 'Głaz', d: 'blokuje budowę', obstacle: true, col: '#8c9ba7', ico: '', long: 'Na głazie nie można budować.' }
+    hill: { n: 'Wzgórze', d: '+20% zasięgu', mult: 1.2, col: '#ff9fd6', ico: '▲', long: 'Wieża postawiona na wzgórzu ma o 20% większy zasięg.' },
+    power: { n: 'Pole mocy', d: '+15% tempa', mult: 1.15, col: '#fff27a', ico: '✦', long: 'Wieża na polu mocy strzela o 15% szybciej.' },
+    gold: { n: 'Złoże', d: '+8 zł po każdej fali', col: '#7ffcff', ico: '◆', long: 'Wieża na złożu daje +8 zł po każdej fali.' },
+    /* obstacle: pole przeszkody (nie można na nim budować). Nazwa i grafika zależą od mapy (obst w THEMES); id „rock” zostaje,
+       bo jest w zapisach gry. Inny rodzaj przeszkody dodaje się tutaj z tym samym znacznikiem, potem trzeba go narysować
+       (ui.js: buildGround i draw) i dopisać do losowania (genFields w game.js). */
+    rock: { n: 'Przeszkoda', d: 'nie można tu budować', obstacle: true, col: '#8c9ba7', ico: '', long: 'Na przeszkodzie nie można budować.' }
   };
 
   var DIFF = {

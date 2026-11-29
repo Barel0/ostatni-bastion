@@ -26,8 +26,8 @@ button:disabled{opacity:.45;cursor:default}
 #hud{left:0;top:0;right:0;bottom:0;pointer-events:none;transition:opacity .22s,filter .25s;z-index:2}
 #hud>*{pointer-events:auto}
 #hud>#stats,#hud>#ladder{pointer-events:none}
-#stats{left:8px;top:8px;height:28px;display:flex;align-items:center;padding:0 5px;background:#000a;border-radius:20px}
-.st{display:flex;align-items:center;gap:4px;padding:0 7px;font-size:13px;font-weight:800;white-space:nowrap}
+#stats{left:6px;top:3px;height:28px;min-width:386px;box-sizing:border-box;justify-content:center;display:flex;align-items:center;padding:0 3px;background:#000a;border-radius:20px}
+.st{display:flex;align-items:center;gap:3px;padding:0 5px;font-size:13px;font-weight:800;white-space:nowrap}
 .st.low b{color:#ff6a5a}
 /* HUD 1: punkty rankingowe (żółta strzałka) i mały zegar w tym samym rzędzie; po prawej zdobywane właśnie punkty (1B) */
 .st .si{width:14px;height:14px;flex:none}.st .sup{width:15px;height:15px}
@@ -37,7 +37,7 @@ button:disabled{opacity:.45;cursor:default}
 .hc .st.srank b{color:#ffb02e;text-shadow:0 0 6px #ff6a00,0 0 12px #ff3a00}
 .hc .st.sclock{color:#ffb27a;text-shadow:0 0 6px #ff4a00}
 .hc #stats{box-shadow:0 0 0 1px #ff6a2a66,0 0 12px #ff3a0055}
-#hud>#gain{left:0;top:8px;height:28px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .28s,transform .28s}
+#hud>#gain{left:0;top:30px;height:28px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .28s,transform .28s}
 #hud>#gain.on{opacity:1;transform:none;transition:opacity .08s,transform .08s}
 #gain svg{display:block;overflow:visible}
 
@@ -91,9 +91,11 @@ button:disabled{opacity:.45;cursor:default}
 .fc.locked small{font-size:17px;background:none}
 .fdtxt .fdlock{margin:3px 0 0;padding:1px 8px;border-radius:9px;border:1px solid #c99a2e;background:#241c07;font-size:10px;line-height:15px;white-space:nowrap;color:#ffe38a}
 #fdetail.haslock .hpl{display:none!important}
-#ladder{left:8px;top:40px;width:330px;height:22px}
+/* pasek P5: jeden rząd nad polami; położenie i szerokość drabinki ustawia placeBar w ui.js */
+#ladder{left:386px;top:3px;width:280px;height:28px}
 #ladder i{position:absolute;display:flex;align-items:center;justify-content:center;width:14px;border-radius:3px;font:800 9px/1 system-ui;font-style:normal;box-shadow:0 1px 3px #0009}
-#boss{right:8px;top:8px;min-height:26px;max-width:340px;padding:2px 13px;border-radius:20px;background:#3a1115e8;border:2px solid #c94a52;color:#ffc4bc;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 3px 10px #0008}
+#boss span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#boss{right:6px;top:3px;height:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:12px;overflow:hidden;max-width:240px;padding:0 10px;border-radius:20px;background:#3a1115e8;border:2px solid #c94a52;color:#ffc4bc;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 3px 10px #0008}
 /* umiejętności w kolumnie przy lewej krawędzi (szkic U1), poza polami do budowy; wysokość ustawia placeSkills w ui.js */
 #skills{left:9px;top:244px;width:48px;height:156px;pointer-events:none}
 #stage.lvopen #skills{visibility:hidden}
@@ -256,9 +258,28 @@ button:disabled{opacity:.45;cursor:default}
 .fbox.hc .ftail{background:#1c0e06;border-color:#ff8a1e}
 .fbox.hc s{background:#ffffff26}.fbox.hc s i{background:linear-gradient(90deg,#e0421a,#ff9a1f,#fff2a8);box-shadow:0 0 7px #ff6a00}
 /* pole przeszkody (szkic W1): etykietka „Przeszkoda” na górnej krawędzi dymka */
-.fbox.obst{padding-top:11px;min-width:118px}
-.ftag{position:absolute;left:50%;top:-9px;transform:translateX(-50%);padding:1px 8px;border:1.5px solid #ffb3a8;border-radius:9px;background:#c92f22;color:#fff;font:900 8.5px/13px system-ui;font-style:normal;letter-spacing:1.2px;text-transform:uppercase}
-.fbox.hc .ftag{border-color:#ffd23f;background:linear-gradient(#ff8a1e,#c4380f)}
+/* przeszkoda: sam znak stop nad polem (szkic Z4), a po puszczeniu budowli na przeszkodzie znak wyskakuje na polu */
+#spop{left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:6;overflow:hidden}
+.stopsign,.spop{position:absolute;width:0;height:0}
+.ssign{position:absolute;overflow:visible;filter:drop-shadow(0 2px 3px #000a)}
+.hc .ssign{filter:drop-shadow(0 0 5px #ff6a00) drop-shadow(0 0 2px #ffd23f)}
+.sring{position:absolute;left:-28px;top:-28px;overflow:visible;transform:rotate(-90deg)}
+.sring circle{fill:none;stroke:#ffffff30;stroke-width:3.5}
+.sring .go{stroke:#ff6a5a;stroke-linecap:round;animation:stopring 3s linear both}
+.hc .sring .go{stroke:#ffb02e}
+@keyframes stopring{from{stroke-dashoffset:0}to{stroke-dashoffset:var(--len)}}
+.sarrow{position:absolute;width:0;height:0;border:6px solid transparent}
+.under .sarrow{left:-6px;top:28.5px;border-top-color:#ff6a5a;border-bottom:0}
+.right .sarrow{left:-36px;top:-6px;border-right-color:#ff6a5a;border-left:0}
+.left .sarrow{left:30px;top:-6px;border-left-color:#ff6a5a;border-right:0}
+.stopsign.hc.under .sarrow{border-top-color:#ffb02e}.stopsign.hc.right .sarrow{border-right-color:#ffb02e}.stopsign.hc.left .sarrow{border-left-color:#ffb02e}
+.spop{animation:spopfade 1.1s ease-in both}
+.spop>i{position:absolute;border-radius:7px;background:#ff3c1e8c}
+.spop>b{position:absolute;left:0;top:-4px;animation:spopin .45s cubic-bezier(.2,1.6,.4,1) both}
+.swaves{position:absolute;left:0;top:-4px;overflow:visible}.swaves path{fill:none;stroke:#ff8a7a;stroke-width:2.6;stroke-linecap:round}
+.spop.hc .swaves path{stroke:#ffb02e}
+@keyframes spopin{from{transform:scale(.35)}to{transform:scale(1)}}
+@keyframes spopfade{0%,78%{opacity:1}100%{opacity:0}}
 
 /* samouczek (szkic 14 „Mapa wszystkich opisów”) i jednorazowe ostrzeżenie Hardcore o zegarze (szkic O2); gra wtedy stoi */
 #tour{left:0;top:0;right:0;bottom:0;display:none;z-index:8;touch-action:none;overflow:hidden}
@@ -420,6 +441,34 @@ button:disabled{opacity:.45;cursor:default}
 .hc .lvslot:not(.full):after{border-color:#ff9d40;box-shadow:0 0 9px #ff6a00aa}
 .legend-key{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12px}
 .legend-key span{border:3px solid;border-radius:20px;padding:1px 10px}
+/* okno losowania przed grą (szkic 1 „Przygaszony neon”; w Hardcore żar jak S10) */
+.rbg{position:absolute;inset:0;background:radial-gradient(90% 90% at 50% 40%,#251d46,#0e0b1f 75%)}
+.rscr{position:absolute;left:50%;top:50%;width:915px;height:412px;margin:-206px 0 0 -457.5px;color:#fff;text-align:center}
+.rttl{position:absolute;left:0;right:0;top:8px;font-size:24px;font-weight:800;letter-spacing:.5px;color:#ffeaf6;text-shadow:0 0 8px #d86aa8,0 0 18px #d86aa888}
+.rwin{position:absolute;top:52px;height:250px;border-radius:12px;background:#141030;box-sizing:border-box}
+.rme{left:52px;width:300px;border:2px solid #7fd8e6;box-shadow:0 0 12px #4fb8cc88,inset 0 0 14px #4fb8cc33}
+.rfoe{left:466px;width:397px;border:2px solid #e392bd;box-shadow:0 0 12px #c9679c88,inset 0 0 14px #c9679c33}
+#rcastle{position:absolute;left:56px;top:7px;width:184px;height:184px;filter:drop-shadow(0 10px 10px #0008)}
+.rplate{position:absolute;left:10px;right:10px;bottom:9px;line-height:1.15}
+.rplate small{display:block;font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;opacity:.75}.rplate b{font-size:17px}
+#reel{position:absolute;left:4px;top:4px;width:385px;height:238px;border-radius:7px;background:#05070a}
+.rvs{position:absolute;left:352px;width:114px;top:52px;height:250px;display:flex;align-items:center;justify-content:center}
+.rvs span{font-size:54px;font-weight:900;font-style:italic;letter-spacing:1px;color:#fff3b8;-webkit-text-stroke:1.5px #fff9de;text-shadow:0 0 8px #e8d25a,0 0 22px #e8d25aaa}
+.rscr.done .rvs span{animation:rhit .45s ease-out}
+@keyframes rhit{0%{transform:scale(1.7)}60%{transform:scale(.92)}100%{transform:scale(1)}}
+.rscr.done .rfoe{animation:rwin .6s ease-out}
+@keyframes rwin{0%{filter:brightness(1.9)}100%{filter:brightness(1)}}
+.rinfo{position:absolute;left:60px;right:60px;top:310px;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}
+.rinfo b{font-size:16px}.rinfo span{font-size:12.5px;opacity:.88}
+.rscr.done .rinfo{opacity:1;transform:none}
+#box .rgo{position:absolute;left:372px;width:171px;bottom:10px;height:34px;padding:0;border-radius:999px;font:900 15px system-ui;border:2px solid #8ee49a;background:linear-gradient(#3f9a55,#22603a);color:#fff;transition:opacity .3s}
+#box .rscr.spin .rgo{opacity:.35}
+.rhc{position:absolute;right:16px;bottom:18px;width:320px;text-align:right;font-size:11.5px;font-weight:700;color:#ffb08a}
+.rscr .mem{position:absolute}
+.rscr.hc::after{content:"";position:absolute;left:-200px;right:-200px;top:0;bottom:0;pointer-events:none;background:radial-gradient(60% 80% at 50% 115%,#ff4a0055,#ff2a0000 70%)}
+.rscr.hc .rwin{border-color:#ff8a1e;box-shadow:0 0 0 2px #ff8a1e,0 0 22px #ff5a00bb,inset 0 0 16px #ff5a0055}
+.rscr.hc .rvs span,.rscr.hc .rinfo b,.rscr.hc .rplate b{background:linear-gradient(#fff2a8,#ffab2a 55%,#ff4a1a);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:0;text-shadow:none;filter:drop-shadow(0 0 6px #ff6a00)}
+#box .rscr.hc .rgo{border-color:#ffd23f;background:linear-gradient(#ff8a1e,#a52a08);box-shadow:0 0 14px #ff6a00}
 .scr{position:absolute;left:0;top:0;right:0;bottom:0;cursor:pointer}
 /* logo studia: neon „Jeden kolor” (M10), animacja F1 „żarówka się zapala” na złączach i literach AI IA.
    Czcionka: Inconsolata 700, podzbiór liter logo; (c) The Inconsolata Project Authors, SIL Open Font License 1.1 (openfontlicense.org). */
@@ -605,6 +654,7 @@ button:disabled{opacity:.45;cursor:default}
 /* ustawienia: nick (pole tekstowe musi dać się zaznaczać, mimo że reszta ekranu nie) */
 .main .nickrow{left:46px;display:flex;align-items:center;gap:12px;padding:0 16px;width:420px;border-left:3px solid #ffffff2e;background:linear-gradient(90deg,#ffffff17,transparent);font-size:17px;font-weight:800}
 .main .setrow{height:34px;font-size:15px}
+.main.rows8 .setrow{height:30px}.main.rows9 .setrow{height:28.5px;font-size:14px}.main.rows8 .nickrow input,.main.rows9 .nickrow input{height:23px}.main.rows9 .back{top:379px;height:32px}
 .main .nickrow input{height:27px}
 .main .setnote{position:absolute;left:46px;display:flex;align-items:center;font-size:13px;color:#ffd9a8;border-left:3px solid #ffffff2e}
 /* pytanie o publiczny ranking */
@@ -651,6 +701,7 @@ button:disabled{opacity:.45;cursor:default}
   </div>
   <div id="place"><svg id="corners" aria-hidden="true"></svg><div id="chip"></div></div>
   <div id="fbub"></div>
+  <div id="spop"></div>
   <div id="u5"></div>
   <div id="tip"></div>
   <div id="tour"></div>
@@ -665,6 +716,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="rot" class="show"><h2>Obróć telefon poziomo</h2><p>Demo jest zaprojektowane do gry w poziomie.</p><button id="rotok" style="padding:10px 22px">Graj w pionie</button></div>
 <script src="assets.js"></script>
 <script src="assets-enemies.js"></script>
+<script src="assets-maps.js"></script>
 <script src="data.js"></script>
 <script src="efekty.js"></script>
 <script src="roads.js"></script>

@@ -7,7 +7,7 @@ let errors = 0, checks = 0;
 const ok = (c, m) => { checks++; if (!c) { errors++; console.log('BŁĄD:', m); } };
 const F = id => DATA.FACTIONS.find(f => f.id === id);
 const S = () => GAME.S;
-const start = (faction, diff) => GAME.newGame({ faction, diff: diff || 'normal', seed: 5, enemy: 'aliens', theme: 'meadow' });
+const start = (faction, diff) => GAME.newGame({ faction, diff: diff || 'normal', seed: 5, enemy: 'aliens', theme: 'mars' });
 const run = sec => { for (let i = 0; i < sec * 30; i++) GAME.update(1 / 30); };
 
 // ---------- dane ----------

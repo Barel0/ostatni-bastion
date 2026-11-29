@@ -41,8 +41,37 @@ for (const f of NEW) {
   ok(own.every(n => pages.includes(A.s[n][0])), f.id + ': wszystkie klatki na własnych arkuszach');
 }
 
+// ---------- mapy frakcji: każda frakcja ma swoją, z własną przeszkodą i ozdobami ----------
+{
+  const maps = DATA.ENEMY_FACTIONS.map(f => f.map), M = load('assets.js', 'assets-enemies.js', 'assets-maps.js');
+  ok(DATA.THEMES.length === DATA.ENEMY_FACTIONS.length && new Set(maps).size === maps.length && maps.every(id => DATA.THEMES.some(t => t.id === id)), 'mapy: po jednej dla każdej frakcji, żadna się nie powtarza');
+  ok(new Set(DATA.THEMES.map(t => t.n)).size === DATA.THEMES.length, 'mapy: różne nazwy');
+  for (const t of DATA.THEMES) {
+    ok(t.obst && t.obst.n && !!M.s[t.obst.spr], t.id + ': przeszkoda ma nazwę i grafikę');
+    const bad = [0, 1, 2, 3, 4].filter(i => { const s = M.s['d_' + t.id + '_' + i]; return !s || !(s[0] < M.pages.length && s[3] > 4 && s[4] > 4); });
+    ok(!bad.length && t.dk > 0 && t.dk <= 1, t.id + ': 5 ozdób (brak ' + bad.join() + ')');
+  }
+  ok(Object.keys(M.lazy || {}).length === Object.keys(A.lazy || {}).length, 'mapy: nie gubią arkuszy wrogów wczytywanych na żądanie');
+  let wrong = 0, stuck = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    GAME.newGame({ faction: 'crown', diff: 'normal', seed });
+    if (S().theme.id !== S().ef.map) wrong++;
+    for (const key of Object.keys(S().fields)) if (S().fields[key] === 'rock') {
+      const [c, r] = key.split(',').map(Number);
+      if (GAME.cellState(c, r) !== S().theme.obst.n + ': tu nie można budować') stuck++;
+    }
+  }
+  ok(!wrong, 'mapy: w nowej grze mapa zawsze należy do wylosowanej frakcji (' + wrong + ')');
+  ok(!stuck, 'mapy: przeszkoda blokuje budowę i komunikat podaje jej nazwę (' + stuck + ')');
+  GAME.newGame({ faction: 'crown', diff: 'normal', seed: 11, enemy: 'coven' });
+  const old = JSON.parse(GAME.save());
+  old.theme = 'meadow';                                    // zapis sprzed przypisania map
+  GAME.load(JSON.stringify(old));
+  ok(S().theme.id === 'coven' && S().ef.id === 'coven', 'mapy: starszy zapis z inną mapą dostaje mapę swojej frakcji');
+}
+
 // ---------- wspólne narzędzia ----------
-const start = (enemy, o) => GAME.newGame(Object.assign({ faction: 'crown', diff: 'normal', seed: 5, theme: 'meadow', enemy }, o || {}));
+const start = (enemy, o) => GAME.newGame(Object.assign({ faction: 'crown', diff: 'normal', seed: 5, theme: DATA.ENEMY_FACTIONS.find(f => f.id === enemy).map, enemy }, o || {}));
 const run = sec => { for (let i = 0; i < Math.round(sec * 30); i++) GAME.update(1 / 30); };
 /* fala bez wrogów z kolejki: test sam ustawia postacie */
 function arena(enemy, o) {
