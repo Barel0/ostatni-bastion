@@ -32,20 +32,25 @@ button:disabled{opacity:.45;cursor:default}
 #ladder{left:8px;top:40px;width:330px;height:22px}
 #ladder i{position:absolute;display:flex;align-items:center;justify-content:center;width:14px;border-radius:3px;font:800 9px/1 system-ui;font-style:normal;box-shadow:0 1px 3px #0009}
 #boss{right:8px;top:8px;min-height:26px;max-width:340px;padding:2px 13px;border-radius:20px;background:#3a1115e8;border:2px solid #c94a52;color:#ffc4bc;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 3px 10px #0008}
-#skills{left:10px;bottom:10px;width:180px;height:56px;pointer-events:none}
-.sk{position:absolute;bottom:0;width:56px;height:56px;border-radius:50%;background:#223043ee;border:2px solid #4a6078;box-shadow:0 3px 10px #0008;overflow:hidden;pointer-events:auto;padding:0}
-#sk-q{left:0}#sk-e{left:62px}#sk-r{left:124px}
-.sk em{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;font-style:normal;font-size:18px;line-height:1.05;pointer-events:none}
-.sk em span{font-size:7.5px;font-weight:700;max-width:50px;line-height:1.1}
-.sk i{position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1}
-.sk.off{opacity:.62}
-/* czas wzmocnienia (Z10): pierścień wokół trzeciej umiejętności; ostatnie 2 s miga */
-#buffring{--ring:#ffd23f;position:absolute;left:120px;bottom:-4px;width:64px;height:64px;pointer-events:none;display:none}
-#buffring.on{display:block}
-#buffring i{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px))}
-#buffring b{position:absolute;left:50%;top:-17px;transform:translateX(-50%);padding:0 8px;border-radius:9px;background:#141d29;border:1.5px solid var(--ring);font-size:12px;line-height:15px;white-space:nowrap}
-#buffring.blink i{filter:brightness(1.9) saturate(.25)}
-.hc #buffring{--ring:#ff8a1e}.hc #buffring b{background:#2a0e04;color:#ffcf8a;box-shadow:0 0 10px #ff6a00aa}
+#skills{left:10px;bottom:21px;width:186px;height:56px;pointer-events:none}
+#stage.lvopen #skills{visibility:hidden}
+/* trzy miejsca na umiejętności: puste to mała kropka (B5), zdobyta to neonowy przycisk (C5); aura świeci stale i ma ∞ */
+.sk{position:absolute;bottom:0;width:56px;height:56px;border-radius:50%;background:none;border:0;padding:0;pointer-events:auto;touch-action:none}
+#sk-0{left:0}#sk-1{left:65px}#sk-2{left:130px}
+.sk s{display:none}
+.sk.empty s{display:block;position:absolute;left:18px;top:18px;width:20px;height:20px;border-radius:50%;border:2px dashed #e8f2fbaa;background:#0d172488}
+.sk .neon{position:absolute;left:0;top:0;width:56px;height:56px}
+.sk i{position:absolute;inset:0;border-radius:50%;pointer-events:none;display:flex;align-items:center;justify-content:center;font:900 18px/1 system-ui;font-style:normal;color:#fff;text-shadow:0 1px 3px #000,0 0 4px #000}
+.sk u,.lvslot u{position:absolute;right:-4px;top:-4px;min-width:19px;height:19px;border-radius:10px;background:#101a26;border:1.5px solid #fff;color:#fff;font:900 12px/16px system-ui;text-decoration:none;text-align:center}
+.sk u.aimb,.lvslot u.aimb{font-size:10px}
+.sk small{position:absolute;left:-5px;right:-5px;top:57px;font-size:8px;font-weight:800;line-height:1.05;text-align:center;text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none}
+.sk.off .neon{filter:saturate(.35) brightness(.7)}
+.sk.aura .neon{animation:aura 2.4s ease-in-out infinite}
+@keyframes aura{0%,100%{box-shadow:0 0 8px var(--k),inset 0 0 10px color-mix(in srgb,var(--k) 55%,#0000)}50%{box-shadow:0 0 18px 3px var(--k),inset 0 0 14px color-mix(in srgb,var(--k) 70%,#0000)}}
+.neon{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#0b111a;border:2.5px solid var(--k);color:var(--k);box-shadow:0 0 10px var(--k),inset 0 0 10px color-mix(in srgb,var(--k) 55%,#0000);pointer-events:none}
+.neon svg{width:62%;height:62%;filter:drop-shadow(0 0 3px var(--k))}
+.hc .sk.empty s{border-color:#ff9d40;box-shadow:0 0 9px #ff6a00aa}
+.hc .sk:not(.empty) .neon{box-shadow:0 0 10px var(--k),0 0 18px 3px #ff6a00cc}
 /* element, który zasłania wieżę, robi się przezroczysty (stuknięcie w wieżę pod nim obsługuje ui.js) */
 #hud .over{opacity:.38}
 #stage:not(.paused) #go.over{opacity:.5}
@@ -67,6 +72,7 @@ button:disabled{opacity:.45;cursor:default}
 #star{right:117px;bottom:26px;width:52px;height:52px;border-radius:50%;background:linear-gradient(#f7cf5a,#a87812);border:2px solid #fff3c0;color:#2a1802;font-size:29px;font-weight:800;line-height:1;animation:pul 1.4s ease-out infinite;display:none}
 #star b{position:absolute;right:-7px;top:-7px;min-width:22px;height:22px;border-radius:11px;background:#e0434d;border:2px solid #fff;color:#fff;font-size:12px;line-height:18px}
 @keyframes pul{0%{box-shadow:0 0 0 0 #ffd23fcc}100%{box-shadow:0 0 0 18px #ffd23f00}}
+#stage.aiming #place{opacity:1}
 #stage.placing #hud{opacity:0}
 #stage.placing #hud,#stage.placing #hud *{pointer-events:none!important}
 #stage.placing #w2{opacity:0;pointer-events:none}
@@ -142,6 +148,7 @@ button:disabled{opacity:.45;cursor:default}
 .thead{display:flex;gap:10px;align-items:center}
 .tpic{width:48px;height:54px;flex:none;display:flex;align-items:center;justify-content:center;font-size:36px;line-height:1}
 .tpic canvas{width:48px;height:54px}
+.tup u svg{width:14px;height:14px;display:block;margin:0 auto}
 .thead b{display:block;font-size:18px;line-height:1.15}
 .thead small{display:block;font-size:11.5px;font-weight:800;text-shadow:0 1px 2px #000}
 .tstats{display:flex;gap:8px}
@@ -235,9 +242,30 @@ button:disabled{opacity:.45;cursor:default}
 .btns button{padding:9px 18px;min-width:120px}
 .btns .main{background:#2d6b3a;border-color:#4a9a5a;font-weight:800}
 .btns .danger{background:linear-gradient(#d12f36,#80121a);border-color:#ff9a92;font-weight:800}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
-.reward{min-height:150px;border:3px solid var(--ac);border-radius:14px;background:#1b2431;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;padding:10px}
-.reward b{font-size:16px}.reward span{font-size:12.5px;color:#d6e0ea}
+/* awans zamku: układ A6, ramki R1 „Neon” */
+#box.lvup{gap:8px;width:min(880px,100%)}
+.lvup h1{line-height:1}
+.lvcards{display:flex;gap:18px;justify-content:center;align-items:stretch}
+.lvc{position:relative;width:224px;min-height:236px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:13px 13px 10px;border-radius:16px;background:#0a1019f5;border:2px solid var(--k);box-shadow:0 0 14px var(--k),0 0 28px color-mix(in srgb,var(--k) 45%,#0000),inset 0 0 20px color-mix(in srgb,var(--k) 35%,#0000)}
+.lvc:before{content:'';position:absolute;inset:4px;border:1px solid color-mix(in srgb,var(--k) 55%,#0000);border-radius:11px;pointer-events:none}
+.lvc:active{transform:scale(.97)}
+.lvc em{font-style:normal;font-size:10.5px;font-weight:900;letter-spacing:.9px;text-transform:uppercase;color:var(--k);text-shadow:0 0 8px var(--k)}
+.lvc .neon{width:66px;height:66px;margin:4px 0 2px;flex:none}
+.lvc b{font-size:16px;line-height:1.15}
+.lvc span.neon+b+span,.lvc>span:not(.neon){font-size:12px;line-height:1.32;color:#e0ebf5}
+.lvc small{margin-top:auto;font-size:10.5px;font-weight:800;color:var(--k)}
+.lvbar{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:6px}
+.lvown{display:flex;align-items:center;gap:9px;margin-right:14px;font-size:12px;font-weight:800;color:#cfe0ee}
+.lvslot{position:relative;display:block;width:46px;height:46px;font-style:normal}
+.lvslot:not(.full):after{content:'';position:absolute;left:13px;top:13px;width:20px;height:20px;border-radius:50%;border:2px dashed #e8f2fbaa;background:#0d172488;box-sizing:border-box}
+.lvslot .neon{width:46px;height:46px}
+.lvbar button{height:38px;border-radius:19px;padding:0 20px;font-size:14px;font-weight:800;white-space:nowrap}
+.lvbar .lvref{min-width:220px;border:2px solid #ffc933;color:#ffe08a}
+.lvbar .lvlater{border:2px solid #86a8c6}
+.lvembers{position:absolute;left:50%;top:0;width:0;height:0;pointer-events:none}.lvembers .mem{margin-left:-430px}
+.hc .lvc{background:#150803f5;box-shadow:0 0 12px var(--k),0 -6px 30px #ff6a00cc,0 8px 26px #ff3c0099,inset 0 -30px 34px #ff5a0044}
+.hc .lvbar button{border-color:#ff8a1e;background:#2a0f05;color:#ffcf8a;box-shadow:0 0 10px #ff6a00aa}
+.hc .lvslot:not(.full):after{border-color:#ff9d40;box-shadow:0 0 9px #ff6a00aa}
 .legend-key{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12px}
 .legend-key span{border:3px solid;border-radius:20px;padding:1px 10px}
 .scr{position:absolute;left:0;top:0;right:0;bottom:0;cursor:pointer}
@@ -262,6 +290,8 @@ button:disabled{opacity:.45;cursor:default}
 .fc{width:114px;height:68px;padding:0;background:#19222ef2;border:1px solid var(--ln);border-radius:11px;transition:box-shadow .25s}
 .fc canvas{position:absolute;left:7px;top:1px;width:98px;height:60px}
 .fc i{position:absolute;left:12px;right:12px;bottom:3px;height:4px;border-radius:3px}
+.fc.soon canvas{filter:grayscale(1) brightness(.55)}
+.fc small{position:absolute;left:0;right:0;top:24px;font-size:11px;font-weight:900;text-shadow:0 1px 3px #000,0 0 4px #000;color:#fff}
 .fc.on{border:3px solid var(--ac);box-shadow:0 8px 24px #000c;z-index:2}
 .fc.on canvas{left:5px;top:-1px}.fc.on i{left:10px;right:10px;bottom:1px}
 .ishc .fc.on{border-color:#ff8a1e;box-shadow:0 0 22px #ff6a00cc,0 8px 24px #000c}
@@ -269,13 +299,16 @@ button:disabled{opacity:.45;cursor:default}
 .ishc #fdetail{border-color:#ff8a1e;box-shadow:0 0 22px #ff6a00aa}
 .fdempty{position:absolute;left:0;right:0;top:112px;text-align:center;font-size:15px;line-height:1.5;color:#cdd9e4}
 .fdpic{position:absolute;left:6px;top:20px;width:270px;height:250px}
-.fdtxt{position:absolute;left:288px;right:12px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.fdtxt{position:absolute;left:288px;right:12px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
 .fdtxt h2{margin:0;font:700 24px/1.15 Georgia,'Noto Serif',serif;white-space:nowrap}
 .fdtxt p{margin:0}.fdtrait{font-size:12.5px;line-height:1.35;color:#e3ebf2}
-.fdtxt em{margin-top:5px;font-style:normal;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:#8ea0b2}
-.fdtw,.fdgate,.fdsk{display:grid;gap:5px}.fdtw{grid-template-columns:1fr 1fr}.fdsk{grid-template-columns:1fr 1fr 1fr}
-.fdtxt span{height:24px;line-height:22px;overflow:hidden;white-space:nowrap;text-align:center;border:1px solid var(--ln);border-radius:6px;background:#0e1621;font-size:11.5px}
-.fdsk span{font-size:10.5px}
+.fdtxt em{margin-top:2px;font-style:normal;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:#8ea0b2}
+.fdtw,.fdgate{display:grid;gap:5px}.fdtw{grid-template-columns:1fr 1fr}
+.fdtxt span{height:22px;line-height:20px;overflow:hidden;white-space:nowrap;text-align:center;border:1px solid var(--ln);border-radius:6px;background:#0e1621;font-size:11.5px}
+.fdsk{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.fdtxt .fdsk>span{height:52px;line-height:1.1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 2px 1px;white-space:normal}
+.fdtxt .fdsk .neon{width:24px;height:24px;flex:none;display:grid;padding:0;background:#0b111a;border:2px solid var(--k);border-radius:50%;box-shadow:0 0 6px var(--k)}.fdsk b{font-size:9px;line-height:1.1}
+.fdtxt p.fdsoon{font-size:12px;color:#ffd9a8;line-height:1.35}
 .fdgate span{border-color:#8a6a2a;color:#ffd76a}
 #fdetail .hpl{display:none;color:#ff8a6a;font-weight:800;font-size:12px}
 .ishc #fdetail .hpl{display:block}
@@ -408,7 +441,9 @@ button:disabled{opacity:.45;cursor:default}
 .hot .rrow.medal .rpts{text-shadow:-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 -1.95px 0 #000,0 1.95px 0 #000,-1.95px 0 0 #000,1.95px 0 0 #000,0 0 7px #ff6a00,0 2px 3px #000}
 /* ustawienia: nick (pole tekstowe musi dać się zaznaczać, mimo że reszta ekranu nie) */
 .main .nickrow{left:46px;display:flex;align-items:center;gap:12px;padding:0 16px;width:420px;border-left:3px solid #ffffff2e;background:linear-gradient(90deg,#ffffff17,transparent);font-size:17px;font-weight:800}
-.main .setrow{height:38px;font-size:16px}
+.main .setrow{height:34px;font-size:15px}
+.main .nickrow input{height:27px}
+.main .setnote{position:absolute;left:46px;display:flex;align-items:center;font-size:13px;color:#ffd9a8;border-left:3px solid #ffffff2e}
 /* pytanie o publiczny ranking */
 .asknick{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:800}
 .asknick input{width:210px;height:36px;border-radius:8px;border:1px solid #4a6078;background:#0b121c;color:#fff;font:800 16px system-ui;text-align:center;user-select:text;-webkit-user-select:text}
@@ -458,6 +493,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="rot" class="show"><h2>Obróć telefon poziomo</h2><p>Demo jest zaprojektowane do gry w poziomie.</p><button id="rotok" style="padding:10px 22px">Graj w pionie</button></div>
 <script src="assets.js"></script>
 <script src="data.js"></script>
+<script src="efekty.js"></script>
 <script src="roads.js"></script>
 <script src="game.js"></script>
 <script src="sfx.js"></script>

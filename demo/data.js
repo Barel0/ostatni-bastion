@@ -14,66 +14,113 @@ var DATA = (function () {
   };
 
   /* tn: nazwy wież frakcji (działanie wynika z rodzaju w TOWERS). short: nazwa na przycisku „Kontynuuj”.
-     Cechy poza mods/hp: skcd (mnożnik czasu odnowienia umiejętności), hcHeal (dodatkowe HP za bossa w Hardcore),
+     Cechy poza mods/hp: skcd (mnożnik czasu odnowienia umiejętności na przycisk), hcHeal (dodatkowe HP za bossa w Hardcore),
      soul (co n pokonanych +1 HP), extraPts (fale, po których dochodzi 1 punkt), loot (procent od niewydanego złota po fali), startGold. */
   var FACTIONS = [
     { id: 'crown', n: 'Królewska Korona', short: 'Korona', col: '#4b8fe2', tw: ['archer', 'bombard', 'lookout', 'windmill'], trait: '+20% obrażeń wież, +4 HP zamku (w Hardcore boss leczy 3 HP)',
       tn: { archer: 'Baszta łuczników', bombard: 'Bastion z armatą', lookout: 'Królewska balista', windmill: 'Młyn królewski' },
-      mods: { tdmg: 1.2 }, hp: 4, hcHeal: 1, sk: { q: 'Salwa łuczników', e: 'Mur tarcz', r: 'Królewski rozkaz' },
+      mods: { tdmg: 1.2 }, hp: 4, hcHeal: 1,
       leg: { n: 'Brama Królewska', kind: 'phys', atk: 'portcullis', gate: true, range: 2.5, d: 'włócznie i opadająca krata',
         info: '3 włócznie co 0,5 s w wrogów w strefie. Co 6,5 s opada krata: zatrzymuje wrogów przed łukiem na 2 s (bossa na 0,7 s) i mocno ich rani.',
         tick: 0.5, dmg: 110, shots: 3, grate: 260, every: 6.5, hold: 2,
         m: [['teeth', 'Żelazne zęby', 'Krata rani 2 razy mocniej i przebija pancerz.'], ['winch', 'Szybki kołowrót', 'Krata opada co 4,5 s i trzyma o 0,5 s dłużej.']] } },
     { id: 'forest', n: 'Leśne Bractwo', short: 'Bractwo', col: '#3fa35a', tw: ['archer', 'sawmill', 'tavern', 'trebuchet'], trait: '+10% szansy na krytyk i +10% obrażeń zamku',
       tn: { archer: 'Gniazdo łuczników', sawmill: 'Tartak drwali', tavern: 'Muchomorowa bimbrownia', trebuchet: 'Żywa katapulta' },
-      mods: { crit: 0.1, hdmg: 1.1 }, hp: 0, sk: { q: 'Grad strzał', e: 'Gęsta puszcza', r: 'Pieśń wojów' },
+      mods: { crit: 0.1, hdmg: 1.1 }, hp: 0,
       leg: { n: 'Brama Strzelców', kind: 'phys', atk: 'volley', gate: true, range: 2.5, d: 'łucznicy na pomoście strzelają i znaczą wrogów',
         info: 'Co 0,8 s salwa 6 strzał w wrogów w strefie. Trafiony zostaje oznaczony: do końca drogi dostaje +20% obrażeń od wież.',
         tick: 0.8, dmg: 190, shots: 6, mark: 0.2,
         m: [['brand', 'Głęboki znacznik', 'Oznaczeni dostają +35% zamiast +20%.'], ['venom', 'Zatrute strzały', 'Salwy dodatkowo trują.']] } },
     { id: 'guild', n: 'Złota Gildia', short: 'Gildia', col: '#e0a526', tw: ['bombard', 'tavern', 'sawmill', 'forge'], trait: '+30% złota, wieże 15% tańsze i +8% obrażeń, umiejętności zamku wracają 25% wolniej',
       tn: { bombard: 'Moździerz skarbnika', tavern: 'Winiarnia gildii', sawmill: 'Złota piła', forge: 'Mennica' },
-      mods: { gold: 1.3, cost: 0.85, tdmg: 1.08 }, hp: 0, skcd: 1.25, sk: { q: 'Deszcz monet', e: 'Rozlany smar', r: 'Premia dla załogi' },
+      mods: { gold: 1.3, cost: 0.85, tdmg: 1.08 }, hp: 0, skcd: 1.25,
       leg: { n: 'Rogatka', kind: 'phys', atk: 'toll', gate: true, range: 2.5, d: 'pobiera myto i pogania załogę wież',
         info: 'Pod szlabanem każdy płaci myto: traci 14% maks. życia (boss 5%) i daje 3 zł. Strażnicy rzucają w strefie ciężkimi sakwami. Wieże przy filarach strzelają o 25% szybciej.',
         tick: 0.7, dmg: 135, shots: 4, toll: 0.14, bossToll: 0.05, coin: 3, aura: 0.25,
         m: [['greed', 'Wysokie myto', 'Myto zabiera o połowę więcej życia i daje 2 razy więcej złota.'], ['crew', 'Zgrana załoga', 'Wieże przy filarach strzelają o 40% szybciej zamiast 25%.']] } },
     { id: 'order', n: 'Czerwony Zakon', short: 'Zakon', col: '#d4473f', tw: ['forge', 'windmill', 'trebuchet', 'lookout'], trait: '+20% obrażeń zamku, +10% XP',
       tn: { forge: 'Młot sprawiedliwości', windmill: 'Krzyż ostrzy', trebuchet: 'Machina świętego ognia', lookout: 'Dzwonnica strażnika' },
-      mods: { hdmg: 1.2, xp: 1.1 }, hp: 0, sk: { q: 'Gniew niebios', e: 'Poświęcona ziemia', r: 'Błogosławieństwo' },
+      mods: { hdmg: 1.2, xp: 1.1 }, hp: 0,
       leg: { n: 'Brama Burzy', kind: 'bolt', atk: 'storm', gate: true, range: 2.5, d: 'kurtyna piorunów',
         info: 'Co 0,5 s pioruny ranią wszystkich w strefie (co najmniej 3 uderzenia). Spowolnieni dostają 2 razy więcej; ogień zdejmuje spowolnienie.',
         tick: 0.5, dmg: 88, shots: 3, all: true,
         m: [['judge', 'Sąd', 'Dobija wrogów poniżej 12% HP.'], ['thunder', 'Grom', 'Co 4. puls ogłusza na 0,4 s (bossów na 0,15 s).']] } },
     { id: 'citadel', n: 'Czarna Cytadela', short: 'Cytadela', col: '#43c98f', tw: ['forge', 'lookout', 'windmill', 'tavern'], trait: 'co 40 pokonanych +1 HP zamku (w Hardcore co 100), 10% mniej złota',
       tn: { forge: 'Kowadło kości', lookout: 'Oko nekromanty', windmill: 'Wir kos', tavern: 'Kocioł zarazy' },
-      mods: { gold: 0.9 }, hp: 0, soul: { n: 40, hc: 100 }, sk: { q: 'Krzyk umarłych', e: 'Mgła grobów', r: 'Zew nekromanty' },
+      mods: { gold: 0.9 }, hp: 0, soul: { n: 40, hc: 100 },
       leg: { n: 'Brama Umarłych', kind: 'poison', atk: 'necro', gate: true, range: 2.5, d: 'klątwa; polegli wstają jako kościani słudzy',
         info: 'Co 0,5 s klątwa rani wszystkich w strefie (co najmniej 3 uderzenia). Co 4. pokonany w strefie wstaje jako kościany sługa: idzie drogą pod prąd i uderza do 3 wrogów.',
         tick: 0.5, dmg: 140, shots: 3, all: true, every: 4, minion: 760, hits: 3, march: 5,
         m: [['legion', 'Legion', 'Sługa wstaje z co 2. pokonanego w strefie.'], ['knight', 'Kościany rycerz', 'Sługa bije 2 razy mocniej i uderza do 6 wrogów.']] } },
     { id: 'academy', n: 'Zamek Akademii', short: 'Akademia', col: '#a56bea', tw: ['archer', 'windmill', 'lookout', 'trebuchet'], trait: '3 punkty ulepszeń więcej, wieże 10% droższe',
       tn: { archer: 'Wieża kryształowych strzał', windmill: 'Astrolabium', lookout: 'Luneta astronoma', trebuchet: 'Katapulta meteorów' },
-      mods: { cost: 1.1 }, hp: 0, extraPts: [3, 8, 13], sk: { q: 'Deszcz meteorów', e: 'Pętla czasu', r: 'Natchnienie' },
+      mods: { cost: 1.1 }, hp: 0, extraPts: [3, 8, 13],
       leg: { n: 'Brama Portali', kind: 'bolt', atk: 'portal', gate: true, range: 2.5, d: 'portal cofa wroga, który zaszedł najdalej',
         info: 'Co 0,6 s magiczne pociski w strefie. Co 6 s portal cofa o 4 kratki wroga, który zaszedł najdalej (każdego tylko raz). Bossa nie przenosi, tylko mocno go rani.',
         tick: 0.6, dmg: 225, shots: 3, every: 6, back: 4, bossHit: 1000,
         m: [['twin', 'Podwójny portal', 'Portal cofa dwóch wrogów naraz.'], ['rift', 'Rozdarcie', 'Przeniesiony traci 20% maksymalnego życia (boss 5%).']] } },
     { id: 'pirates', n: 'Piracka Zatoka', short: 'Zatoka', col: '#2bb3c9', tw: ['bombard', 'archer', 'tavern', 'sawmill'], trait: 'po fali +10% niewydanego złota (do 60 zł), na start 50 zł mniej',
       tn: { bombard: 'Armata z rufy', archer: 'Bocianie gniazdo', tavern: 'Magazyn rumu', sawmill: 'Piła szkutnika' },
-      mods: {}, hp: 0, loot: { part: 0.1, max: 60 }, startGold: -50, sk: { q: 'Salwa z burty', e: 'Wzburzone morze', r: 'Beczka rumu' },
+      mods: {}, hp: 0, loot: { part: 0.1, max: 60 }, startGold: -50,
       leg: { n: 'Brama Kotwiczna', kind: 'phys', atk: 'anchor', gate: true, range: 2.5, d: 'kotwica ściąga wrogów w grupę, potem salwa',
         info: 'Co 0,8 s strzały z armat w strefie. Co 5 s kotwica ściąga wrogów ze strefy pod łuk (każdego najwyżej 2 razy, bossów nie rusza) i trafia całą grupę salwa z wybuchem.',
         tick: 0.8, dmg: 450, shots: 3, every: 5, hold: 0.6, salvo: 1300,
         m: [['heavy', 'Ciężka kotwica', 'Przytrzymuje ściągniętych na 1,5 s (bossa na 0,5 s).'], ['broadside', 'Druga burta', 'Po salwie od razu leci druga.']] } },
     { id: 'forge', n: 'Twierdza-Kuźnia', short: 'Kuźnia', col: '#e8762c', tw: ['forge', 'bombard', 'sawmill', 'trebuchet'], trait: '+6 HP zamku i +10% obrażeń wież, wieże 15% droższe, na start +20 zł (w Hardcore boss leczy 3 HP)',
       tn: { forge: 'Parowy młot', bombard: 'Miedziany moździerz', sawmill: 'Zębata tarcza', trebuchet: 'Katapulta z kowadłem' },
-      mods: { tdmg: 1.1, cost: 1.15 }, hp: 6, hcHeal: 1, startGold: 20, sk: { q: 'Wybuch pieca', e: 'Gorący żużel', r: 'Pieśń kowali' },
+      mods: { tdmg: 1.1, cost: 1.15 }, hp: 6, hcHeal: 1, startGold: 20,
       leg: { n: 'Brama Pieca', kind: 'fire', atk: 'furnace', gate: true, range: 2.5, d: 'roztopiony metal pali i topi pancerz',
         info: 'Pod łukiem leje się roztopiony metal: wrogowie płoną jeszcze przez 3 s, tracą odporność na obrażenia fizyczne, a ich tarcze topią się 2 razy szybciej. Z kotła lecą też bryły żużlu w całą strefę.',
         tick: 0.5, dmg: 25, shots: 2, lava: 60, burn: 0.35,
         m: [['river', 'Rzeka lawy', 'Lawa zalewa całą strefę bramy.'], ['hammer', 'Kowalski młot', 'Co 5 s ogłusza wrogów pod łukiem na 1 s (bossów na 0,4 s).']] } }
   ];
+  /* Umiejętności zamków. Rodzaje: tw (aura na wieże), ew (aura na wrogów), kl (klątwa), at (atak), ob (obrona).
+     Aury (tw, ew) działają stale; pozostałe włącza się przyciskiem i odnawiają się cd sekund. Zamek ma pulę 5, gracz najwyżej 3.
+     aim: celowana (r = promień kręgu w kratkach, pick: jak celuje sama). Obrażenia umiejętności (dmg) rosną z falą (hpScale) i z obrażeniami
+     zamku, omijają odporności, a bossowi na jedno trafienie zabierają najwyżej bossCap maks. HP.
+     Frakcja bez wpisu nie ma jeszcze nowych umiejętności (w wersji testowej nie da się nią zagrać). */
+  var SKILL_TYPES = {
+    tw: { n: 'Aura na wieże', col: '#ffd23f' }, ew: { n: 'Aura na wrogów', col: '#4fb4ff' }, kl: { n: 'Klątwa', col: '#c479ff' },
+    at: { n: 'Atak', col: '#ff7040' }, ob: { n: 'Obrona', col: '#3fe08c' }
+  };
+  var ABILITY_SLOTS = 3;
+  var ABILITIES = {
+    crown: [
+      { id: 'chorazy', type: 'tw', n: 'Chorąży', ico: 'choragiew', d: 'Wieże obok innej wieży zadają +14% obrażeń, a samotne +5%.', near: 0.14, alone: 0.05 },
+      { id: 'przytloczenie', type: 'ew', n: 'Przytłoczenie', ico: 'gwiazdy', d: 'Wróg trafiony przez 3 różne wieże staje na 0,5 s. Każdy tylko raz, boss na 0,2 s.', towers: 3, stun: 0.5, bossStun: 0.2 },
+      { id: 'kajdany', type: 'kl', n: 'Kajdany zdrajców', ico: 'lancuch', cd: 24, d: '4 najsilniejszych zwykłych wrogów stoi 3 s i w tym czasie nie można ich zranić. Dzielisz falę na dwie części.', count: 4, time: 3 },
+      { id: 'katapulty', type: 'at', n: 'Katapulty królewskie', ico: 'glaz', cd: 20, d: 'Wskazujesz miejsce: po 1 s spadają tam 3 głazy, każdy z osobnym wybuchem.',
+        aim: { r: 1.2, pick: 'group' }, delay: 1.0, gap: 0.25, hit: 0.9, dmg: 55, bossCap: 0.025 },
+      { id: 'bastion', type: 'ob', n: 'Ostatni bastion', ico: 'tarcza', cd: 40, d: 'Przez 8 s zamek może stracić najwyżej 1 HP i nie może paść.', time: 8 }
+    ],
+    forge: [
+      { id: 'przegrzanie', type: 'tw', n: 'Przegrzanie', ico: 'plomien', d: 'Wieże i brama zadają +35% obrażeń, ale co 12 s stygną przez 2 s i nie strzelają.', bonus: 0.35, every: 12, cool: 2 },
+      { id: 'para', type: 'ew', n: 'Wybuchy pary', ico: 'para', d: 'Co 9 s spod drogi w 2 miejscach wystrzela para: rani i podrzuca wrogów.', every: 9, spots: 2, hit: 0.85, dmg: 22, bossCap: 0.015, stun: 0.6, bossStun: 0.2 },
+      { id: 'goraczka', type: 'kl', n: 'Gorączka metalu', ico: 'iskry', cd: 26, d: 'Przez 8 s wrogowie trafieni wybuchem co sekundę sami iskrzą i ranią sąsiadów.', time: 8, lasts: 4, share: 0.25, hit: 1.1 },
+      { id: 'kowadlo', type: 'at', n: 'Kowadło z nieba', ico: 'kowadlo', cd: 20, d: 'Wskazujesz miejsce: gigantyczne kowadło zadaje ogromne obrażenia na jednym polu. Dobre na bossa.',
+        aim: { r: 0.6, pick: 'strong' }, delay: 0.7, hit: 0.6, dmg: 240, bossCap: 0.09, stun: 0.5 },
+      { id: 'zawor', type: 'ob', n: 'Zawór pary', ico: 'zawor', cd: 30, d: '3 podmuchy co 2 s odrzucają wrogów przy zamku o 1,5 pola (bossa o 0,4).', puffs: 3, every: 2, reach: 4.5, push: 1.5, bossPush: 0.4 }
+    ]
+  };
+  /* Pozostałe karty awansu zamku. once: raz w grze. need: karta pojawia się tylko, gdy ma sens. */
+  var CASTLE_CARDS = [
+    { id: 'dmg', ico: 'grot', n: 'Ostrzejsze strzały', d: 'Zamek zadaje +30% obrażeń.' },
+    { id: 'heal', ico: 'serce', n: 'Murarze', d: 'Zamek odzyskuje 4 HP.', need: 'hurt' },
+    { id: 'wall', ico: 'mur', n: 'Grubsze mury', d: '+3 do maksymalnego HP zamku.' },
+    { id: 'gold', ico: 'zloto', n: 'Danina z wiosek', d: '+90 złota.' },
+    { id: 'pt', ico: 'mlot', n: 'Mistrz rzemiosła', d: '+1 punkt ulepszeń.', once: true },
+    { id: 'haste', ico: 'tempo', n: 'Musztra', d: 'Wieże i brama strzelają o 4% szybciej.', add: 0.04 },
+    { id: 'tdmg', ico: 'miecze', n: 'Dobre groty', d: 'Wieże i brama zadają +5% obrażeń.', add: 0.05 },
+    { id: 'range', ico: 'luneta', n: 'Lornety', d: 'Wieże mają +4% zasięgu.', add: 0.04 },
+    { id: 'cdr', ico: 'zegar', n: 'Zegarmistrz', d: 'Umiejętności na przycisk odnawiają się o 10% szybciej.', add: 0.1, need: 'active' },
+    { id: 'kgold', ico: 'sakiewka', n: 'Poborca', d: '+8% złota za pokonanych.', add: 0.08 },
+    { id: 'xp', ico: 'ksiega', n: 'Doświadczony dowódca', d: '+15% doświadczenia zamku.', add: 0.15 },
+    { id: 'cheap', ico: 'pila', n: 'Zniżka u cieśli', d: 'Zwykłe wieże kosztują o 6% mniej.', add: 0.06 }
+  ];
+  /* Odświeżanie kart awansu: darmowe na całą grę, potem za złoto (każde następne drożej). */
+  var CARD_REROLL = { free: 3, hcFree: 1, cost: 60, step: 40 };
+  /* Wersja testowa nowych umiejętności: nie wysyła wyników do publicznego rankingu (nowe zasady = nowy ranking później). */
+  var TEST_BUILD = true;
   var LEGEND_COST = 600;
 
   /* Ścieżki: id, nazwa, kolor obramówki, rodzaj obrażeń, opis poziomu I, 6 kart (poziomy II i III), 2 mistrzostwa. */
@@ -148,10 +195,10 @@ var DATA = (function () {
   };
 
   var DIFF = {
-    easy: { n: 'Łatwy', hp: 0.96, gold: 360 },
-    normal: { n: 'Normalny', hp: 1.33, gold: 330 },
-    hard: { n: 'Trudny', hp: 1.6, gold: 320 },
-    hardcore: { n: 'Hardcore', hp: 1.39, gold: 330, hc: true }
+    easy: { n: 'Łatwy', hp: 1.25, gold: 360 },
+    normal: { n: 'Normalny', hp: 1.73, gold: 330 },
+    hard: { n: 'Trudny', hp: 2.08, gold: 320 },
+    hardcore: { n: 'Hardcore', hp: 1.81, gold: 330, hc: true }
   };
   /* Wzmocnienia wrogów w Hardcore (zamek zaczyna z 1 HP; +2 HP po pokonaniu bossa). */
   var HARDCORE = {
@@ -168,7 +215,7 @@ var DATA = (function () {
   function typesAt(w) { return w >= 15 ? 5 : w >= 6 ? 4 : w >= 3 ? 3 : 2; }
   function slotsAt(w) { return w >= 15 ? 7 : w >= 10 ? 6 : w >= 6 ? 5 : w >= 3 ? 4 : 3; } /* zwykłe wieże; od fali 15 dochodzi osobne miejsce legendy */
 
-  return { TOWERS: TOWERS, FACTIONS: FACTIONS, LEGEND_COST: LEGEND_COST, PATHS: PATHS, PATH_IDS: PATH_IDS, LEVEL_DMG: LEVEL_DMG, UNITS: UNITS, BOSSES: BOSSES,
+  return { TOWERS: TOWERS, FACTIONS: FACTIONS, SKILL_TYPES: SKILL_TYPES, ABILITIES: ABILITIES, ABILITY_SLOTS: ABILITY_SLOTS, CASTLE_CARDS: CASTLE_CARDS, CARD_REROLL: CARD_REROLL, TEST_BUILD: TEST_BUILD, LEGEND_COST: LEGEND_COST, PATHS: PATHS, PATH_IDS: PATH_IDS, LEVEL_DMG: LEVEL_DMG, UNITS: UNITS, BOSSES: BOSSES,
     ENEMY_FACTIONS: ENEMY_FACTIONS, HARDCORE: HARDCORE, SCORE: SCORE, THEMES: THEMES, FIELDS: FIELDS, DIFF: DIFF, WAVES: WAVES, typesAt: typesAt, slotsAt: slotsAt };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;

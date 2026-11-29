@@ -10,12 +10,15 @@
   var L = { s: 1, w: 915, h: 412, x: 0, y: 0, bx: 123, by: 0, bw: 668, bh: 412, k: 0.52, ox: 236, oy: 0, ew: 1753, eh: 790 };
   var pages = [], outlineCache = {}, ground = null, deco = [];
   var sel = null, buildType = null, hover = null, drag = null, finger = null, wasPlacing = false;
+  var aim = null, aimFlash = null;            // celowanie umiejętności (przeciąganie) i błysk po celowaniu samym
   var speed = 1, clock = 0, modal = null, ghostUntil = 0, drawerOpen = false;
   var w2 = { state: 'idle', since: 0 };                 // idle | hold | open
   var u5 = { view: 'orbs', info: false, sure: false }, baseDirty = true;
   var pick = { faction: null, diff: 'normal' };
   var SAVE = 'bib-demo2-save', LAST = 'bib-demo2-last', PICK = 'bib-demo2-pick', SET = 'bib-demo2-set';
-  var cfg = { sound: true, vib: true, nick: '', share: null, shareV: 0 };     // share: null = jeszcze nie pytaliśmy o publiczny ranking
+  var cfg = { sound: true, vib: true, fx: true, nick: '', share: null, shareV: 0 };     // share: null = jeszcze nie pytaliśmy o publiczny ranking
+  /* wersja testowa nowych zasad nie wysyła wyników i nie pyta o zgodę: publiczny ranking ma jeszcze stare zasady */
+  function net() { return !DATA.TEST_BUILD; }
   var APP = !!window.BibApp;      // w aplikacji na Androida działa mostek do systemu
   var DOOR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3H4v18h7 M10 12h11 M17 8l4 4-4 4"/></svg>';
   function say(id, buzz) { SFX.play(id); if (buzz) SFX.buzz(buzz === true ? id : buzz); }
@@ -359,6 +362,8 @@
     var x = sx(e.x), y = sy(e.y) + FOOT, big = e.boss ? 1 : 0;
     var sh = (e.r + 0.08) * CW;
     g.fillStyle = 'rgba(0,0,0,.17)'; ellipse(g, x, y, sh * 0.8, sh * 0.34); g.fill();
+    if (e.fever) { g.fillStyle = 'rgba(255,122,24,' + (0.35 + 0.2 * Math.sin(clock * 14 + e.eid)) + ')'; ellipse(g, x, y, sh + 6, sh * 0.6 + 3); g.fill(); }
+    if (e.tossT > 0) y -= Math.sin(clamp(e.tossT / 0.55, 0, 1) * Math.PI) * 30;      // para i zawór podrzucają
     if (e.slowT > 0) { g.strokeStyle = '#8fd8ff'; g.lineWidth = 4; ellipse(g, x, y, sh + 3, sh * 0.55 + 2); g.stroke(); }
     if (e.poisonT > 0) { g.fillStyle = 'rgba(120,230,70,.45)'; ellipse(g, x, y, sh * 0.8, sh * 0.4); g.fill(); }
     if (e.heal) { g.strokeStyle = 'rgba(120,255,150,.45)'; g.lineWidth = 2; ellipse(g, x, y, 1.35 * CW, 1.35 * CW * 0.7); g.stroke(); }
@@ -371,12 +376,25 @@
       var ph = (clock * 2.4 + i / 3 + e.eid * 0.13) % 1;
       g.fillStyle = 'rgba(255,' + (120 + i * 40) + ',30,' + (1 - ph) + ')'; ellipse(g, x - 12 + i * 12, y - hgt * 0.35 - ph * 28, 5 - ph * 3, 8 - ph * 4); g.fill();
     }
-    if (e.stunT > 0) { g.fillStyle = '#ffe96a'; g.font = '700 18px system-ui'; g.textAlign = 'center'; g.fillText('✶ ✶', x, y - hgt - 14); }
+    if (e.chainT > 0) drawChain(g, x, y - hgt * 0.38, sh);
+    if (e.starT > 0) markText(g, '★ ★ ★', x, y - hgt - 14, '#7cc8ff');
+    else if (e.stunT > 0 && !(e.chainT > 0)) { g.fillStyle = '#ffe96a'; g.font = '700 18px system-ui'; g.textAlign = 'center'; g.fillText('✶ ✶', x, y - hgt - 14); }
+    if (e.fever) for (var f = 0; f < 3; f++) { var fp = (clock * 3 + f / 3 + e.eid * 0.17) % 1; g.fillStyle = f % 2 ? '#ffd23f' : '#ff8a1e'; g.fillRect(x + Math.sin(f * 2.1 + e.eid) * sh * fp * 1.5 - 3, y - hgt * 0.5 - fp * 30, 6 - fp * 4, 6 - fp * 4); }
     var bw = big ? 90 : Math.max(30, e.r * CW * 1.7), by = y - hgt - (big ? 12 : 6);
     bar(g, x, by, bw, e.hp / e.max, '#ff4a3d');
     if (e.sh > 0) bar(g, x, by - 8, bw, e.sh / e.shMax, '#6ec8ff');
     if (e.mark) { g.fillStyle = '#b6f08a'; g.strokeStyle = '#123008'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + bw / 2 + 9, by - 6); g.lineTo(x + bw / 2 + 15, by + 3); g.lineTo(x + bw / 2 + 3, by + 3); g.closePath(); g.fill(); g.stroke(); }
     if (big) { g.font = '800 15px system-ui'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#000'; g.strokeText(e.name, x, by - 14); g.fillStyle = '#ffd0c8'; g.fillText(e.name, x, by - 14); }
+  }
+  /* kajdany: fioletowy łańcuch wokół wroga */
+  function drawChain(g, x, y, r) {
+    g.save();
+    for (var i = 0; i < 12; i++) {
+      var a = i / 12 * Math.PI * 2 + clock * 0.8, px = x + Math.cos(a) * (r + 6), py = y + Math.sin(a) * (r + 6) * 0.42;
+      g.beginPath(); g.ellipse(px, py, i % 2 ? 6.5 : 4, i % 2 ? 3.5 : 5, a + Math.PI / 2, 0, Math.PI * 2);
+      g.strokeStyle = '#170a26'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#c99aff'; g.lineWidth = 2.4; g.stroke();
+    }
+    g.restore();
   }
   function drawKeg(g, k) {
     var x = sx(k.x), y = sy(k.y) + 8;
@@ -407,6 +425,10 @@
     }
   }
   function drawFx(g, f) {
+    if (f.k === 'big') { drawBig(g, f); return; }
+    if (f.k === 'fall') { drawFall(g, f); return; }
+    if (f.k === 'small') { drawSmall(g, f); return; }
+    if (f.k === 'steam') { drawSteam(g, f); return; }
     var k = f.t / f.life, x = sx(f.x), y = sy(f.y);
     g.globalAlpha = Math.max(0, 1 - k);
     if (f.k === 'boom') { g.fillStyle = f.col; ellipse(g, x, y, f.max * CW * (0.4 + 0.6 * k), f.max * CW * (0.4 + 0.6 * k) * 0.75); g.globalAlpha *= 0.55; g.fill(); }
@@ -468,21 +490,26 @@
     }
   }
 
-  /* ---------- oznaczenia Z10 „Krąg z czasem” ---------- */
-  /* Wzmocnienie z zamku: krąg pod wieżą ubywa razem z czasem, nad wieżą procent. Spowolnienie od bossa: pełny fioletowy
-     krąg i procent pod wieżą. W Hardcore wzmocnienie ma barwy ognia i iskry. Poświata to szersza półprzezroczysta kreska,
-     bo rozmycie cienia na płótnie bardzo obciąża telefon. */
+  /* ---------- oznaczenia na planszy ---------- */
+  /* Spowolnienie od bossa: fioletowy krąg i procent pod wieżą. Chorąży: złoty krąg pod wieżą stojącą obok innej.
+     Przegrzanie: gdy wieże stygną, czerwony krąg i para. Poświata to szersza półprzezroczysta kreska, bo rozmycie cienia
+     na płótnie bardzo obciąża telefon. */
   function slowCut() { return Math.round((1 - GAME.BOSS_SLOW.rate) * 100); }
-  function marks() {
-    var s = S(), buff = !!(s && s.phase === 'wave' && s.buffT > 0);
-    /* przez ostatnie 2 s oznaczenia wzmocnienia migają */
-    var lit = buff && (s.buffT > 2 || Math.floor(clock * 6) % 2 === 1);
-    var list = !s || s.phase !== 'wave' ? [] : s.towers.map(function (t) { return { t: t, slow: GAME.slowed(t) }; }).filter(function (m) { return buff || m.slow; });
-    return { buff: buff, lit: lit, frac: buff ? clamp(s.buffT / (s.buffMax || s.buffT), 0, 1) : 0, list: list };
+  function hasAbility(id) { var s = S(); return !!(s && s.abil.indexOf(id) >= 0); }
+  function neighborOf(t) {
+    var mine = GAME.footprint(t);
+    return S().towers.some(function (o) {
+      if (o === t) return false;
+      return GAME.footprint(o).some(function (q) { return mine.some(function (p) { return Math.abs(p[0] - q[0]) <= 1 && Math.abs(p[1] - q[1]) <= 1; }); });
+    });
   }
-  function markRing(g, x, y, rx, ry, col, width, frac, halo) {
+  function marks() {
+    var s = S(), wave = !!(s && s.phase === 'wave'), cooling = wave && GAME.overheated(), banner = wave && hasAbility('chorazy');
+    var list = !wave ? [] : s.towers.map(function (t) { return { t: t, slow: GAME.slowed(t), banner: banner && neighborOf(t) }; }).filter(function (m) { return cooling || m.slow || m.banner; });
+    return { cooling: cooling, list: list };
+  }
+  function markRing(g, x, y, rx, ry, col, width, halo) {
     g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = width + 3.5; g.stroke();
-    g.beginPath(); g.ellipse(x, y, rx, ry, 0, Math.PI / 2, Math.PI / 2 + Math.PI * 2 * frac);
     if (halo) { g.strokeStyle = halo; g.lineWidth = width + 8; g.stroke(); }
     g.strokeStyle = col; g.lineWidth = width; g.stroke();
   }
@@ -498,40 +525,171 @@
     }
     g.globalAlpha = 1;
   }
+  function feet(t) {
+    var leg = t.type === 'legend', x = sx(t.c), y = sy(t.r) + 22, dx = leg && t.o === 'v' ? CW : 0, dy = leg && t.o !== 'v' ? CW : 0;
+    return leg ? [[x - dx, y - dy], [x + dx, y + dy]] : [[x, y]];
+  }
   /* pod wieżami; przy bramie krąg pod każdym filarem */
   function drawMarkRings(g, m) {
     var hc = S().hc;
     m.list.forEach(function (q) {
-      var t = q.t, leg = t.type === 'legend', x = sx(t.c), y = sy(t.r) + 22, dx = leg && t.o === 'v' ? CW : 0, dy = leg && t.o !== 'v' ? CW : 0;
-      (leg ? [[x - dx, y - dy], [x + dx, y + dy]] : [[x, y]]).forEach(function (p) {
-        if (q.slow) { var r = m.lit ? 33 : 45; markRing(g, p[0], p[1] - 4, r * 1.1, r * 0.56, hc ? '#b85cff' : '#a86bff', 5.5, 1); }
-        if (m.lit) markRing(g, p[0], p[1] - 2, 55, 29, hc ? '#ff8a1e' : '#ffd23f', 7.5, m.frac, hc ? 'rgba(255,90,0,.38)' : 'rgba(255,191,0,.32)');
+      feet(q.t).forEach(function (p) {
+        if (q.slow) markRing(g, p[0], p[1] - 4, 49, 25, hc ? '#b85cff' : '#a86bff', 5.5);
+        if (m.cooling) markRing(g, p[0], p[1] - 2, 44, 22, '#ff4a2a', 5, 'rgba(255,70,0,.35)');
+        else if (q.banner) markRing(g, p[0], p[1] - 2, 55, 29, hc ? '#ff8a1e' : '#ffd23f', 3.5, hc ? 'rgba(255,90,0,.3)' : '');
+        if (hc && q.banner) markEmbers(g, p[0], p[1], q.t.id * 1.7);
       });
     });
   }
   /* nad wieżami, żeby sąsiednie wieże nie zasłaniały napisów */
   function drawMarkLabels(g, m) {
-    var s = S(), more = Math.round(s.buff * 100);
+    var s = S();
     m.list.forEach(function (q) {
-      var t = q.t, a = ASSETS.s[t.type === 'legend' ? gateSprite(t) : towerSprite(t)], x = sx(t.c), y = sy(t.r) + 22;
+      var t = q.t, a = ASSETS.s[t.type === 'legend' ? gateSprite(t) : towerSprite(t)], x = sx(t.c), y = sy(t.r) + 22, top = Math.min(112, a ? a[6] * SPR : 60);
       if (q.slow) markText(g, '−' + slowCut() + '%', x, y + 27, s.hc ? '#f0c8ff' : '#e6d4ff');
-      if (!m.lit) return;
-      if (s.hc) markEmbers(g, x, y, t.id * 1.7);
-      markText(g, '+' + more + '%', x, y - Math.min(112, a ? a[6] * SPR : 60) - 4, s.hc ? '#ff8a1e' : '#ffd23f');
+      if (m.cooling) for (var i = 0; i < 3; i++) {
+        var ph = (clock * 1.3 + i / 3 + t.id * 0.21) % 1;
+        puffImage(g, 'puff', i + t.id, x - 16 + i * 16, y - top * 0.65 - ph * 44, 22 + ph * 30, 0.75 * (1 - ph), ph * 2 + i);
+      }
     });
   }
-  /* pierścień z czasem wokół przycisku umiejętności wzmacniającej */
-  function updateBuffRing() {
-    var el = $('buffring');
-    if (!el) return;
-    var m = marks(), s = S();
-    var state = m.buff ? Math.round(m.frac * 200) + '|' + Math.ceil(s.buffT) + '|' + (m.lit ? 1 : 0) : '';
-    if (cache.buffring === state) return;
-    cache.buffring = state;
-    el.className = state ? (m.lit ? 'on' : 'on blink') : '';
-    if (!state) return;
-    el.firstChild.style.background = 'conic-gradient(var(--ring) ' + (m.frac * 100).toFixed(1) + '%, #000b 0)';
-    el.lastChild.textContent = Math.ceil(s.buffT) + ' s';
+
+  /* ---------- wybuchy E5 „Wszystko naraz” (obrazki: Kenney, CC0; ruch liczy gra) ---------- */
+  var fxImg = {};
+  if (typeof EFEKTY !== 'undefined') Object.keys(EFEKTY).forEach(function (k) {
+    fxImg[k] = EFEKTY[k].map(function (src) { var im = new Image(); im.src = src; return im; });
+  });
+  function puffImage(g, set, i, x, y, size, alpha, rot) {
+    var list = fxImg[set];
+    if (!list || alpha <= 0) return;
+    var im = list[Math.abs(i | 0) % list.length];
+    if (!im.complete || !im.width) return;
+    g.save(); g.globalAlpha = Math.min(1, alpha); g.translate(x, y); if (rot) g.rotate(rot);
+    g.drawImage(im, -size / 2, -size / 2, size, size);
+    g.restore();
+  }
+  function noise(i) { var v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+  function seedOf(f) { if (f.seed === undefined) f.seed = Math.round(f.x * 31 + f.y * 77) % 97 + 1; return f.seed; }
+  function ringFx(g, x, y, u, dur, r, col, w) {
+    if (u < 0 || u > dur) return;
+    var k = u / dur, rr0 = r * (0.2 + 0.8 * Math.sqrt(k));
+    g.save(); g.globalAlpha = 1 - k; g.strokeStyle = col; g.lineWidth = w * (1 - k) + 2; ellipse(g, x, y + 8, rr0, rr0 * 0.62); g.stroke(); g.restore();
+  }
+  function debrisFx(g, x, y, u, n, col, seed, size) {
+    if (u < 0 || u > 0.9) return;
+    for (var i = 0; i < n; i++) {
+      var an = noise(seed + i) * 6.2832, sp = 95 + 170 * noise(seed + i + 40);
+      var px = x + Math.cos(an) * sp * u, py = y + Math.sin(an) * sp * u * 0.6 - 250 * u * (0.5 + noise(seed + i + 7)) + 440 * u * u, z = size * (0.6 + noise(seed + i + 3));
+      g.save(); g.globalAlpha = 1 - u / 0.9; g.translate(px, py); g.rotate(u * 14 + i); g.fillStyle = col; g.fillRect(-z / 2, -z / 2, z, z); g.restore();
+    }
+  }
+  function fireball(g, x, y, u, seed, k, soft) {
+    if (u < 0 || u > 0.65) return;
+    var p = u / 0.65;
+    if (!soft) puffImage(g, 'flash', Math.floor(u * 22), x, y - 8, (95 + 285 * u) * k, 1 - u / 0.16);
+    puffImage(g, 'boom', Math.floor(u * 14) + seed, x, y - 12 - 27 * p, (76 + 137 * Math.sqrt(p)) * k, 1.15 - p, seed * 2 + u);
+    puffImage(g, 'boom', Math.floor(u * 18) + seed + 4, x + 19, y - 23 - 34 * p, (50 + 99 * Math.sqrt(p)) * k, 0.9 - p, -u * 2);
+  }
+  function smokeFx(g, x, y, u, seed, dur, k) {
+    for (var j = 0; j < 4; j++) {
+      var s = u - j * 0.09;
+      if (s < 0 || u > dur) continue;
+      var p = s / (dur - j * 0.09);
+      puffImage(g, 'smoke', seed + j, x + (noise(seed * 9 + j) - 0.5) * 57 * k + 17 * p, y - 8 - 99 * p - j * 6, (49 + 91 * p) * k, 0.8 * (1 - p) * Math.min(1, s * 7), j + s * 0.7);
+    }
+  }
+  /* ślad na drodze leży pod wrogami */
+  function drawCrater(g, f) {
+    var x = sx(f.x), y = sy(f.y) + 12, k = f.what === 'anvil' ? 1.15 : 1;
+    g.save(); g.globalAlpha = 0.55 * Math.min(1, (f.life - f.t) / 0.8); g.fillStyle = '#1c120a'; g.strokeStyle = '#1c120a'; g.lineWidth = 4;
+    ellipse(g, x, y, 42 * k, 25 * k); g.fill();
+    for (var i = 0; i < 7; i++) {
+      var an = i * 0.9 + noise(i + seedOf(f)) * 0.4;
+      g.beginPath(); g.moveTo(x + Math.cos(an) * 27 * k, y + Math.sin(an) * 15 * k); g.lineTo(x + Math.cos(an) * (57 + 19 * noise(i + 5)) * k, y + Math.sin(an) * (34 + 11 * noise(i + 2)) * k); g.stroke();
+    }
+    g.restore();
+  }
+  function drawBig(g, f) {
+    var x = sx(f.x), y = sy(f.y), u = f.t, seed = seedOf(f), anvil = f.what === 'anvil', k = anvil ? 1.15 : 1, hc = S().hc;
+    ringFx(g, x, y, u, 0.45, 156 * k, hc ? '#ffae3a' : '#fff2c0', 19);
+    if (anvil) ringFx(g, x, y, u - 0.1, 0.5, 110, '#e8dcc4', 11);
+    smokeFx(g, x, y, u - 0.15, seed, 1.7, k);
+    fireball(g, x, y, u, seed, 1.1 * k, !cfg.fx);
+    debrisFx(g, x, y, u, 12, '#4a3a2a', seed * 17, 11);
+    debrisFx(g, x, y, u * 1.25, 8, '#ffb040', seed * 29 + 5, 8);
+    if (anvil && u < 1) drawAnvil(g, x, y + 6 + Math.max(0, 0.12 - u) * 60, 1, Math.min(1, (1 - u) * 3));
+  }
+  function drawAnvil(g, x, y, k, alpha) {
+    g.save(); g.globalAlpha = alpha; g.translate(x - 46 * k, y - 72 * k); g.scale(3.9 * k, 3.9 * k);
+    var p = new Path2D(SYM.kowadlo[0]);
+    g.lineJoin = 'round'; g.lineWidth = 1.6; g.strokeStyle = '#0d0f12'; g.stroke(p); g.fillStyle = '#5d6872'; g.fill(p);
+    g.fillStyle = '#aab6c0'; g.fillRect(3, 6, 12, 1.3);
+    g.restore();
+  }
+  /* głaz albo kowadło spada: cień rośnie, rzecz widać w ostatnich 0,6 s */
+  function drawFall(g, f) {
+    var k = (f.t - (f.life - 0.6)) / 0.6, x = sx(f.x), y = sy(f.y);
+    var grow = clamp(f.t / f.life, 0, 1), anvil = f.what === 'anvil';
+    g.save(); g.globalAlpha = 0.18 + 0.3 * grow; g.fillStyle = '#000'; ellipse(g, x, y + 12, (anvil ? 22 : 12) + 30 * grow, (anvil ? 12 : 7) + 15 * grow); g.fill(); g.restore();
+    if (k < 0 || k > 1) return;
+    if (anvil) { drawAnvil(g, x, y + 6 - 330 * (1 - k * k), 1, Math.min(1, k * 4)); return; }
+    var px = x - 210 * (1 - k), py = y - 400 * (1 - k * k) - 57 * Math.sin(k * Math.PI);
+    g.save(); g.translate(px, py); g.rotate(k * 9); g.beginPath();
+    [[21, 0], [11, 17], [-11, 15], [-21, -2], [-8, -19], [13, -15]].forEach(function (p, i) { g[i ? 'lineTo' : 'moveTo'](p[0], p[1]); });
+    g.closePath(); g.fillStyle = '#8a8074'; g.fill(); g.strokeStyle = '#332c24'; g.lineWidth = 4.5; g.stroke(); g.restore();
+  }
+  /* mały wybuch (częsty): ogień i trochę dymu, bez wstrząsu i błysku */
+  function drawSmall(g, f) {
+    var x = sx(f.x), y = sy(f.y), k = clamp((f.r || 0.6) * 0.9, 0.35, 0.8), seed = seedOf(f);
+    fireball(g, x, y, f.t, seed, k, true);
+    smokeFx(g, x, y, f.t - 0.08, seed, 0.4, k * 0.7);
+    debrisFx(g, x, y, f.t * 1.6, 5, '#ffb040', seed * 7, 6);
+  }
+  function drawSteam(g, f) {
+    var x = sx(f.x), y = sy(f.y), u = f.t / f.life, big = f.big ? 1.25 : 1, seed = seedOf(f);
+    ringFx(g, x, y, f.t, 0.45, 75 * big, S().hc ? '#ffb340' : '#fff', 9);
+    for (var j = 0; j < 6; j++) {
+      var p = clamp(u * 1.25 - j * 0.05, 0, 1);
+      puffImage(g, 'puff', seed + j, x + (noise(seed + j * 3) - 0.5) * 60 * big, y + 14 - p * (70 + 60 * noise(j + seed)) * big, (34 + 60 * p) * big, 0.9 * (1 - p), j + p);
+    }
+  }
+  /* wstrząs i błysk przy dużym wybuchu; wyłącznik „Wstrząsy i błyski” w Ustawieniach */
+  function shakeNow(s) {
+    var amp = 0, flash = 0;
+    if (cfg.fx) s.fx.forEach(function (f) {
+      if (f.k !== 'big') return;
+      if (f.t < 0.28) amp = Math.max(amp, 11 * (1 - f.t / 0.28));
+      if (f.t < 0.14) flash = Math.max(flash, 0.26 * (1 - f.t / 0.14));
+    });
+    return { x: amp ? Math.sin(clock * 93) * amp : 0, y: amp ? Math.cos(clock * 121) * amp * 0.7 : 0, flash: flash };
+  }
+  /* złota kopuła nad zamkiem (Ostatni bastion) */
+  function drawBastion(g, cx, cy, left) {
+    var pulse = 0.5 + 0.5 * Math.sin(clock * 6), hc = S().hc;
+    g.save();
+    g.beginPath(); g.ellipse(cx, cy + 40, 112, 150, 0, Math.PI, Math.PI * 2); g.ellipse(cx, cy + 40, 112, 36, 0, 0, Math.PI); g.closePath();
+    g.fillStyle = hc ? 'rgba(255,120,20,.20)' : 'rgba(255,214,70,.18)'; g.fill();
+    g.strokeStyle = hc ? '#ff9a2a' : '#ffe27a'; g.lineWidth = 3 + 2 * pulse; g.stroke();
+    markText(g, Math.ceil(left) + ' s', cx - 134, cy + 26, '#ffe38a');
+    g.restore();
+  }
+  /* krąg celowania (D5): pod palcem przy przeciąganiu, zielony błysk po zwykłym stuknięciu */
+  function drawAim(g) {
+    var s = S();
+    if (aimFlash && now() - aimFlash.at > 0.55) aimFlash = null;
+    var show = aim && aim.moved && aim.cell ? { x: aim.cell.x, y: aim.cell.y, r: aim.r, auto: false } : aimFlash ? { x: aimFlash.x, y: aimFlash.y, r: aimFlash.r, auto: true } : null;
+    if (!show) return;
+    var x = sx(show.x), y = sy(show.y), R = show.r * CW, col = show.auto ? '#8dff8d' : s.hc ? '#ffae3a' : '#ffe27a';
+    g.save();
+    g.fillStyle = show.auto ? 'rgba(120,255,120,.16)' : s.hc ? 'rgba(255,106,0,.22)' : 'rgba(255,226,122,.2)';
+    ellipse(g, x, y, R, R); g.fill();
+    g.setLineDash([16, 12]); g.lineDashOffset = -clock * 48; g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.45)'; g.stroke();
+    g.lineWidth = 5; g.strokeStyle = col; g.stroke(); g.setLineDash([]);
+    g.fillStyle = col; ellipse(g, x, y, 6, 6); g.fill();
+    s.enemies.forEach(function (e) {
+      if (!e.dead && Math.hypot(e.x - show.x, e.y - show.y) <= show.r + e.r) { g.strokeStyle = show.auto ? '#8dff8d' : '#fff'; g.lineWidth = 4; ellipse(g, sx(e.x), sy(e.y) + FOOT, 25, 13); g.stroke(); }
+    });
+    g.restore();
   }
 
   function draw() {
@@ -542,14 +700,16 @@
     baseDirty = !sel;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!s || !ground) { ctx.fillStyle = '#1b2430'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
-    ctx.drawImage(ground, 0, 0);
-    ctx.setTransform(K, 0, 0, K, L.ox * K, L.oy * K);
+    var shake = shakeNow(s);
+    if (shake.x || shake.y) { ctx.fillStyle = s.theme.ground[0]; ctx.fillRect(0, 0, cv.width, cv.height); }
+    ctx.drawImage(ground, shake.x * K, shake.y * K);
+    ctx.setTransform(K, 0, 0, K, (L.ox + shake.x) * K, (L.oy + shake.y) * K);
     ctx.textBaseline = 'alphabetic';
     s.patches.forEach(function (p) {
       ctx.fillStyle = p.kind === 'fire' ? 'rgba(255,110,30,.45)' : p.kind === 'ice' ? 'rgba(150,220,255,.5)' : 'rgba(130,230,70,.45)';
       ellipse(ctx, sx(p.x), sy(p.y) + 12, 38, 24); ctx.fill();
     });
-    if (s.zone) { ctx.fillStyle = 'rgba(140,210,255,.18)'; ctx.strokeStyle = 'rgba(170,225,255,.8)'; ctx.lineWidth = 3; ellipse(ctx, sx(s.zone.x), sy(s.zone.y), s.zone.r * CW, s.zone.r * CW); ctx.fill(); ctx.stroke(); }
+    s.fx.forEach(function (f) { if (f.k === 'big') drawCrater(ctx, f); });
     /* podpowiedzi miejsc podczas stawiania */
     var placing = drag && drag.moved ? drag : buildType ? { type: buildType } : null;
     var type = placing ? (placing.tower ? placing.tower.type : placing.type) : null;
@@ -591,10 +751,13 @@
     list.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.f(); });
     drawMarkLabels(ctx, mk);
     if (ghost) { if (ghost.type === 'legend') drawGate(ctx, ghost, 0.66); else drawTower(ctx, ghost, sx(ghost.c), sy(ghost.r) + 22, 0.62); }
+    if (s.bastionT > 0) drawBastion(ctx, cx, cy, s.bastionT);
     s.saws.forEach(function (w) { if (w.x !== undefined) drawSaw(ctx, w); });
     s.shots.forEach(function (sh) { drawShot(ctx, sh); });
     s.fx.forEach(function (f) { drawFx(ctx, f); });
+    drawAim(ctx);
     if (s.theme.dark) { ctx.fillStyle = 'rgba(10,18,52,.16)'; ctx.fillRect(-L.ox, -L.oy, L.ew, L.eh); }
+    if (shake.flash) { ctx.fillStyle = 'rgba(255,' + (s.hc ? '150,60,' : '236,190,') + shake.flash.toFixed(3) + ')'; ctx.fillRect(-L.ox - 20, -L.oy - 20, L.ew + 40, L.eh + 40); }
     /* HP zamku */
     /* gdy zamek stoi wysoko, pasek HP schodzi pod niego, żeby nie schował się pod napisem o bossie */
     var low = L.by + (cy - 134) * L.k < 40, hy = low ? cy + 82 : cy - 112;
@@ -603,13 +766,50 @@
     drawSelected();
   }
 
+  /* ---------- ikony umiejętności i kart: styl C5 „Neon”, kolor oznacza rodzaj ---------- */
+  var SYM = {   /* 24x24: [wypełnienie, kreska] */
+    choragiew: ['M4.500 2H7v20H4.500zM8 3.500h13L17.500 8l3.500 4.500H8z', ''],
+    gwiazdy: ['M8 3l1.700 4.300L14 9l-4.300 1.700L8 15l-1.700-4.300L2 9l4.300-1.700zM17.500 11l1.200 3.300L22 15.500l-3.300 1.200-1.200 3.300-1.200-3.300L13 15.500l3.300-1.200zM17 2.500l.8 2.200 2.200.8-2.200.8L17 8.500l-.8-2.200L14 5.500l2.200-.8z', ''],
+    lancuch: ['', 'M9 15l6-6M10.800 6.600l2-2a4.200 4.200 0 0 1 6 6l-2 2M13.200 17.400l-2 2a4.200 4.200 0 0 1-6-6l2-2'],
+    glaz: ['M15.500 9.500l5 3 .5 5.500-4.500 4-6-1.500-2-5.500 2.500-4.500z', 'M2.500 3.500l6 6M2.500 10L6 13.500M9 3l3.500 3.500'],
+    tarcza: ['M12 2l9 3.200V11c0 5.800-3.900 9.400-9 11-5.100-1.600-9-5.200-9-11V5.200z', ''],
+    plomien: ['M12 2c1 3.500 6.500 6.500 6.500 12.500a6.500 6.500 0 0 1-13 0c0-2.500 1.200-4.500 2.700-5.800-.1 1.8.6 3 1.800 3.600C9 8.500 10.500 5 12 2zm.2 11.500c-1.700 2-2.700 3.200-2.700 4.700a2.700 2.700 0 0 0 5.400 0c0-1.500-1-2.700-2.700-4.700z', ''],
+    para: ['', 'M7 21c-2-2.5 2-4 0-7s2-4.500 0-7.500M12.500 21c-2-3 2-5 0-8.500s2-5.500 0-9M18 21c-2-2.500 2-4 0-7s2-4.500 0-7.500'],
+    iskry: ['M12 1.500l2 7 7-2.500-4.500 6 6 4-7.500.5 1 6.500-4-5.500-4 5.500 1-6.500L1.500 16l6-4L3 6l7 2.500z', ''],
+    kowadlo: ['M2 5.500h14v1.800c2 0 4-.6 6-1.800-.8 4.200-3.600 6.500-7 6.500v3l3 5.500H6l3-5.500v-3C5.600 12 2.800 9.700 2 5.500z', ''],
+    zawor: ['', 'M12 12m-7.500 0a7.500 7.500 0 1 0 15 0a7.500 7.500 0 1 0-15 0M12 4.500v15M4.500 12h15M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0'],
+    serce: ['M12 21C5 15.600 2 12.200 2 8.200 2 5.300 4.300 3 7.200 3c2 0 3.800 1.100 4.800 2.800C13 4.100 14.800 3 16.800 3 19.700 3 22 5.300 22 8.200c0 4-3 7.400-10 12.800z', ''],
+    grot: ['M21 3l-3 9-2.500-3.500L5.500 18.500 7 20H3v-4l1.500 1.500L14.500 7.500 11 5z', ''],
+    mur: ['M2 5h9v4H2zM13 5h9v4h-9zM2 10.500h4v4H2zM8 10.500h9v4H8zM19 10.500h3v4h-3zM2 16h9v4H2zM13 16h9v4h-9z', ''],
+    zloto: ['M12 2.500a9.500 9.500 0 1 1 0 19a9.500 9.500 0 1 1 0-19zM10.800 7v1.600c-1.500.4-2.300 1.400-2.300 2.700 0 2.900 4.800 2 4.800 3.600 0 .5-.5.900-1.400.9-1 0-2-.3-2.800-.9l-.7 1.800c.7.5 1.500.8 2.400.9V19h2.100v-1.500c1.600-.4 2.500-1.500 2.500-2.900 0-3-4.800-2.100-4.800-3.600 0-.5.5-.8 1.200-.8.8 0 1.700.3 2.4.7l.7-1.800c-.6-.4-1.3-.6-2-.7V7z', ''],
+    mlot: ['M3 8l5-5 6 2 4 4-3 3-3-3-1 1 11 11-2.500 2.500-11-11-1 1z', ''],
+    tempo: ['M14 2L4 13.500h6.500L9 22l11-13h-7z', ''],
+    miecze: ['', 'M4 4l11 11M20 4L9 15M6.500 13.500l4 4M17.500 13.500l-4 4M8.500 15.500l-4 4M15.500 15.500l4 4'],
+    luneta: ['', 'M10 10m-6.500 0a6.500 6.500 0 1 0 13 0a6.500 6.500 0 1 0-13 0M15 15l6 6M10 7v6M7 10h6'],
+    zegar: ['', 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5.500l4 2'],
+    sakiewka: ['M9 3h6l-1.500 4C18 9 20.500 13 20.500 16.500c0 3-2.500 4.500-8.500 4.500s-8.500-1.500-8.500-4.500C3.500 13 6 9 10.500 7z', ''],
+    ksiega: ['', 'M12 6c-2-1.800-5-2-9-1.500v14c4-.5 7-.3 9 1.5 2-1.800 5-2 9-1.500v-14c-4-.5-7-.3-9 1.500zM12 6v14'],
+    pila: ['M12 3l2 3 3.500-1v3.500L21 10l-2.500 2.500L21 15l-3.500 1.500V20L14 19l-2 3-2-3-3.500 1v-3.500L3 15l2.500-2.500L3 10l3.500-1.500V5L10 6zM12 9.500a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', '']
+  };
+  var CARD_COL = '#b9cbdb';
+  function symSVG(name) {
+    var s = SYM[name] || SYM.gwiazdy;
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (s[0] ? '<path d="' + s[0] + '" fill="currentColor" fill-rule="evenodd"/>' : '') +
+      (s[1] ? '<path d="' + s[1] + '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' : '') + '</svg>';
+  }
+  function typeCol(a) { return a ? DATA.SKILL_TYPES[a.type].col : CARD_COL; }
+  function neon(col, ico) { return '<span class="neon" style="--k:' + col + '">' + symSVG(ico) + '</span>'; }
+  function isAura(a) { return a.type === 'tw' || a.type === 'ew'; }
+  function badgeOf(a) { return isAura(a) ? '<u>∞</u>' : a.aim ? '<u class="aimb">🎯</u>' : ''; }
+  /* i-ta zdobyta umiejętność (miejsce na pasku) */
+  function slotAbility(i) { var s = S(); return s && s.abil[i] ? GAME.ability(s.abil[i]) : null; }
+
   /* ---------- HUD ---------- */
   var cache = {};
   function setHTML(id, html) { if (cache[id] !== html) { cache[id] = html; $(id).innerHTML = html; return true; } return false; }
   function setText(id, t) { if (cache['t' + id] !== t) { cache['t' + id] = t; $(id).textContent = t; } }
   function types() { return S().f.tw.concat(['legend']); }
   function tName(type) { return GAME.towerName(type); }
-  var SKILL_ICO = { q: '🏹', e: '🛡', r: '👑' };
   function initPanel() {
     cache = {};
     var box = $('towers');
@@ -628,18 +828,27 @@
     thumb($('twbtn').getElementsByTagName('canvas')[0], 't_' + S().f.id + '_' + S().f.tw[0]);
     var sk = $('skills');
     sk.innerHTML = '';
-    ['q', 'e', 'r'].forEach(function (k) {
+    [0, 1, 2].forEach(function (i) {
       var b = document.createElement('button');
-      b.className = 'sk'; b.id = 'sk-' + k;
-      b.innerHTML = '<i></i><em></em>';
-      b.addEventListener('pointerdown', function (ev) { holdStart(ev, function () { return skillTip(k, b); }); });
-      if (k === 'r') { var ring = document.createElement('div'); ring.id = 'buffring'; ring.innerHTML = '<i></i><b></b>'; sk.appendChild(ring); }
-      b.addEventListener('click', function () {
-        if (!canControl()) return;
-        if (!GAME.skill(k)) hint(GAME.skillName(k) + ': ' + (S().castle.sk[k] ? (S().phase === 'wave' ? 'odnawia się' : 'działa w czasie fali') : 'dostaniesz za awans zamku'));
-      });
+      b.className = 'sk empty'; b.id = 'sk-' + i;
+      b.addEventListener('pointerdown', function (ev) { slotDown(ev, i, b); });
+      b.addEventListener('click', function () { slotClick(i); });
       sk.appendChild(b);
     });
+  }
+  function updateSkills(s) {
+    for (var i = 0; i < DATA.ABILITY_SLOTS; i++) {
+      var b = $('sk-' + i), a = slotAbility(i);
+      var html = a ? '<s></s>' + neon(typeCol(a), a.ico) + '<i></i>' + badgeOf(a) + '<small>' + a.n + '</small>' : '<s></s>';
+      if (cache['sk' + i] !== html) { cache['sk' + i] = html; b.innerHTML = html; b.setAttribute('aria-label', a ? a.n : 'Puste miejsce na umiejętność'); }
+      var cd = a && a.cd ? s.castle.cd[a.id] || 0 : 0;
+      var cls = 'sk' + (a ? isAura(a) ? ' aura' : ' act' + (s.phase !== 'wave' || cd > 0 ? ' off' : '') : ' empty');
+      if (b.className.replace(' over', '') !== cls) b.className = cls + (b.classList.contains('over') ? ' over' : '');
+      if (a && a.cd) {
+        var c = b.querySelector('i'), part = Math.round(100 * Math.min(1, cd / GAME.skillCd(a.id))), key = part + '|' + Math.ceil(cd);
+        if (c.getAttribute('data-k') !== key) { c.setAttribute('data-k', key); c.style.background = cd > 0 ? 'conic-gradient(#000a ' + part + '%, #0000 0)' : ''; c.textContent = cd > 0 ? Math.ceil(cd) : ''; }
+      }
+    }
   }
   /* drabinka fal w poziomie: bossowie wyżsi, bieżąca fala z numerem */
   function ladderHTML() {
@@ -670,13 +879,7 @@
       var cls = 'tb' + (type === 'legend' ? ' leg' : '') + (locked ? ' lock off' : why ? ' off' : '');
       if (b.className !== cls) b.className = cls;
     });
-    ['q', 'e', 'r'].forEach(function (k) {
-      var b = $('sk-' + k), lv = s.castle.sk[k], cd = s.castle.cd[k];
-      var html = (lv ? SKILL_ICO[k] : '🔒') + '<span>' + GAME.skillName(k) + (lv > 1 ? ' ' + lv : '') + '</span>';
-      if (cache['sk' + k] !== html) { cache['sk' + k] = html; b.lastChild.innerHTML = html; }
-      b.firstChild.style.background = cd > 0 ? 'conic-gradient(#000b ' + Math.round(100 * Math.min(1, cd / GAME.skillCd(k))) + '%, transparent 0)' : '';
-      b.classList.toggle('off', !(lv && s.phase === 'wave' && cd <= 0));
-    });
+    updateSkills(s);
     $('star').style.display = s.castle.pending && !modal ? 'block' : 'none';
     setText('starn', '' + s.castle.pending);
     updateGo();
@@ -684,7 +887,7 @@
     updateGlow();
   }
 
-  var COVERS = ['stats', 'ladder', 'boss', 'sk-q', 'sk-e', 'sk-r', 'twbtn', 'go'];
+  var COVERS = ['stats', 'ladder', 'boss', 'sk-0', 'sk-1', 'sk-2', 'twbtn', 'go'];
   /* miejsca dla ★ (od prawej i od dołu): pierwsze obok przycisku fali, pozostałe, gdy tam stoi wieża */
   var STAR_SPOTS = [[117, 26], [22, 208], [120, 108], [200, 26]];
   function revealTowers() {
@@ -1014,6 +1217,69 @@
     updatePanel();
   });
 
+  /* ---------- celowanie D5: stuknięcie = gra celuje sama, przeciągnięcie = ręcznie, przytrzymanie 1 s = opis ---------- */
+  function slotDown(ev, i, button) {
+    var a = slotAbility(i);
+    if (!a) return;
+    holdStart(ev, function () { aim = null; return skillTip(i, button); });
+    if (!a.aim || !canControl() || !GAME.skillReady(a.id)) return;
+    aim = { id: a.id, r: a.aim.r, pointer: ev.pointerId, x: ev.clientX, y: ev.clientY, moved: false, cell: null, inCorner: false, name: a.n };
+    try { button.releasePointerCapture(ev.pointerId); } catch (e) { }
+    ev.preventDefault();
+  }
+  function slotClick(i) {
+    if (!canControl()) return;
+    var a = slotAbility(i);
+    if (!a) { hint('Umiejętność dostaniesz za awans zamku (★).'); return; }
+    if (isAura(a)) { hint(a.n + ': aura, działa cały czas. Przytrzymaj, żeby zobaczyć opis.'); return; }
+    if (a.aim && GAME.skillReady(a.id)) return;                  // celowaną obsługuje puszczenie palca
+    if (!GAME.skill(a.id)) hint(a.n + ': ' + whyNot(a));
+    updatePanel();
+  }
+  function whyNot(a) { return S().phase !== 'wave' ? 'działa w czasie fali' : S().castle.cd[a.id] > 0 ? 'odnawia się' : 'teraz nie ma na kogo jej użyć'; }
+  /* punkt planszy (w kratkach) pod kręgiem: krąg jest nad palcem jak podgląd wieży */
+  function aimPoint(clientX, clientY) {
+    var p = toStage(clientX, clientY), y = p.y - liftAt(p.y);
+    var bx = (p.x - L.bx) / L.k, by = (y - L.by) / L.k;
+    return { x: clamp((bx - CW / 2) / CW, -0.4, 15.4), y: clamp((by - TOP - CW / 2) / CW, -0.4, 8.4) };
+  }
+  function aimMove(ev) {
+    if (!aim || ev.pointerId !== aim.pointer) return;
+    setFinger(ev);
+    if (!aim.moved && Math.hypot(ev.clientX - aim.x, ev.clientY - aim.y) > 10) { aim.moved = true; holdCancel(); setDrawer(false); SFX.buzz('pick'); }
+    if (!aim.moved) return;
+    var inCorner = overCancel(finger);
+    if (inCorner && !aim.inCorner) SFX.buzz('corner');
+    aim.inCorner = inCorner;
+    aim.cell = inCorner ? null : aimPoint(ev.clientX, ev.clientY);
+  }
+  function aimUp(ev) {
+    if (!aim || ev.pointerId !== aim.pointer) return;
+    var d = aim;
+    setFinger(ev);
+    ghostUntil = now() + 0.45;                                    // po puszczeniu nie ma „kliknięcia” w to, co jest pod palcem
+    aim = null;
+    if (!canControl()) return;
+    if (d.moved) {
+      if (overCancel(finger)) { SFX.buzz('cancel'); return; }
+      if (!GAME.skill(d.id, aimPoint(ev.clientX, ev.clientY))) hint(d.name + ': ' + whyNot(GAME.ability(d.id)));
+    } else {
+      var at = GAME.autoAim(d.id);
+      if (at && GAME.skill(d.id, at)) aimFlash = { x: at.x, y: at.y, r: d.r, at: now() };
+      else hint(d.name + ': ' + whyNot(GAME.ability(d.id)));
+    }
+    updatePanel();
+  }
+  function updateAim() {
+    if (aim && (modal || !S() || S().result || S().phase !== 'wave' || sel || isOpen())) aim = null;
+    var on = !!(aim && aim.moved);
+    stageEl.classList.toggle('aiming', on);
+    if (!on) return;
+    setText('chip', aim.name + (aim.inCorner ? ' · puść, żeby anulować' : ' · puść, żeby strzelić'));
+    var active = cornerAt(finger);
+    for (var i = 0; i < 4; i++) { var el = $('cnr' + i); if (el) el.classList.toggle('on', i === active); }
+  }
+
   /* ---------- zapis ---------- */
   function persist() { var s = GAME.save(); if (s) store(SAVE, s); }
   function startWave() {
@@ -1025,8 +1291,8 @@
 
   /* ---------- okna ---------- */
   var introT = null;
-  function show(html, kind, full) { modal = kind; $('box').innerHTML = html; $('ov').className = 'on' + (full ? ' full' : ''); $('ov').scrollTop = 0; updateGlow(); }
-  function hide() { modal = null; $('ov').className = ''; updatePanel(); }
+  function show(html, kind, full) { modal = kind; stageEl.classList.toggle('lvopen', kind === 'castle'); $('box').innerHTML = html; $('ov').className = 'on' + (full ? ' full' : ''); $('ov').scrollTop = 0; updateGlow(); }
+  function hide() { modal = null; stageEl.classList.remove('lvopen'); $('ov').className = ''; updatePanel(); }
   function pathKey() { return '<div class="legend-key">' + DATA.PATH_IDS.map(function (id) { return '<span style="border-color:' + DATA.PATHS[id].col + '">' + DATA.PATHS[id].n + '</span>'; }).join('') + '</div>'; }
 
   /* logo studia „mAInIAc dev” (M10): z lewej złącza, z prawej mózg. Złącza i litery AI IA zapalają się jak żarówka
@@ -1158,10 +1424,11 @@
     return '<button class="setrow' + (on ? ' on' : '') + '" data-a="' + key + '" style="top:' + top + 'px" aria-pressed="' + on + '"><i>' + ico + '</i>' + label + '<em>' + (on ? 'włączone' : 'wyłączone') + '</em></button>';
   }
   function settingsScreen() {
-    subScreen('settings', 'Ustawienia', '<label class="setrow nickrow" style="top:100px"><i>👤</i>Nick<input id="nick" maxlength="' + NICK_MAX + '" placeholder="Anonim" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + cfg.nick + '"></label>' +
-      setRow('sound', '🔊', 'Dźwięk', 142) + setRow('vib', '📳', 'Wibracje', 184) + setRow('share', '🌍', 'Wysyłaj wyniki do rankingu', 226) +
-      '<button class="setrow" data-a="help" style="top:268px"><i>❓</i>Jak grać<em>›</em></button>' +
-      (APP ? '' : '<button class="setrow" data-a="full" style="top:310px"><i>⛶</i>Pełny ekran<em>›</em></button>'));
+    subScreen('settings', 'Ustawienia', '<label class="setrow nickrow" style="top:96px"><i>👤</i>Nick<input id="nick" maxlength="' + NICK_MAX + '" placeholder="Anonim" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + cfg.nick + '"></label>' +
+      setRow('sound', '🔊', 'Dźwięk', 133) + setRow('vib', '📳', 'Wibracje', 170) + setRow('fx', '💥', 'Wstrząsy i błyski', 207) +
+      (net() ? setRow('share', '🌍', 'Wysyłaj wyniki do rankingu', 244) : '<div class="setrow setnote" style="top:244px"><i>🧪</i>Wersja testowa: wyniki zostają w telefonie</div>') +
+      '<button class="setrow" data-a="help" style="top:281px"><i>❓</i>Jak grać<em>›</em></button>' +
+      (APP ? '' : '<button class="setrow" data-a="full" style="top:318px"><i>⛶</i>Pełny ekran<em>›</em></button>'));
   }
   /* nick trafia do HTML, więc znaki specjalne odpadają */
   var NICK_MAX = ONLINE.NICK_MAX, cleanNick = ONLINE.cleanNick;
@@ -1180,7 +1447,7 @@
   }
   function shownNick() { return cfg.nick.trim() || 'Anonim'; }
   function authorsScreen() {
-    subScreen('authors', 'Autorzy', '<div class="credits"><b class="studio">m<i>AI</i>n<i>IA</i>c dev</b><b>Claudiusz Sonnet V Wielki</b><span>Grafiki: KayKit, Kay Lousberg (licencja CC0)</span></div>');
+    subScreen('authors', 'Autorzy', '<div class="credits"><b class="studio">m<i>AI</i>n<i>IA</i>c dev</b><b>Claudiusz Sonnet V Wielki</b><span>Grafiki: KayKit, Kay Lousberg (licencja CC0)<br>Wybuchy i dym: Kenney, kenney.nl (licencja CC0)</span></div>');
   }
   /* Ranking: szkic R6 „Złoto, srebro, brąz” z kapsułą H5 (fala, serce z HP, czas). Lista publiczna z online.js. */
   var HEART = 'M12 21.4C12 21.4 1.8 15.2 1.8 8.4 1.8 5.3 4.2 3 7.2 3 9.2 3 11 4.1 12 5.9 13 4.1 14.8 3 16.8 3 19.8 3 22.2 5.3 22.2 8.4 22.2 15.2 12 21.4 12 21.4Z';
@@ -1241,7 +1508,7 @@
       html = '<div class="rempty">' + text + '</div>';
     }
     var waiting = all && netState !== 'loading' ? ONLINE.queue().length : 0;
-    $('rstat').textContent = !all ? 'zapisane w telefonie' : waiting ? 'czeka na wysłanie: ' + waiting : netState === 'loading' ? 'pobieram…'
+    $('rstat').textContent = !all ? (net() ? 'zapisane w telefonie' : 'test: tylko ten telefon') : waiting ? 'czeka na wysłanie: ' + waiting : netState === 'loading' ? 'pobieram…'
       : netState === 'fail' ? (pub ? 'brak sieci, z ' + when(pub.at, true) : 'brak połączenia') : pub ? 'stan z ' + when(pub.at, false) : '';
     $('rlist').innerHTML = html;
     Array.prototype.forEach.call($('rlist').querySelectorAll('canvas[data-th]'), function (c) { thumb(c, c.getAttribute('data-th')); });
@@ -1258,9 +1525,10 @@
     var ids = Object.keys(DATA.DIFF);
     if (modal !== 'rank') visitBase = readSeen();                          // nowe otwarcie rankingu; zmiana zakładki to to samo otwarcie
     rankTab = DATA.DIFF[tab] ? tab : DATA.DIFF[pick.diff] ? pick.diff : 'normal';
+    if (!net()) rankSrc = 'mine';
     var hot = !!DATA.DIFF[rankTab].hc;
     var html = HEART_FIRE + '<button class="rback" data-a="tomenu">‹ Wstecz</button><div class="rtitle">Ranking</div>' +
-      '<button class="rsrc" data-a="rsrc" aria-label="Zmień listę: wszyscy gracze albo ten telefon">' + (rankSrc === 'all' ? '🌍 Wszyscy' : '📱 Mój telefon') + ' ⇄</button><div class="rsub" id="rstat"></div>';
+      (net() ? '<button class="rsrc" data-a="rsrc" aria-label="Zmień listę: wszyscy gracze albo ten telefon">' + (rankSrc === 'all' ? '🌍 Wszyscy' : '📱 Mój telefon') + ' ⇄</button>' : '') + '<div class="rsub" id="rstat"></div>';
     ids.forEach(function (k, i) {
       html += '<button class="rtab' + (k === rankTab ? ' on' : '') + (DATA.DIFF[k].hc ? ' rhc' : '') + '" data-rt="' + k + '" aria-pressed="' + (k === rankTab) + '" style="left:' + (430 + i * 119) + 'px">' + (DATA.DIFF[k].hc ? '☠ <b class="fire">' + DATA.DIFF[k].n + '</b>' : DATA.DIFF[k].n) + '</button>';
     });
@@ -1349,6 +1617,7 @@
   }
 
   /* wybór zamku (szkic E3): 8 kafelków po lewej, po prawej szczegóły wybranego; w Hardcore dochodzi żar */
+  function ready(fid) { return !!(DATA.ABILITIES[fid] || []).length; }
   function chips(cls, list) { return '<div class="' + cls + '">' + list.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>'; }
   function detailHTML() {
     var f = DATA.FACTIONS.filter(function (x) { return x.id === pick.faction; })[0];
@@ -1357,7 +1626,8 @@
       '<h2 style="color:' + f.col + '">' + f.n + '</h2><p class="fdtrait">' + f.trait + '</p>' +
       '<em>Wieże</em>' + chips('fdtw', f.tw.map(function (t) { return f.tn[t]; })) +
       '<em>Brama (od fali 15)</em>' + chips('fdgate', ['★ ' + f.leg.n]) +
-      '<em>Umiejętności zamku</em>' + chips('fdsk', ['q', 'e', 'r'].map(function (k) { return f.sk[k]; })) +
+      '<em>Umiejętności zamku: zdobywasz ' + DATA.ABILITY_SLOTS + ' z 5</em>' + (ready(f.id) ? '<div class="fdsk">' + DATA.ABILITIES[f.id].map(function (a) { return '<span>' + neon(typeCol(a), a.ico) + '<b>' + a.n + '</b></span>'; }).join('') + '</div>'
+        : '<p class="fdsoon">Nowe umiejętności tego zamku będą wkrótce. W tej wersji testowej zagrasz Koroną albo Kuźnią.</p>') +
       '<p class="hpl">🔥 start: 1 / ' + (20 + (f.hp || 0)) + ' HP</p></div>';
   }
   function paintDetail() {
@@ -1372,14 +1642,14 @@
     var hc = pick.diff === 'hardcore';
     var html = '<canvas id="menubg"></canvas><div class="shade"></div><div class="sel915"><h1>Wybierz zamek</h1>';
     DATA.FACTIONS.forEach(function (f, i) {
-      html += '<button class="fc' + (pick.faction === f.id ? ' on' : '') + '" data-f="' + f.id + '" aria-label="' + f.n + '" style="left:' + (14 + (i % 2) * 122) + 'px;top:' + (52 + (i >> 1) * 74) + 'px"><canvas width="196" height="120" data-th="castle_' + f.id + '"></canvas><i style="background:' + f.col + '"></i></button>';
+      html += '<button class="fc' + (pick.faction === f.id ? ' on' : '') + (ready(f.id) ? '' : ' soon') + '" data-f="' + f.id + '" aria-label="' + f.n + '" style="left:' + (14 + (i % 2) * 122) + 'px;top:' + (52 + (i >> 1) * 74) + 'px"><canvas width="196" height="120" data-th="castle_' + f.id + '"></canvas><i style="background:' + f.col + '"></i>' + (ready(f.id) ? '' : '<small>wkrótce</small>') + '</button>';
     });
     html += '<div id="fdetail"></div>';
     var xs = [[14, 78], [98, 94], [198, 74], [278, 112]];
     Object.keys(DATA.DIFF).forEach(function (k, i) { html += '<button class="df' + (pick.diff === k ? ' on' : '') + '" data-d="' + k + '" style="left:' + xs[i][0] + 'px;width:' + xs[i][1] + 'px">' + (k === 'hardcore' ? '☠ <b class="fire">' + DATA.DIFF[k].n + '</b>' : DATA.DIFF[k].n) + '</button>'; });
     /* nick na tę grę; zapamiętuje się dopiero po „Graj”, więc „Wstecz” nie zmienia ostatnio użytego */
     html += '<label class="selnick">Nick <input id="gamenick" maxlength="' + NICK_MAX + '" placeholder="Anonim" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" value="' + cfg.nick + '"></label>';
-    html += '<button class="play" data-a="new" style="left:400px;width:300px"' + (pick.faction ? '' : ' disabled') + '>▶ Graj</button>';
+    html += '<button class="play" data-a="new" style="left:400px;width:300px"' + (pick.faction && ready(pick.faction) ? '' : ' disabled') + '>▶ Graj</button>';
     html += '<button class="df" data-a="tomenu" style="left:712px;width:189px">‹ Wstecz</button></div>';
     show(html, 'menu', true);
     $('box').className = (pick.faction ? 'picked ' : '') + (hc ? 'ishc' : '');
@@ -1391,7 +1661,7 @@
   function savedInfo(text) {
     try {
       var d = JSON.parse(text);
-      if (!d || d.v !== 2) return null;
+      if (!d || d.v !== 3) return null;
       var f = DATA.FACTIONS.filter(function (x) { return x.id === d.faction; })[0];
       return 'przed falą ' + (d.wave + 1) + ' · ' + DATA.DIFF[d.diff].n + (f ? ' · ' + f.short : '');
     } catch (e) { return null; }
@@ -1401,7 +1671,7 @@
     box.className = (pick.faction ? 'picked ' : '') + (pick.diff === 'hardcore' ? 'ishc' : '');
     Array.prototype.forEach.call(box.querySelectorAll('[data-f]'), function (b) { b.classList.toggle('on', b.getAttribute('data-f') === pick.faction); });
     Array.prototype.forEach.call(box.querySelectorAll('[data-d]'), function (b) { b.classList.toggle('on', b.getAttribute('data-d') === pick.diff); });
-    box.querySelector('[data-a="new"]').disabled = !pick.faction;
+    box.querySelector('[data-a="new"]').disabled = !(pick.faction && ready(pick.faction));
     paintDetail();
     updateGlow();
   }
@@ -1419,6 +1689,7 @@
       '• <b>Punkty za złoto:</b> po każdej odpartej fali dostajesz ' + Math.round(100 * DATA.SCORE.gold.rate) + '% złota, które masz po nagrodzie za falę (najwyżej ' + DATA.SCORE.gold.max + ' pkt za falę), a w Hardcore ' + Math.round(100 * DATA.SCORE.goldHc.rate) + '% bez limitu. Złoto zostaje u Ciebie. Nie liczy się złoto ze sprzedaży wież od końca poprzedniej fali.<br>' +
       '• <b>Limit:</b> miejsc przybywa z falami (3, 4, 5, 6, 7), od fali 15 dochodzi miejsce na bramę. Najwyżej 3 wieże jednego rodzaju.<br>' +
       '• <b>Brama:</b> staje na prostej drodze i zajmuje po jednym polu z obu stron. Atakuje pod łukiem i po 2 kratki drogi przed i za nim.<br>' +
+      '• <b>Umiejętności:</b> zamek zaczyna bez nich. Za awans (★) wybierasz jedną z 3 kart; możesz mieć najwyżej ' + DATA.ABILITY_SLOTS + ' umiejętności. Aura (∞) działa cały czas, pozostałe włączasz w czasie fali. Przy umiejętności 🎯 stuknij, żeby gra celowała sama, albo przeciągnij ją na planszę; puszczenie w rogu ekranu anuluje. Karty możesz odświeżyć: ' + DATA.CARD_REROLL.free + ' razy za darmo w grze (w Hardcore ' + DATA.CARD_REROLL.hcFree + '), potem za ' + DATA.CARD_REROLL.cost + ' zł i każde następne o ' + DATA.CARD_REROLL.step + ' zł drożej.<br>' +
       '• <b>Opisy:</b> przytrzymaj przez 1 s umiejętność, wieżę (na pasku albo na planszy), zamek lub pole specjalne. Opis zamykasz stuknięciem; gra wtedy stoi, a w Hardcore toczy się dalej.<br>' +
       '• <b>Ulepszenia:</b> stuknij wieżę. Pierwszy wybór wyznacza ścieżkę. Kolor obramówki to ścieżka: cienka to poziom I, gruba II–III, z poświatą IV.<br>' +
       '• <b>Reakcje:</b> Mróz + Stal (+25% Stali w spowolnionych), Ogień + Trucizna (wybuch), Mróz + Piorun (dodatkowy przeskok). Ogień zdejmuje spowolnienie.<br>' +
@@ -1431,15 +1702,40 @@
     var s = S();
     plain('<h1>' + s.theme.n + '</h1><p style="font-size:15px;color:#fff">Wrogowie: <b>' + s.ef.n + '</b><br>' + s.ef.d + '</p>' +
       (s.hc ? '<p style="color:#ffb08a"><b>Hardcore:</b> zamek zaczyna z 1 HP i płonie. Lecz go nagrodami za awans zamku; każdy pokonany boss daje +' + (DATA.HARDCORE.bossHeal + (s.f.hcHeal || 0)) + ' HP.</p>' : '') +
-      '<p>Droga została wylosowana. Obejrzyj ją i postaw wieże tam, gdzie obejmą jak najwięcej kratek.</p>' + pathKey() + '<div class="btns"><button class="main" data-a="close">Do boju</button></div>', 'start');
+      '<p>Droga została wylosowana. Obejrzyj ją i postaw wieże tam, gdzie obejmą jak najwięcej kratek. Zamek zaczyna bez umiejętności; dostajesz je za awans (★).</p>' + pathKey() + '<div class="btns"><button class="main" data-a="close">Do boju</button></div>', 'start');
+  }
+  /* ---------- awans zamku: układ A6, ramki R1 „Neon” ---------- */
+  function cardInfo(c) {
+    if (c.kind === 'abil') {
+      var a = GAME.ability(c.id);
+      return { col: typeCol(a), ico: a.ico, lab: DATA.SKILL_TYPES[a.type].n, foot: isAura(a) ? '∞ działa cały czas' : (a.aim ? '🎯 celowana' : 'przycisk') + ' · odnowienie ' + secs(Math.round(GAME.skillCd(a.id) * 10) / 10) };
+    }
+    var q = DATA.CASTLE_CARDS.filter(function (x) { return x.id === c.id; })[0];
+    return { col: CARD_COL, ico: q.ico, lab: 'Zamek', foot: { heal: 'od razu', wall: 'od razu', gold: 'od razu', pt: 'od razu' }[c.id] || 'na stałe' };
+  }
+  function ownedHTML() {
+    var out = '';
+    for (var i = 0; i < DATA.ABILITY_SLOTS; i++) {
+      var a = slotAbility(i);
+      out += a ? '<i class="lvslot full">' + neon(typeCol(a), a.ico) + badgeOf(a) + '</i>' : '<i class="lvslot"></i>';
+    }
+    return out;
   }
   function castleScreen() {
-    var o = GAME.castleOffer();
+    var o = GAME.castleOffer(), s = S();
     if (!o) return;
-    var html = '<h1>Awans zamku</h1><p>Wybierz jedną nagrodę.</p><div class="grid3">';
-    o.forEach(function (c, i) { html += '<button class="reward" data-castle="' + i + '"><b>' + c.n + '</b><span>' + c.d + '</span></button>'; });
-    html += '</div><div class="btns"><button data-a="close">Później</button></div>';
+    var can = GAME.canCastleReroll(), free = s.cardFree;
+    var label = free > 0 ? '⟳ Odśwież · ' + free + ' darmowe' : '⟳ Odśwież · ' + s.cardCost + ' zł' + (can ? '' : ' (masz ' + Math.floor(s.gold) + ')');
+    var html = '<h1>Awans zamku</h1><p>Wybierz jedną nagrodę.</p><div class="lvcards">';
+    o.forEach(function (c, i) {
+      var q = cardInfo(c);
+      html += '<button class="lvc" data-castle="' + i + '" style="--k:' + q.col + '"><em>' + q.lab + '</em>' + neon(q.col, q.ico) + '<b>' + c.n + '</b><span>' + c.d + '</span><small>' + q.foot + '</small></button>';
+    });
+    html += '</div><div class="lvbar"><span class="lvown">Twoje umiejętności (' + s.abil.length + ' z ' + DATA.ABILITY_SLOTS + ')' + ownedHTML() + '</span>' +
+      '<button class="lvref" data-a="reroll"' + (can ? '' : ' disabled') + '>' + label + '</button><button class="lvlater" data-a="close">Później</button></div>';
+    if (s.hc) html += '<div class="lvembers">' + emberHTML(24, 0, 860, 250, 90, 230) + '</div>';
     plain(html, 'castle');
+    $('box').className += ' lvup';
   }
   function clockText(sec) { var t = Math.round(sec); return Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60); }
   function endScreen() {
@@ -1455,12 +1751,13 @@
       '<br><span style="font-size:12px">za pokonanych ' + (s.score - s.scoreHp - s.scoreTime - s.scoreGold) + ' · za złoto ' + s.scoreGold + ' · za HP zamku ' + s.scoreHp + ' · za czas fal ' + s.scoreTime + '</span>' +
       '<br>Wieże: ' + s.towers.length + (Object.keys(paths).length ? ' · ścieżki: ' + Object.keys(paths).map(function (k) { return k + ' ×' + paths[k]; }).join(', ') : '') + '</p><div class="btns"><button class="main" data-a="again">Jeszcze raz</button><button data-a="tomenu">Menu główne</button></div>');
     var w = { entry: entry, diff: s.did, html: html };
-    if (cfg.share === null) { consentWait = w; consentScreen(); return; }
-    if (cfg.share) sendResult(w);
+    if (net() && cfg.share === null) { consentWait = w; consentScreen(); return; }
+    if (net() && cfg.share) sendResult(w);
     plain(html, 'end');
   }
   function begin() {
     closeTip(); closeU5(); setW2('idle'); buildType = null; drag = null; hover = null; speed = 1; setDrawer(false);
+    aim = null; aimFlash = null;
     $('fx').innerHTML = '';
     buildGround(); initPanel(); updatePanel();
     lastPhase = S().phase;
@@ -1494,8 +1791,9 @@
     if (b.hasAttribute('data-d')) { pick.diff = b.getAttribute('data-d'); pickMenu(); return; }
     if (b.hasAttribute('data-rt')) { rankScreen(b.getAttribute('data-rt')); return; }
     if (b.hasAttribute('data-castle')) { GAME.castleChoose(+b.getAttribute('data-castle')); persist(); if (S().castle.pending) castleScreen(); else hide(); return; }
+    if (b.getAttribute('data-a') === 'reroll') { if (GAME.castleReroll()) { persist(); castleScreen(); } return; }
     var a = b.getAttribute('data-a');
-    if (a === 'new' || a === 'again') { keepGameNick(); if (coarse()) fullscreen(); newGame(); }
+    if (a === 'new' || a === 'again') { if (!ready(pick.faction)) return; keepGameNick(); if (coarse()) fullscreen(); newGame(); }
     else if (a === 'resume') {
       var ok = null;
       try { ok = GAME.load(fetchStore(SAVE)); } catch (e) { ok = null; }
@@ -1519,7 +1817,7 @@
     else if (a === 'quit') exitGame();
     else if (a === 'close') hide();
     else if (a === 'full') fullscreen();
-    else if (a === 'sound' || a === 'vib' || a === 'share') {
+    else if (a === 'sound' || a === 'vib' || a === 'fx' || a === 'share') {
       var key = a;
       cfg[key] = cfg[key] !== true;
       if (key === 'share') cfg.shareV = 2;
@@ -1603,27 +1901,17 @@
   function secs(v) { return num(v, v % 1 ? 1 : 0) + ' s'; }
   function upper(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   var ROMAN = ['I', 'II', 'III', 'IV'];
-  var SKILL_ABOUT = {
-    q: 'Rani naraz wszystkich wrogów w pobliżu zamku (promień 4,2 pola). Siła rośnie z poziomem i z każdą falą.',
-    e: 'Spowalnia wrogów w pobliżu zamku (promień 4,5 pola).',
-    r: 'Wszystkie wieże i brama strzelają szybciej.'
-  };
-  function skillTip(k, el) {
-    var s = S(), lv = s.castle.sk[k], L1 = Math.max(1, lv), w = GAME.nextWave(), v = GAME.skillValues(k, L1, w);
-    var cd = ['Odnawia się', secs(GAME.skillCd(k))], stats, next = [];
-    if (k === 'q') stats = [['Obrażenia', '' + Math.round(v.dmg)], ['Promień', '4,2 pola'], cd];
-    else if (k === 'e') stats = [['Spowolnienie', Math.round(v.slow * 100) + '%'], ['Działa', secs(v.time)], cd];
-    else stats = [['Tempo wież', '+' + Math.round(v.buff * 100) + '%'], ['Działa', secs(v.time)], cd];
-    if (lv >= 1 && lv < 5) {
-      var n = GAME.skillValues(k, lv + 1, w);
-      var text = k === 'q' ? Math.round(n.dmg) + ' obrażeń zamiast ' + Math.round(v.dmg) + '.' :
-        k === 'e' ? 'Spowolnienie ' + Math.round(n.slow * 100) + '% zamiast ' + Math.round(v.slow * 100) + '%, działa ' + secs(n.time) + ' zamiast ' + secs(v.time) + '.' :
-          'Tempo +' + Math.round(n.buff * 100) + '% zamiast +' + Math.round(v.buff * 100) + '%, działa ' + secs(n.time) + ' zamiast ' + secs(v.time) + '.';
-      next.push(['↑', 'Poziom ' + (lv + 1), text + ' Poziomy dostajesz za awans zamku.']);
-    }
-    return { kind: 'skill', at: elementAt(el, 34), icon: SKILL_ICO[k], col: '#f0be46', title: GAME.skillName(k),
-      sub: lv ? 'Umiejętność zamku · poziom ' + lv + ' z 5' + (lv === 5 ? ' (najwyższy)' : '') : 'Jeszcze zablokowana · dostaniesz za awans zamku (liczby dla poziomu 1)',
-      stats: stats, desc: SKILL_ABOUT[k], ups: next, notes: ['Działa tylko w czasie fali'] };
+  function skillTip(i, el) {
+    var a = slotAbility(i);
+    if (!a) return null;
+    var stats = [], notes = [];
+    if (a.dmg) stats.push(['Obrażenia', '' + Math.round(GAME.abilityDamage(a, GAME.nextWave()))]);
+    if (a.cd) stats.push(['Odnawia się', secs(Math.round(GAME.skillCd(a.id) * 10) / 10)]);
+    if (isAura(a)) notes.push('Działa cały czas, nie trzeba jej włączać');
+    else notes.push('Działa tylko w czasie fali');
+    if (a.aim) notes.push('Stuknij: gra celuje sama', 'Przeciągnij: celujesz', 'Róg ekranu: anuluj');
+    return { kind: 'skill', at: elementAt(el, 34), icon: neon(typeCol(a), a.ico), col: typeCol(a), title: a.n,
+      sub: DATA.SKILL_TYPES[a.type].n + (isAura(a) ? ' · działa stale' : ' · na przycisk'), stats: stats, desc: a.d, ups: [], notes: notes };
   }
   function statTiles(t) {
     var st = GAME.stats(t), d = GAME.def(t);
@@ -1665,7 +1953,8 @@
       at: function () { return { x: L.bx + (sx(cc[0][0]) + sx(cc[1][0])) / 2 * L.k, y: L.by + (sy(cc[0][1]) + sy(cc[2][1])) / 2 * L.k - 4, r: 62 }; },
       stats: [['HP zamku', s.hp + '/' + s.hpMax], ['Poziom', '' + c.lvl], ['Do awansu', Math.max(0, Math.ceil(c.need - c.xp)) + ' XP']],
       desc: upper(s.f.trait) + '.',
-      ups: ['q', 'e', 'r'].map(function (k) { return [SKILL_ICO[k], GAME.skillName(k), c.sk[k] ? 'Poziom ' + c.sk[k] + '.' : 'Zablokowana.']; }), notes: notes };
+      ups: s.abil.map(function (id) { var a = GAME.ability(id); return [symSVG(a.ico), a.n, DATA.SKILL_TYPES[a.type].n + '.', typeCol(a)]; }),
+      notes: (s.abil.length < DATA.ABILITY_SLOTS ? ['Umiejętności: ' + s.abil.length + ' z ' + DATA.ABILITY_SLOTS + ' (za awans zamku)'] : []).concat(notes) };
   }
   function fieldTip(cell) {
     var kind = S().fields[cell.c + ',' + cell.r], f = DATA.FIELDS[kind];
@@ -1723,6 +2012,7 @@
   document.addEventListener('pointerdown', function (ev) {
     if (!canControl() || S().phase !== 'build' || buildType || !ev.target.closest) return;
     if (!ev.target.closest('#go,#twbtn,#boss,.sk')) return;
+    aim = null;
     var cell = cellAt(ev.clientX, ev.clientY), t = cell && GAME.towerAt(cell.c, cell.r);
     if (!t) return;
     ev.stopPropagation(); ev.preventDefault();
@@ -1758,6 +2048,9 @@
       if (f) hint(DATA.FIELDS[f].n + ': ' + DATA.FIELDS[f].d);
     }
   });
+  document.addEventListener('pointermove', aimMove);
+  document.addEventListener('pointerup', aimUp);
+  document.addEventListener('pointercancel', function () { aim = null; });
   document.addEventListener('pointermove', function (ev) {
     if (!canControl()) return;
     if (drag && ev.pointerId === drag.id) {
@@ -1836,7 +2129,7 @@
       if (sel) closeU5(); else if (drawerOpen) setDrawer(false); else if (buildType) { buildType = null; hover = null; } else if (isOpen()) setW2('idle'); else openMenu();
     } else if (!canControl()) return;
     else if (ev.key === ' ') { ev.preventDefault(); startWave(); }
-    else if (ev.key === 'q' || ev.key === 'e' || ev.key === 'r') GAME.skill(ev.key);
+    else if (ev.key === 'q' || ev.key === 'e' || ev.key === 'r') { var kid = S().abil['qer'.indexOf(ev.key)]; if (kid) GAME.skill(kid); }
     else { var n = parseInt(ev.key, 10); if (n >= 1 && n <= 5) { var type = types()[n - 1], why = GAME.buildState(type); if (why) hint(why); else buildType = type; } }
     updatePanel();
   });
@@ -1845,6 +2138,7 @@
   /* Aplikacja schodzi w tło: zapisz, wstrzymaj grę i dźwięk. */
   function appPause() {
     closeTip();
+    aim = null;
     tickClock(); saveClock();
     if (S() && !S().result && !inMenu()) persist();
     if (S() && !modal && !S().result && !sel && !isOpen()) openMenu();
@@ -1852,7 +2146,7 @@
   }
   document.addEventListener('visibilitychange', function () { if (document.hidden) appPause(); else awake = null; });
   window.addEventListener('pagehide', appPause);
-  window.addEventListener('online', function () { if (cfg.share === true) ONLINE.flush(); netAt = 0; });
+  window.addEventListener('online', function () { if (net() && cfg.share === true) ONLINE.flush(); netAt = 0; });
   ['pointerdown', 'pointerup', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { SFX.unlock(); }, true); });
   /* Przycisk „Wstecz” w Androidzie (wariant K5): w grze tylko pauzuje i nic więcej. Nie wznawia, nie wychodzi do menu
      i nie zamyka aplikacji; wznawia przycisk fali, a do menu prowadzi kółko „Menu”. */
@@ -1886,8 +2180,8 @@
     }
     keepAwake(!!(s && !modal && !s.result));
     updatePlacing();
+    updateAim();
     draw();
-    updateBuffRing();
     panelT -= dt;
     if (panelT <= 0) { panelT = 0.15; if (s) updatePanel(); }
     requestAnimationFrame(frame);
@@ -1895,13 +2189,13 @@
 
   if (document.fonts && document.fonts.load) document.fonts.load('700 38px BibMono');
   loadAssets(function () {
-    try { var c0 = JSON.parse(fetchStore(SET) || 'null'); if (c0) { cfg.sound = c0.sound !== false; cfg.vib = c0.vib !== false; cfg.nick = cleanNick(c0.nick); cfg.shareV = c0.shareV === 2 ? 2 : 0; cfg.share = c0.share === false ? false : c0.share === true && cfg.shareV === 2 ? true : null; if (c0.share === true && cfg.share === null) ONLINE.clear(); } } catch (e) { }
+    try { var c0 = JSON.parse(fetchStore(SET) || 'null'); if (c0) { cfg.sound = c0.sound !== false; cfg.vib = c0.vib !== false; cfg.fx = c0.fx !== false; cfg.nick = cleanNick(c0.nick); cfg.shareV = c0.shareV === 2 ? 2 : 0; cfg.share = c0.share === false ? false : c0.share === true && cfg.shareV === 2 ? true : null; if (c0.share === true && cfg.share === null) ONLINE.clear(); } } catch (e) { }
     SFX.set(cfg.sound, cfg.vib);
     if (APP) document.body.classList.add('app');
     try { var p = JSON.parse(fetchStore(PICK) || 'null'); if (p && p.diff && DATA.DIFF[p.diff]) { pick.diff = p.diff; pick.faction = p.faction; } } catch (e) { }
     layout();
     intro(0);
-    if (cfg.share === true) ONLINE.flush();
+    if (net() && cfg.share === true) ONLINE.flush();
     requestAnimationFrame(frame);
   });
   window.__back = back;
@@ -1910,8 +2204,8 @@
     newGame: function (o) { clearTimeout(introT); pick.faction = o.faction; pick.diff = o.diff; GAME.newGame(o); begin(); hide(); },
     select: select, upgrade: function (t) { select(t); u5.view = 'cards'; renderU5(); }, refresh: function () { updatePanel(); updatePlacing(); draw(); },
     menu: menuScreen, main: mainMenu, ranking: ranking, placing: function (type, cell) { buildType = type; hover = cell; }, resize: layout, openMenu: openMenu, waveText: waveText, waveDone: waveDone,
-    state: function () { return { tip: tip ? tip.kind : null, modal: modal, sel: sel, w2: w2.state, speed: speed, buildType: buildType, placing: isPlacing(), drawer: drawerOpen, layout: L }; },
-    drawer: setDrawer, marks: marks,
+    state: function () { return { aim: aim ? { id: aim.id, moved: aim.moved, cell: aim.cell, inCorner: aim.inCorner } : null, tip: tip ? tip.kind : null, modal: modal, sel: sel, w2: w2.state, speed: speed, buildType: buildType, placing: isPlacing(), drawer: drawerOpen, layout: L }; },
+    drawer: setDrawer, marks: marks, castle: castleScreen,
     tick: function (ts) { frame(ts); }
   };
 })();

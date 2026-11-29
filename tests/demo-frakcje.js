@@ -16,7 +16,7 @@ const uses = {};
 for (const f of DATA.FACTIONS) {
   ok(f.tw.length === 4 && new Set(f.tw).size === 4, f.id + ': 4 różne wieże');
   ok(f.tw.every(t => DATA.TOWERS[t] && f.tn[t]), f.id + ': każda wieża ma rodzaj i nazwę');
-  ok(!!f.short && !!f.sk.q && !!f.sk.e && !!f.sk.r && f.leg.m.length === 2, f.id + ': skrót, 3 umiejętności, 2 mistrzostwa');
+  ok(!!f.short && f.leg.m.length === 2, f.id + ': skrót i 2 mistrzostwa');
   f.tw.forEach(t => uses[t] = (uses[t] || 0) + 1);
 }
 ok(Object.keys(DATA.TOWERS).every(t => uses[t] === 4), 'każdy rodzaj wieży ma dokładnie 4 frakcje: ' + JSON.stringify(uses));
@@ -27,8 +27,8 @@ ok(new Set(names).size === 32, '32 różne nazwy wież');
 // ---------- cechy ----------
 start('pirates'); ok(S().gold === DATA.DIFF.normal.gold - 50, 'Zatoka: 50 zł mniej na start, jest ' + S().gold);
 start('forge'); ok(S().gold === DATA.DIFF.normal.gold + 20 && S().hpMax === 26, 'Kuźnia: +20 zł i +6 HP');
-start('guild'); ok(S().hpMax === 20, 'Gildia: bez kary HP'); ok(GAME.skillCd('q') === 22.5, 'Gildia: umiejętności o 25% wolniej');
-start('crown'); ok(GAME.skillCd('q') === 18, 'Korona: zwykły czas umiejętności');
+start('guild'); ok(S().hpMax === 20, 'Gildia: bez kary HP'); ok(F('guild').skcd === 1.25, 'Gildia: umiejętności o 25% wolniej');
+start('crown'); ok(GAME.skillCd('katapulty') === 20, 'Korona: zwykły czas umiejętności');
 start('academy'); ok(GAME.cost('archer') === Math.round(DATA.TOWERS.archer.cost * 1.1), 'Akademia: wieże 10% droższe');
 ok(GAME.towerName('archer') === 'Wieża kryształowych strzał' && GAME.towerName('legend') === 'Brama Portali', 'nazwy wież frakcji');
 
@@ -56,8 +56,8 @@ function killByCastle(n, extra) {
   S().phase = 'wave'; S().spawnQ = [{ ui: 0, gap: 999 }]; S().spawnT = 999;
   for (let i = 0; i < n; i++) {
     const c = S().castle, e = kill(Object.assign({ x: c.x, y: c.y, d: S().road.len - 1 }, extra));
-    c.sk.q = 1; c.cd.q = 0; GAME.skill('q');
-    ok(e.dead, 'wróg ginie od umiejętności');
+    c.atk = 0; GAME.update(1e-6);                       // zamek strzela do najbliższego
+    ok(e.dead, 'wróg ginie od strzału zamku');
   }
 }
 start('citadel'); S().wave = 1; S().hp = 10; killByCastle(39); ok(S().hp === 10, 'dusze: po 39 jeszcze nic'); killByCastle(1); ok(S().hp === 11, 'dusze: 40. pokonany daje +1 HP, jest ' + S().hp);

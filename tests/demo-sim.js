@@ -12,6 +12,8 @@ if (process.env.HCHP) DATA.DIFF.hardcore.hp *= +process.env.HCHP;
 if (process.env.TDMG) for (const part of process.env.TDMG.split(',')) { const [id, k] = part.split('='); DATA.FACTIONS.find(f => f.id === id).mods.tdmg = +k; }
 // strojenie: SET="forge.hp=3,forge.mods.cost=1.3,pirates.leg.salvo=700" podmienia dowolną liczbę frakcji
 if (process.env.SET) for (const part of process.env.SET.split(',')) { const [key, v] = part.split('='); const [id, ...path] = key.split('.'); let o = DATA.FACTIONS.find(f => f.id === id); while (path.length > 1) o = o[path.shift()]; o[path[0]] = +v; }
+// strojenie: ASET="crown.katapulty.dmg=90" podmienia liczbę umiejętności
+if (process.env.ASET) for (const part of process.env.ASET.split(',')) { const [key, v] = part.split('='); const [id, ab, field] = key.split('.'); DATA.ABILITIES[id].find(a => a.id === ab)[field] = +v; }
 // strojenie: HPK=mnożnik HP wrogów
 if (process.env.HPK) for (const k in DATA.DIFF) DATA.DIFF[k].hp *= +process.env.HPK;
 let seed = 1;
@@ -76,13 +78,30 @@ function placeGate(stat) {
   spots.sort((a, b) => b.v - a.v);
   return !!GAME.build('legend', spots[0].c, spots[0].r);
 }
+const CARD_RANK = { pt: 70, haste: 55, tdmg: 55, range: 40, kgold: 40, wall: 35, xp: 30, cdr: 30, cheap: 25, gold: 25, dmg: 10 };
+/* umiejętności na przycisk: bot używa ich jak niezły gracz, bez celowania ręcznego */
+function cast() {
+  const S = GAME.S, left = e => S.road.len - e.d, many = n => S.enemies.length >= n || S.enemies.some(e => e.boss);
+  for (const id of S.abil) {
+    if (!GAME.skillReady(id)) continue;
+    const a = GAME.ability(id);
+    if (a.type === 'at') { if (many(3)) GAME.skill(id); }
+    else if (a.type === 'kl') { if (many(5)) GAME.skill(id); }
+    else if (S.enemies.some(e => left(e) < (id === 'zawor' ? a.reach - 1 : 2.5))) GAME.skill(id);
+  }
+}
 const PREF = { path: { steel: 3, fire: 3.4, frost: 3, bolt: 3, poison: 3.2 } };
 function think(stat) {
   const S = GAME.S;
   while (S.castle.pending) {
-    const o = GAME.castleOffer();
-    let i = o.findIndex(x => x.id === 'q' || x.id === 'pt');
-    GAME.castleChoose(i < 0 ? 0 : i);
+    let o = GAME.castleOffer();
+    // darmowe odświeżenia: szuka umiejętności, dopóki ma wolne miejsce
+    while (S.abil.length < 3 && S.cardFree > 0 && !o.some(x => x.kind === 'abil')) { GAME.castleReroll(); o = GAME.castleOffer(); }
+    const rank = x => x.kind === 'abil' ? 100 : x.id === 'heal' ? (S.hp < S.hpMax * 0.5 ? 90 : 20) : CARD_RANK[x.id] || 0;
+    let bi = 0, bv = -1;
+    o.forEach((x, k) => { const v = rank(x) + Math.random() * 15; if (v > bv) { bv = v; bi = k; } });
+    if (o[bi].kind === 'abil') stat.abil[o[bi].id] = (stat.abil[o[bi].id] || 0) + 1;
+    GAME.castleChoose(bi);
   }
   // budowa: legenda, potem rodzaje, których ma najmniej
   let guard = 0;
@@ -113,7 +132,7 @@ function think(stat) {
 }
 function run(fid, diff, k) {
   GAME.newGame({ faction: fid, diff, seed: 1000 + k * 17, enemy: DATA.ENEMY_FACTIONS[(k >> 2) % 5].id, theme: DATA.THEMES[(k >> 2) % 6].id });
-  const S = () => GAME.S, stat = { paths: {}, dur: [], lost: [] };
+  const S = () => GAME.S, stat = { paths: {}, abil: {}, dur: [], lost: [] };
   let steps = 0;
   while (!S().result) {
     think(stat);
@@ -123,9 +142,7 @@ function run(fid, diff, k) {
     GAME.startWave();
     while (S().phase === 'wave' && !S().result) {
       GAME.update(1 / 30);
-      const c = S().castle;
-      if (S().enemies.some(e => Math.hypot(e.x - c.x, e.y - c.y) < 4)) { GAME.skill('q'); GAME.skill('e'); }
-      if (S().enemies.length > 4) GAME.skill('r');
+      cast();
       if (++steps > 2e6) throw new Error('gra się nie kończy, fala ' + S().wave);
     }
     stat.dur[S().wave - 1] = S().time - t0;
@@ -139,12 +156,15 @@ const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 for (const d of diffs) {
   const all = [];
   // ONLY="citadel,forge" gra tylko wybranymi frakcjami; numer gry wyznacza mapę i wrogów, więc każda frakcja ma te same
-  const facs = process.env.ONLY ? DATA.FACTIONS.filter(f => process.env.ONLY.split(',').includes(f.id)) : DATA.FACTIONS;
+  const facs = process.env.ONLY ? DATA.FACTIONS.filter(f => process.env.ONLY.split(',').includes(f.id)) : DATA.FACTIONS.filter(f => (DATA.ABILITIES[f.id] || []).length);
   for (let i = 0; i < N; i++) all.push(run(facs[i % facs.length].id, d, Math.floor(i / facs.length)));
   const wins = all.filter(r => r.res === 'win');
   const grp = key => [...new Set(all.map(r => r[key]))].sort().map(v => { const g = all.filter(r => r[key] === v); return v + ' ' + Math.round(100 * g.filter(r => r.res === 'win').length / g.length) + '%'; }).join(' | ');
   console.log(d.padEnd(8), 'wygrane', wins.length + '/' + N, '(' + Math.round(100 * wins.length / N) + '%)', 'śr. fala', avg(all.map(r => r.wave)).toFixed(1));
   console.log('   frakcje:', grp('fid'));
+  const took = {};
+  all.forEach(r => Object.keys(r.abil).forEach(id => { const q = took[id] || (took[id] = { n: 0, w: 0 }); q.n++; if (r.res === 'win') q.w++; }));
+  console.log('   umiejętności (gry z nią, % wygranych):', Object.keys(took).sort().map(id => id + ' ' + took[id].n + '/' + Math.round(100 * took[id].w / took[id].n) + '%').join(' | '));
   if (wins.length) console.log('   punkty w wygranych (średnio): za pokonanych', Math.round(avg(wins.map(r => r.score - r.scoreHp - r.scoreTime - r.scoreGold))), '| za złoto', Math.round(avg(wins.map(r => r.scoreGold))), '| za HP', Math.round(avg(wins.map(r => r.scoreHp))), '| za czas', Math.round(avg(wins.map(r => r.scoreTime))), '| razem', Math.round(avg(wins.map(r => r.score))));
   console.log('   wrogowie:', grp('enemy'));
   console.log('   bramy postawione:', all.filter(r => r.gate).length, '| bez wolnego miejsca (przestawianie):', all.filter(r => r.blocked).length, '| porażki w falach 1-3:', all.filter(r => r.res === 'lose' && r.wave <= 3).length);

@@ -1,5 +1,6 @@
 # Buduje APK gry bez Gradle i bez bibliotek: aapt2 -> javac -> d8 -> zipalign -> apksigner.
-# Użycie: python build.py [--icon ŚCIEŻKA.png] [--version 0.2] [--code 2]
+# Użycie: python build.py [--icon ŚCIEŻKA.png] [--version 0.2] [--code 2] [--test]
+# --test: wersja testowa jako OSOBNA aplikacja „Bastion TEST”, żeby nie nadpisać wydanej gry i jej zapisów.
 # Potrzebne: JDK 17+ (JAVA_HOME) i Android SDK (ANDROID_HOME) z platforms;android-35 oraz build-tools.
 # Klucz podpisu jest POZA repozytorium (domyślnie ~/ostatni-bastion-klucz). Bez niego nie da się wydać aktualizacji,
 # więc trzeba mieć jego kopię zapasową i nigdy nie dodawać go do gita.
@@ -9,7 +10,7 @@ from PIL import Image, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEMO = os.path.join(HERE, '..', 'demo')
 BUILD = os.path.join(HERE, 'build')
-WEB = ['index.html', 'assets.js', 'data.js', 'roads.js', 'game.js', 'sfx.js', 'online.js', 'ui.js', 'logo-a5.webp', 'logo-nazwa.webp', 'logo-ogien.webp']
+WEB = ['index.html', 'assets.js', 'data.js', 'efekty.js', 'roads.js', 'game.js', 'sfx.js', 'online.js', 'ui.js', 'logo-a5.webp', 'logo-nazwa.webp', 'logo-ogien.webp']
 MIN_SDK, TARGET_SDK = 24, 35
 
 ap = argparse.ArgumentParser()
@@ -18,7 +19,11 @@ ap.add_argument('--version', default='0.2')
 ap.add_argument('--code', type=int, default=2)
 ap.add_argument('--out', default=os.path.join(os.path.expanduser('~'), 'Downloads', 'OstatniBastion-apk'))
 ap.add_argument('--keys', default=os.path.join(os.path.expanduser('~'), 'ostatni-bastion-klucz'))
+ap.add_argument('--test', action='store_true')
 args = ap.parse_args()
+TEST_ID = 'pl.maniacdev.ostatnibastion.test'
+if 'var TEST_BUILD = true;' in open(os.path.join(DEMO, 'data.js'), encoding='utf-8').read() and not args.test:
+    sys.exit('demo/data.js ma TEST_BUILD = true: zbuduj z --test albo najpierw przygotuj zwykłe wydanie.')
 
 
 def need(var, probe):
@@ -52,7 +57,7 @@ for d in ('assets/www', 'res/values', 'classes', 'dex'):
 for f in WEB:
     shutil.copy(os.path.join(DEMO, f), os.path.join(BUILD, 'assets', 'www', f))
 open(os.path.join(BUILD, 'res', 'values', 'strings.xml'), 'w', encoding='utf-8').write(
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources><string name="app_name">Ostatni Bastion</string></resources>\n')
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources><string name="app_name">%s</string></resources>\n' % ('Bastion TEST' if args.test else 'Ostatni Bastion'))
 
 # ikona: zwykła dla starszych telefonów i adaptacyjna (system sam przycina ją do kształtu)
 icon = Image.open(args.icon).convert('RGBA')
@@ -81,7 +86,7 @@ base = os.path.join(BUILD, 'base.apk')
 run(tool('aapt2.exe'), 'compile', '--dir', os.path.join(BUILD, 'res'), '-o', os.path.join(BUILD, 'res.zip'))
 run(tool('aapt2.exe'), 'link', '-o', base, '-I', JAR, '--manifest', os.path.join(HERE, 'AndroidManifest.xml'), '-A', os.path.join(BUILD, 'assets'),
     '--min-sdk-version', str(MIN_SDK), '--target-sdk-version', str(TARGET_SDK), '--version-code', str(args.code), '--version-name', args.version,
-    os.path.join(BUILD, 'res.zip'))
+    *(['--rename-manifest-package', TEST_ID] if args.test else []), os.path.join(BUILD, 'res.zip'))
 sources = glob.glob(os.path.join(HERE, 'src', '**', '*.java'), recursive=True)
 run(os.path.join(JDK, 'bin', 'javac.exe'), '-encoding', 'utf-8', '-Xlint:-options', '--release', '11', '-classpath', JAR, '-d', os.path.join(BUILD, 'classes'), *sources)
 classes = glob.glob(os.path.join(BUILD, 'classes', '**', '*.class'), recursive=True)
@@ -101,7 +106,7 @@ if not os.path.exists(store):
         '-keyalg', 'RSA', '-keysize', '4096', '-validity', '10000', '-dname', 'CN=mAInIAc dev')
     print('UTWORZONO NOWY KLUCZ PODPISU w', args.keys, '- zrób kopię zapasową tego folderu.')
 os.makedirs(args.out, exist_ok=True)
-apk = os.path.join(args.out, 'OstatniBastion-%s.apk' % args.version)
+apk = os.path.join(args.out, 'OstatniBastion-%s%s.apk' % ('TEST-' if args.test else '', args.version))
 run(tool('apksigner.bat'), 'sign', '--ks', store, '--ks-pass', 'file:' + secret, '--ks-key-alias', 'bastion', '--out', apk, aligned)
 print(run(tool('apksigner.bat'), 'verify', '--verbose', apk).split('\n')[0])
 info = run(tool('aapt2.exe'), 'dump', 'badging', apk)
