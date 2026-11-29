@@ -94,19 +94,19 @@ button:disabled{opacity:.45;cursor:default}
 #ladder{left:8px;top:40px;width:330px;height:22px}
 #ladder i{position:absolute;display:flex;align-items:center;justify-content:center;width:14px;border-radius:3px;font:800 9px/1 system-ui;font-style:normal;box-shadow:0 1px 3px #0009}
 #boss{right:8px;top:8px;min-height:26px;max-width:340px;padding:2px 13px;border-radius:20px;background:#3a1115e8;border:2px solid #c94a52;color:#ffc4bc;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 3px 10px #0008}
-#skills{left:10px;bottom:21px;width:186px;height:56px;pointer-events:none}
+/* umiejętności w kolumnie przy lewej krawędzi (szkic U1), poza polami do budowy; wysokość ustawia placeSkills w ui.js */
+#skills{left:9px;top:244px;width:48px;height:156px;pointer-events:none}
 #stage.lvopen #skills{visibility:hidden}
 /* trzy miejsca na umiejętności: puste to mała kropka (B5), zdobyta to neonowy przycisk (C5); aura świeci stale i ma ∞ */
-.sk{position:absolute;bottom:0;width:56px;height:56px;border-radius:50%;background:none;border:0;padding:0;pointer-events:auto;touch-action:none}
-#sk-0{left:0}#sk-1{left:65px}#sk-2{left:130px}
+.sk{position:absolute;left:0;width:48px;height:48px;border-radius:50%;background:none;border:0;padding:0;pointer-events:auto;touch-action:none}
+#sk-0{top:0}#sk-1{top:54px}#sk-2{top:108px}
 .sk s{display:none}
-.sk.empty s{display:block;position:absolute;left:18px;top:18px;width:20px;height:20px;border-radius:50%;border:2px dashed #e8f2fbaa;background:#0d172488}
-.sk .neon{position:absolute;left:0;top:0;width:56px;height:56px}
+.sk.empty s{display:block;position:absolute;left:14px;top:14px;width:20px;height:20px;border-radius:50%;border:2px dashed #e8f2fbaa;background:#0d172488}
+.sk .neon{position:absolute;left:0;top:0;width:48px;height:48px}
 .sk i{position:absolute;inset:0;border-radius:50%;pointer-events:none;display:flex;align-items:center;justify-content:center;font:900 18px/1 system-ui;font-style:normal;color:#fff;text-shadow:0 1px 3px #000,0 0 4px #000}
 .sk u,.lvslot u{position:absolute;right:-4px;top:-4px;min-width:19px;height:19px;border-radius:10px;background:#101a26;border:1.5px solid #fff;color:#fff;font:900 12px/16px system-ui;text-decoration:none;text-align:center}
 .sk u.aimb,.lvslot u.aimb{font-size:10px}
 .sk em.price{position:absolute;left:-7px;top:-5px;z-index:1;padding:0 4px;height:15px;border-radius:8px;background:#2a1f05;border:1.5px solid #ffd23f;color:#ffe38a;font:900 9px/12px system-ui;font-style:normal;white-space:nowrap;pointer-events:none}
-.sk small{position:absolute;left:-5px;right:-5px;top:57px;font-size:8px;font-weight:800;line-height:1.05;text-align:center;text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none}
 .sk.off .neon{filter:saturate(.35) brightness(.7)}
 /* zamiana miejsc: podniesiona umiejętność świeci na biało, miejsce docelowe na żółto */
 .sk.lift{z-index:3;transform:scale(1.15)}

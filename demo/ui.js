@@ -258,6 +258,7 @@
     }
     paintGlow();
     drawCorners();
+    placeSkills();
     if (wasPlacing && finger) { var fp = toStage(finger.cx, finger.cy); finger.x = fp.x; finger.y = fp.y; updatePlacing(); }   // po zmianie rozmiaru palec liczy się od nowa
     if (sel) renderU5();
     if (tip) renderTip();
@@ -1190,10 +1191,23 @@
       sk.appendChild(b);
     });
   }
+  /* Umiejętności w kolumnie przy lewej krawędzi (wybór użytkownika: szkic U1, na każdej mapie). Lewy margines ma zawsze co
+     najmniej 60 jednostek, więc kolumna nie wchodzi na pola; przecina go tylko droga wchodząca na mapę. Stoi na dole, a gdy
+     tam jest ta droga: tuż nad nią (jeśli to niewiele wyżej) albo u góry pod paskiem fal. W czasie gry się nie przesuwa
+     (zmienia ją tylko zmiana rozmiaru ekranu). */
+  var SKILL_COL = 156, SKILL_BOTTOM = 12, SKILL_TOP = 66, SKILL_RAISE = 80;
+  function placeSkills() {
+    var s = S();
+    if (!s) return;
+    var from = L.by + (TOP + s.road.cells[1][1] * CW) * L.k, to = from + CW * L.k;          // pas drogi wchodzącej z lewej
+    var bottom = L.h - SKILL_BOTTOM - SKILL_COL, above = from - SKILL_COL - 2;
+    var y = bottom >= to - 2 || bottom + SKILL_COL <= from + 2 ? bottom : above >= bottom - SKILL_RAISE ? above : SKILL_TOP;
+    $('skills').style.top = y.toFixed(1) + 'px';
+  }
   function updateSkills(s) {
     for (var i = 0; i < DATA.ABILITY_SLOTS; i++) {
       var b = $('sk-' + i), a = slotAbility(i);
-      var html = a ? '<s></s>' + neon(typeCol(a), a.ico) + '<i></i>' + badgeOf(a) + (a.price ? '<em class="price">' + a.price + ' zł</em>' : '') + '<small>' + a.n + '</small>' : '<s></s>';
+      var html = a ? '<s></s>' + neon(typeCol(a), a.ico) + '<i></i>' + badgeOf(a) + (a.price ? '<em class="price">' + a.price + ' zł</em>' : '') : '<s></s>';
       if (cache['sk' + i] !== html) { cache['sk' + i] = html; b.innerHTML = html; b.setAttribute('aria-label', a ? a.n : 'Puste miejsce na umiejętność'); }
       var cd = a && a.cd ? s.castle.cd[a.id] || 0 : 0;
       var cls = 'sk' + (a ? isAura(a) ? ' aura' : ' act' + (s.phase !== 'wave' || cd > 0 || a.price > s.gold ? ' off' : '') : ' empty') +
@@ -1599,7 +1613,7 @@
   function slotDown(ev, i, button) {
     var a = slotAbility(i);
     if (!a) return;
-    holdStart(ev, function () { aim = null; sortEnd(); return skillTip(i, button); }, TIP_HOLD, elementAt(button, 35));
+    holdStart(ev, function () { aim = null; sortEnd(); return skillTip(i, button); }, TIP_HOLD, elementAt(button, 31));
     sortStart(ev, i, button);
     if (press && sort) press.swap = true;             // dwie kropki przy łukach: po 0,5 s można zamienić miejscami
     if (!a.aim || !canControl() || !GAME.skillReady(a.id)) return;
@@ -1650,7 +1664,7 @@
     if (far && !sort.moved) { sort.moved = true; holdCancel(); $('hint').className = ''; }
     if (!sort.moved) return;
     var a = toStage(sort.x, sort.y), b = toStage(ev.clientX, ev.clientY);
-    sort.button.style.transform = 'translate(' + ((b.x - a.x) / L.k).toFixed(1) + 'px,' + ((b.y - a.y) / L.k - 10).toFixed(1) + 'px) scale(1.15)';
+    sort.button.style.transform = 'translate(' + (b.x - a.x).toFixed(1) + 'px,' + (b.y - a.y - 10).toFixed(1) + 'px) scale(1.15)';     // przycisk idzie za palcem, trochę nad nim
     var under = slotUnder(ev.clientX, ev.clientY);
     if (under !== sort.target) {
       if (sort.target >= 0) $('sk-' + sort.target).classList.remove('swapto');
@@ -2395,7 +2409,7 @@
     aim = null; aimFlash = null; closeTour(); tourDue = null; fieldPop = null; burst = null;
     $('fx').innerHTML = '';
     enemyPages(S().ef.id);
-    buildGround(); initPanel(); updatePanel();
+    buildGround(); initPanel(); placeSkills(); updatePanel();
     lastPhase = S().phase;
     wall = Date.now();
   }
@@ -2561,7 +2575,7 @@
     else notes.push('Działa tylko w czasie fali');
     if (a.aim) notes.push('Stuknij: gra celuje sama', 'Przeciągnij: celujesz', 'Róg ekranu: anuluj');
     if (S().abil.length > 1) notes.push('Przytrzymaj 0,5 s i przeciągnij: zamiana miejsc');
-    return { kind: 'skill', at: elementAt(el, 34), icon: neon(typeCol(a), a.ico), col: typeCol(a), title: a.n,
+    return { kind: 'skill', at: elementAt(el, 30), icon: neon(typeCol(a), a.ico), col: typeCol(a), title: a.n,
       sub: DATA.SKILL_TYPES[a.type].n + (isAura(a) ? ' · działa stale' : ' · na przycisk'), stats: stats, desc: a.d, ups: [], notes: notes };
   }
   function statTiles(t) {
@@ -2822,8 +2836,8 @@
       return [{ id: 'tower', title: 'Wieże i brama', text: 'liczby i ulepszenia', holes: [boardHole(box[0], box[1], box[2], box[3])] }];
     }
     if (kind === 'skill') {
-      var first = stageBox($('sk-0')), last = stageBox($('sk-' + (DATA.ABILITY_SLOTS - 1)));
-      return [{ id: 'skill', title: 'Umiejętności', text: 'co robią<br>0,5 s i przeciągnij: zamiana', holes: [{ x: Math.max(2, first.x - 6), y: first.y - 6, w: last.x + last.w - first.x + 12, h: Math.min(L.h - first.y + 4, first.h + 14) }] }];
+      var first = stageBox($('sk-0')), last = stageBox($('sk-' + (DATA.ABILITY_SLOTS - 1))), x = Math.max(2, first.x - 6);
+      return [{ id: 'skill', title: 'Umiejętności', text: 'co robią<br>0,5 s i przeciągnij: zamiana', holes: [{ x: x, y: first.y - 6, w: first.x + first.w + 6 - x, h: last.y + last.h - first.y + 12 }] }];
     }
     var go = stageBox($('go')), tw = stageBox($('twbtn')), m = castleMid();
     var fields = fieldPair().map(function (a) { return circleHole(L.bx + sx(a[0]) * L.k, L.by + sy(a[1]) * L.k, 50 * L.k); });
