@@ -14,6 +14,14 @@ if (process.env.TDMG) for (const part of process.env.TDMG.split(',')) { const [i
 if (process.env.SET) for (const part of process.env.SET.split(',')) { const [key, v] = part.split('='); const [id, ...path] = key.split('.'); let o = DATA.FACTIONS.find(f => f.id === id); while (path.length > 1) o = o[path.shift()]; o[path[0]] = +v; }
 // strojenie: HPK=mnożnik HP wrogów
 if (process.env.HPK) for (const k in DATA.DIFF) DATA.DIFF[k].hp *= +process.env.HPK;
+// wrogowie: ENEMY=kitchen gra tylko przeciw tej frakcji (te same mapy co dla innych), NOTRAIT=1 wyłącza jej cechę,
+// EHP=mnożnik HP tej frakcji, TSET="every=6,span=1.5" podmienia liczby cechy, JSON=1 wypisuje jedną linię na poziom trudności
+const ENEMY = process.env.ENEMY && DATA.ENEMY_FACTIONS.find(f => f.id === process.env.ENEMY);
+if (process.env.ENEMY && !ENEMY) throw new Error('nie ma wrogów ' + process.env.ENEMY);
+if (ENEMY && process.env.EHP) ENEMY.hp = +process.env.EHP;
+if (ENEMY && process.env.EHC) ENEMY.hcHp = +process.env.EHC;
+if (ENEMY && process.env.NOTRAIT) ENEMY.mech = '';
+if (ENEMY && process.env.TSET) for (const part of process.env.TSET.split(',')) { const [key, v] = part.split('='); ENEMY.t[key] = +v; }
 let seed = 1;
 Math.random = function () { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -112,7 +120,7 @@ function think(stat) {
   }
 }
 function run(fid, diff, k) {
-  GAME.newGame({ faction: fid, diff, seed: 1000 + k * 17, enemy: DATA.ENEMY_FACTIONS[(k >> 2) % 5].id, theme: DATA.THEMES[(k >> 2) % 6].id });
+  GAME.newGame({ faction: fid, diff, seed: 1000 + k * 17, enemy: ENEMY ? ENEMY.id : DATA.ENEMY_FACTIONS[(k >> 2) % DATA.ENEMY_FACTIONS.length].id, theme: DATA.THEMES[(k >> 2) % 6].id });
   const S = () => GAME.S, stat = { paths: {}, dur: [], lost: [] };
   let steps = 0;
   while (!S().result) {
@@ -133,7 +141,7 @@ function run(fid, diff, k) {
     const saved = GAME.save();
     if (saved && S().wave === 7) { GAME.load(saved); if (GAME.save() !== saved) throw new Error('zapis i odczyt dają różne stany'); }
   }
-  return { score: S().score, scoreHp: S().scoreHp, scoreTime: S().scoreTime, scoreGold: S().scoreGold, gate: S().towers.some(t => t.type === 'legend'), res: S().result, wave: S().wave, towers: S().towers.length, enemy: S().ef.id, fid, ...stat };
+  return { score: S().score, scoreHp: S().scoreHp, scoreTime: S().scoreTime, scoreGold: S().scoreGold, gate: S().towers.some(t => t.type === 'legend'), res: S().result, wave: S().wave, towers: S().towers.length, enemy: S().ef.id, fid, proc: S().proc || 0, ...stat };
 }
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 for (const d of diffs) {
@@ -142,6 +150,10 @@ for (const d of diffs) {
   const facs = process.env.ONLY ? DATA.FACTIONS.filter(f => process.env.ONLY.split(',').includes(f.id)) : DATA.FACTIONS;
   for (let i = 0; i < N; i++) all.push(run(facs[i % facs.length].id, d, Math.floor(i / facs.length)));
   const wins = all.filter(r => r.res === 'win');
+  if (process.env.JSON) {
+    console.log(JSON.stringify({ d, n: N, enemy: ENEMY ? ENEMY.id : null, win: wins.length / N, wave: avg(all.map(r => r.wave)), early: all.filter(r => r.res === 'lose' && r.wave <= 3).length / N, proc: avg(all.map(r => r.proc)) }));
+    continue;
+  }
   const grp = key => [...new Set(all.map(r => r[key]))].sort().map(v => { const g = all.filter(r => r[key] === v); return v + ' ' + Math.round(100 * g.filter(r => r.res === 'win').length / g.length) + '%'; }).join(' | ');
   console.log(d.padEnd(8), 'wygrane', wins.length + '/' + N, '(' + Math.round(100 * wins.length / N) + '%)', 'śr. fala', avg(all.map(r => r.wave)).toFixed(1));
   console.log('   frakcje:', grp('fid'));
