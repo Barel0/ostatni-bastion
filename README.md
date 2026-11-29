@@ -21,5 +21,6 @@ Otwórz `demo/index.html` w przeglądarce.
 node tests/demo-frakcje.js        # cechy zamków i bramy
 node tests/demo-umiejetnosci.js   # umiejętności, punkty, odblokowywanie
 node tests/demo-wrogowie.js       # cechy i grafiki frakcji wrogów
+node tests/demo-zgloszenia.js     # zgłoszenia błędów: skrypt arkusza
 node tests/demo-sim.js 800        # balans: boty grają całe gry
 ```

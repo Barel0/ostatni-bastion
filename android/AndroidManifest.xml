@@ -21,6 +21,7 @@
             android:launchMode="singleTask"
             android:resizeableActivity="false"
             android:screenOrientation="sensorLandscape"
+            android:windowSoftInputMode="stateHidden|adjustNothing"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|density|uiMode|fontScale">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -1,14 +1,18 @@
-/* Publiczny ranking nowej wersji gry (Google Apps Script + Arkusz Google, darmowe).
+/* Publiczny ranking i zgłoszenia błędów nowej wersji gry (Google Apps Script + Arkusz Google, darmowe).
    Instrukcja wdrożenia: tools/RANKING-INSTRUKCJA.md
    POST: dodaje jeden wynik. GET: oddaje top 10 dla każdej trudności.
    Na liście każdy gracz (numer z telefonu + nick) ma jeden, najlepszy wynik; w arkuszu zostają wszystkie.
-   Moderacja: wpisz cokolwiek w kolumnie "ukryj" albo usuń wiersz (wtedy na listę wraca poprzedni wynik gracza). */
+   Moderacja: wpisz cokolwiek w kolumnie "ukryj" albo usuń wiersz (wtedy na listę wraca poprzedni wynik gracza).
+   Zgłoszenia błędów (POST z kind: 'bug') trafiają do osobnej zakładki "Błędy"; GET ich nie oddaje. */
 var SHEET_NAME = 'wyniki';
 var HEAD = ['data', 'id', 'nick', 'trudnosc', 'zamek', 'fala', 'hp', 'czas_s', 'punkty', 'ukryj', 'gracz'];
 var DIFFS = ['easy', 'normal', 'hard', 'hardcore'];
 var CASTLES = ['crown', 'forest', 'guild', 'order', 'citadel', 'academy', 'pirates', 'forge'];
 var RULES = 2;                 // zasady punktów z punktami za złoto; wyniki ze starszej gry nie są przyjmowane
 var MAX_SCORE = 1000000;       // w Hardcore punkty za złoto nie mają limitu
+var BUG_SHEET = 'Błędy';
+var BUG_HEAD = ['data', 'id', 'opis', 'wersja', 'aplikacja', 'ekran', 'telefon', 'bastion', 'trudnosc', 'fala', 'stan', 'wieze', 'umiejetnosci', 'mapa', 'motyw', 'wrogowie', 'zalatwione'];
+var MAX_BUGS = 2000;           // zapora przed zasypaniem arkusza; po jej osiągnięciu zgłoszenia czekają w telefonach
 
 function sheet() {
   var book = SpreadsheetApp.getActiveSpreadsheet();
@@ -36,10 +40,48 @@ function valid(r) {
     (r.hp === 0 || r.wave === 20);        // przegrana to zawsze 0 HP
 }
 
+/* tekst od gracza: bez znaków sterujących, przycięty; apostrof na początku sprawia, że arkusz nie wykona go jako formuły */
+function cell(v, max) {
+  var s = String(v === undefined || v === null ? '' : v).replace(/[\x00-\x09\x0b-\x1f]/g, ' ').slice(0, max);
+  return s ? "'" + s : '';
+}
+function words(text) {
+  return String(text).split(/\s+/).filter(function (w) { return /[0-9a-ząćęłńóśźż]/i.test(w); }).length;
+}
+function validBug(r) {
+  return !!r && r.game === 'ostatni-bastion-demo' && typeof r.id === 'string' && /^[a-z0-9-]{8,40}$/.test(r.id) &&
+    typeof r.text === 'string' && r.text.length <= 1000 && words(r.text) >= 3;
+}
+/* odpowiedź zawsze z polem bug: po nim gra poznaje, że ten skrypt przyjmuje zgłoszenia, i usuwa je z kolejki */
+function addBug(r) {
+  if (!validBug(r)) return reply({ bug: true, ok: false, why: 'zly wpis' });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var book = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = book.getSheetByName(BUG_SHEET) || book.insertSheet(BUG_SHEET);
+    if (sh.getLastRow() === 0) sh.appendRow(BUG_HEAD);
+    var n = sh.getLastRow() - 1;
+    var ids = n > 0 ? sh.getRange(2, 2, n, 1).getValues() : [];
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === r.id) return reply({ bug: true, ok: true, again: true });
+    if (n >= MAX_BUGS) return reply({ ok: false, why: 'pelno' });            // bez pola bug: gra zachowa zgłoszenie
+    var g = r.play && typeof r.play === 'object' ? r.play : {};             // dane rozgrywki; pusto, gdy zgłoszenie z menu
+    var towers = Array.isArray(g.towers) ? g.towers.slice(0, 20).map(function (t) { return Array.isArray(t) ? t[0] + ' @' + t[1] + ',' + t[2] + ' poz.' + t[3] + (t[4] ? ' ' + t[4] : '') + (t[5] ? ' ' + t[5] : '') : ''; }).join('; ') : '';
+    sh.appendRow([new Date(), r.id, cell(r.text, 1000), cell(r.version, 20), r.app === true ? 'APK' : 'przegladarka', cell(r.screen, 40), cell(r.device, 300),
+      cell(g.castle, 20), cell(g.diff, 20), cell(g.wave, 6), cell(g.state, 30), cell(towers, 1200), cell(Array.isArray(g.abil) ? g.abil.slice(0, 5).join(', ') : '', 200),
+      cell(g.seed, 20), cell(g.theme, 30), cell(g.enemy, 30), '']);
+  } finally {
+    lock.releaseLock();
+  }
+  return reply({ bug: true, ok: true });
+}
+
 function doPost(e) {
   try {
-    if (!e || !e.postData || e.postData.contents.length > 1000) return reply({ ok: false, why: 'zly rozmiar' });
+    if (!e || !e.postData || e.postData.contents.length > 8000) return reply({ ok: false, why: 'zly rozmiar' });
     var r = JSON.parse(e.postData.contents);
+    if (r && r.kind === 'bug') return addBug(r);
+    if (e.postData.contents.length > 1000) return reply({ ok: false, why: 'zly rozmiar' });
     if (!valid(r)) return reply({ ok: false, why: 'zly wpis' });
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);

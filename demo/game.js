@@ -131,8 +131,9 @@ var GAME = (function (DATA, Roads) {
   function cellState(c, r, self) {
     if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return 'Poza planszą';
     if (S.road.set[c + ',' + r]) return 'Tu biegnie droga';
-    if (isCastle(c, r)) return 'Tu stoi zamek';
-    if (S.fields[c + ',' + r] === 'rock') return 'Głaz blokuje budowę';
+    if (isCastle(c, r)) return 'Tu stoi Bastion';
+    var field = DATA.FIELDS[S.fields[c + ',' + r]];
+    if (field && field.obstacle) return field.n + ' blokuje budowę';
     var o = towerAt(c, r);
     if (o && o !== self) return 'Pole zajęte';
     return '';
@@ -267,7 +268,7 @@ var GAME = (function (DATA, Roads) {
     if (t.type === 'legend') return r;
     if (has(t, 'range')) r *= 1.25;
     r *= 1 + S.bonus.range;
-    if (S.fields[t.c + ',' + t.r] === 'hill') r *= 1.2;
+    if (S.fields[t.c + ',' + t.r] === 'hill') r *= DATA.FIELDS.hill.mult;
     if (jammed(t)) r *= 1 - S.ef.t.cut;
     return r;
   }
@@ -310,7 +311,7 @@ var GAME = (function (DATA, Roads) {
     if (mix) s.notes.push('Różne ścieżki obok: +' + Math.round(mix * 100) + '%');
     var field = leg ? null : S.fields[t.c + ',' + t.r];                       // brama nie korzysta z pól specjalnych
     if (field === 'hill') s.notes.push('Wzgórze: +20% zasięgu');
-    if (field === 'power') { rate *= 1.15; s.notes.push('Pole mocy: +15% tempa'); }
+    if (field === 'power') { rate *= DATA.FIELDS.power.mult; s.notes.push('Pole mocy: +15% tempa'); }
     if (jammed(t)) { s.notes.push('Zakłócenia: −' + Math.round(S.ef.t.cut * 100) + '% zasięgu'); }
     if (t.frogT > 0) s.notes.push('Żaba: nie strzela');
     if (t.off > 0) s.notes.push('Ogłuszona wybuchem dyni');
@@ -1056,7 +1057,7 @@ var GAME = (function (DATA, Roads) {
     S.bellT = 0; S.strikeCd = 0; S.handT = 0; S.chestT = 0;
     S.ransomT = 0; S.faith = 0; S.cryptT = 0; S.cryptLeft = 0; S.portalT = 0; S.portalLeft = 0; S.crewT = 0; S.crewCd = 0; S.crewN = 0; S.lossMsg = '';
   }
-  /* ile HP traci zamek, gdy dojdzie do niego wróg. Po kolei: krypta, tarcza wiary, okup, Ostatni bastion (razem najwyżej 1 i nigdy ostatnie). */
+  /* ile HP traci zamek, gdy dojdzie do niego wróg. Po kolei: krypta, tarcza wiary, okup, Niezłomne mury (razem najwyżej 1 i nigdy ostatnie). */
   function castleLoss(dmg, boss) {
     S.lossMsg = '';
     if (S.cryptT > 0 && S.cryptLeft > 0 && !boss) { S.cryptLeft--; S.lossMsg = 'Krypta pochłania!'; return 0; }
@@ -1074,7 +1075,7 @@ var GAME = (function (DATA, Roads) {
     if (!(S.bastionT > 0)) return dmg;
     var loss = Math.max(0, Math.min(dmg, 1 - S.bastionLost, S.hp - 1));
     S.bastionLost += loss;
-    if (!loss) S.lossMsg = 'Bastion trzyma!';
+    if (!loss) S.lossMsg = 'Mury trzymają!';
     return loss;
   }
   /* największe skupiska wrogów */

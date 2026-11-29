@@ -4,7 +4,7 @@
 # Potrzebne: JDK 17+ (JAVA_HOME) i Android SDK (ANDROID_HOME) z platforms;android-35 oraz build-tools.
 # Klucz podpisu jest POZA repozytorium (domyślnie ~/ostatni-bastion-klucz). Bez niego nie da się wydać aktualizacji,
 # więc trzeba mieć jego kopię zapasową i nigdy nie dodawać go do gita.
-import argparse, glob, os, secrets, shutil, subprocess, sys, zipfile
+import argparse, glob, os, re, secrets, shutil, subprocess, sys, zipfile
 from PIL import Image, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,6 +24,9 @@ args = ap.parse_args()
 TEST_ID = 'pl.maniacdev.ostatnibastion.test'
 if 'var TEST_BUILD = true;' in open(os.path.join(DEMO, 'data.js'), encoding='utf-8').read() and not args.test:
     sys.exit('demo/data.js ma TEST_BUILD = true: zbuduj z --test albo najpierw przygotuj zwykłe wydanie.')
+game_version = re.search(r"var VERSION = '([^']+)';", open(os.path.join(DEMO, 'data.js'), encoding='utf-8').read())
+if not game_version or game_version.group(1) != args.version:
+    sys.exit('Wersja gry w demo/data.js (VERSION = %s) musi być taka sama jak --version %s.' % (game_version.group(1) if game_version else 'brak', args.version))
 
 
 def need(var, probe):

@@ -158,10 +158,8 @@ button:disabled{opacity:.45;cursor:default}
 #go b{font-size:26px}#go span{font-size:13px;font-weight:800}
 #go.build,#go.open{background:linear-gradient(#3d9250,#236132);border-color:#8ee6a0}
 #go.open{box-shadow:0 0 18px #6fe08a99}
-#ring{right:-7px;bottom:-14px;width:140px;height:140px;overflow:visible;pointer-events:none;visibility:hidden;z-index:2}
-#ring circle{fill:none}#ring .trk{stroke:#000a;stroke-width:12}
-#ring .arc{stroke:#f0be46;stroke-width:10;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:100}
-#w2.hold #ring{visibility:visible}
+/* wskaźnik przytrzymania wspólny dla wszystkiego (szkic 7), rysuje ui.js */
+#hring{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:11}
 .orb{width:76px;height:76px;border-radius:50%;background:#1d2938;border:2px solid var(--ac);box-shadow:0 4px 12px #000a;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:transform .22s cubic-bezier(.2,1.4,.5,1),opacity .16s,visibility 0s .22s}
 .orb b{font-size:22px;color:var(--ac)}.orb span{font-size:10px}
 #orb-speed{right:127px;bottom:18px;transform:translate(90px,0) scale(.3)}
@@ -181,7 +179,6 @@ button:disabled{opacity:.45;cursor:default}
 @keyframes sp{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),-92px)}}
 .hc #go{background:#2a140a;border-color:#ff8a1e;box-shadow:0 0 14px #ff6a00aa;color:#ffe7c2}
 .hc #go.open{background:linear-gradient(#3d9250,#236132);border-color:#8ee6a0}
-.hc #ring .trk{stroke:#2a1005cc;stroke-width:13}.hc #ring .arc{stroke:#ff8a1e;filter:drop-shadow(0 0 7px #ff5a00)}
 .hc #w2.hold #sparks{visibility:visible}
 .hc .orb{border-radius:12px;width:80px;height:80px;background:linear-gradient(#3a1a0c,#170a05);border-color:#ff8a1e;box-shadow:0 0 16px #ff6a00aa;color:#ffe7c2}
 .hc #orb-exit{border-radius:14px;background:linear-gradient(#5a0f0a,#240504);border-color:#ff5a2a;box-shadow:0 0 18px #ff3a00cc,0 4px 12px #000a;color:#ffe1cf}
@@ -241,6 +238,92 @@ button:disabled{opacity:.45;cursor:default}
 #tip.hc .tstats b{color:#ffb340}
 #tip.hc .tup{background:#2a1006}
 #tip.hc .tstate{background:#2a0e04;border-color:#ff8a1e;color:#ffcf8a;box-shadow:0 0 10px #ff6a00aa}
+
+/* dymek pola specjalnego (szkic 20; w Hardcore H1 „Żar na krawędziach”) */
+#fbub{left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:6;overflow:hidden}
+.fbox{position:absolute;white-space:nowrap;text-align:center;background:#101a28f5;border:1.5px solid var(--c);border-radius:10px;padding:5px 11px 6px;font-size:12px;line-height:1.25;font-variant-numeric:tabular-nums}
+.fbox b{display:block;color:var(--c);font-weight:800}.fbox span{display:block;font-weight:700}.fbox em{font-style:normal;color:#8ef07c}
+.fbox s{display:block;height:5px;margin-top:5px;background:#ffffff2e;border-radius:3px;text-decoration:none}
+.fbox s i{display:block;height:100%;width:100%;border-radius:3px;background:var(--c);animation:fbbar 3s linear both}
+@keyframes fbbar{from{width:100%}to{width:0}}
+.ftail{position:absolute;width:10px;height:10px;background:#101a28;border:0 solid var(--c);transform:rotate(45deg)}
+.fbox.under .ftail{bottom:-6.5px;margin-left:-5px;border-width:0 1.5px 1.5px 0}
+.fbox.right .ftail{left:-6.5px;margin-top:-5px;border-width:0 0 1.5px 1.5px}
+.fbox.left .ftail{right:-6.5px;margin-top:-5px;border-width:1.5px 1.5px 0 0}
+.fbox.hc{background:#1c0e06f5;border-color:#ff8a1e;box-shadow:0 0 14px #ff6a00cc,inset 0 0 12px #ff5a0055}
+.fbox.hc b{width:max-content;margin:0 auto;background:linear-gradient(#fff2a8,#ffab2a 55%,#ff5a2a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 5px #ff6a00cc)}
+.fbox.hc span{color:#ffe6c4}.fbox.hc em{color:#ffd23f}
+.fbox.hc .ftail{background:#1c0e06;border-color:#ff8a1e}
+.fbox.hc s{background:#ffffff26}.fbox.hc s i{background:linear-gradient(90deg,#e0421a,#ff9a1f,#fff2a8);box-shadow:0 0 7px #ff6a00}
+/* pole przeszkody (szkic W1): etykietka „Przeszkoda” na górnej krawędzi dymka */
+.fbox.obst{padding-top:11px;min-width:118px}
+.ftag{position:absolute;left:50%;top:-9px;transform:translateX(-50%);padding:1px 8px;border:1.5px solid #ffb3a8;border-radius:9px;background:#c92f22;color:#fff;font:900 8.5px/13px system-ui;font-style:normal;letter-spacing:1.2px;text-transform:uppercase}
+.fbox.hc .ftag{border-color:#ffd23f;background:linear-gradient(#ff8a1e,#c4380f)}
+
+/* samouczek (szkic 14 „Mapa wszystkich opisów”) i jednorazowe ostrzeżenie Hardcore o zegarze (szkic O2); gra wtedy stoi */
+#tour{left:0;top:0;right:0;bottom:0;display:none;z-index:8;touch-action:none;overflow:hidden}
+#tour.on{display:block}
+#tour>*{position:absolute}
+#tour>svg{left:0;top:0;overflow:visible;pointer-events:none}
+.ttitle{white-space:nowrap;font:700 21px/1.2 Georgia,'Noto Serif',serif;text-shadow:0 2px 6px #000,0 0 3px #000}
+.ttag{white-space:nowrap;text-align:center;background:#0f1824fa;border:1px solid #ffd23f;border-radius:9px;padding:4px 10px 5px;font-size:11px;line-height:1.3}
+.ttag b{display:block;font-size:12px;color:#ffd23f}
+#tour .tok{white-space:nowrap;padding:8px 24px;border-radius:10px;background:#2d6b3a;border:1px solid #4a9a5a;font-weight:800;font-size:14px}
+.wring{border:2.5px solid #ffd23f;border-radius:15px;box-shadow:0 0 0 2px #e0421a,0 0 16px 4px #ff6a00;animation:wring .9s ease-in-out infinite alternate}
+@keyframes wring{from{box-shadow:0 0 0 2px #e0421a,0 0 10px 2px #ff6a00}to{box-shadow:0 0 0 2px #e0421a,0 0 22px 7px #ff6a00}}
+.wcard{width:392px;padding:15px 22px 13px;border:2px solid #ff8a1e;border-radius:14px;background:linear-gradient(180deg,#1c0e06f7,#2e1004f7);box-shadow:0 0 22px #ff6a00aa,inset 0 0 18px #ff5a0044;color:#ffe6c4;line-height:1.4}
+.wcard .fire{display:inline-block;font:700 25px/1.15 Georgia,'Noto Serif',serif}
+.wcard p{margin-top:9px;font-size:14.5px;font-weight:700}
+.wcard small{display:block;margin-top:5px;font-size:13px;color:#ffc58a}
+#tour .wok{display:block;margin:9px 0 0 auto;width:146px;height:42px;border-radius:21px;border:2px solid #ffb347;background:linear-gradient(#ff8a1e,#c4380f);color:#fff;font-weight:900;font-size:17px;text-shadow:0 1px 3px #000a;box-shadow:0 0 12px #ff6a00aa}
+
+/* zgłaszanie błędów: przycisk po prawej u góry (szkic B2) w menu głównym, w menu przycisku fali i po grze */
+.bugpill,#box .bugpill{position:absolute;right:12px;top:12px;width:122px;height:32px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0;border-radius:16px;background:#17202cf2;border:1.5px solid #ffffff55;box-shadow:0 3px 10px #000a;color:#eef3f7;font:800 13px system-ui;white-space:nowrap;z-index:3}
+.bugpill svg,.main .bugpill svg{width:17px;height:17px;flex:none;color:#ffd23f}
+#box.hot .bugpill{background:#241008f2;border-color:#ff8a1e;box-shadow:0 0 12px #ff6a00aa;color:#ffe7c2}
+#box.hot .bugpill svg{color:#ffcf8a}
+#stage #bugbtn{top:70px;display:none;z-index:5}
+#stage.paused #bugbtn{display:flex}
+#stage.hc #bugbtn{background:#241008f2;border-color:#ff8a1e;box-shadow:0 0 12px #ff6a00aa;color:#ffe7c2}
+#stage.hc #bugbtn svg{color:#ffcf8a}
+/* formularz (szkic F2b): pole na samej górze, żeby klawiatura telefonu go nie zasłoniła; żółtawe „wstecz” w lewym górnym rogu */
+#bugform{left:0;top:0;right:0;bottom:0;display:none;z-index:13;background:#05080dc4;touch-action:none;overflow:hidden}
+#bugform.on{display:block}
+#bugform.hc{background:#0a0300c4}
+.bugcard{position:absolute;top:4px;left:50%;width:899px;margin-left:-449.5px;padding:5px 14px 12px;border-radius:16px;background:#101a28fa;border:1px solid #ffffff33;box-shadow:0 16px 40px #000c}
+.bughead{position:relative;display:flex;align-items:center;gap:12px;height:42px}
+#bugform .bugback{width:46px;height:32px;flex:none;display:flex;align-items:center;justify-content:center;padding:0;border-radius:10px;background:linear-gradient(#ffd95e,#d9a21f);border:2px solid #fff0b8;color:#241803;box-shadow:0 3px 10px #0008}
+.bugback svg{width:22px;height:22px}
+.bugtitle{display:flex;align-items:center;gap:9px;font:700 21px Georgia,'Noto Serif',serif;color:#f4c54e;white-space:nowrap}
+.bugtitle svg{width:20px;height:20px;flex:none;color:#ffd23f}
+.bugclock{position:absolute;right:6px;top:11px;font:800 12px system-ui;color:#ffb347;text-shadow:0 0 8px #ff6a00;white-space:nowrap}
+.bugrow{display:flex;gap:14px;margin-top:1px}
+.bugfield{position:relative;flex:1;height:120px}
+#bugtext{width:100%;height:100%;resize:none;padding:10px 12px;border-radius:10px;border:2px solid #3d5570;background:#0a1018;color:#eef3f7;font:15px/1.4 system-ui;outline:none;user-select:text;-webkit-user-select:text;touch-action:pan-y}
+#bugtext::placeholder{color:#7f93a8}
+#bugtext:focus,#bugtext.has{border-color:#ffd23f}
+.bugcount{position:absolute;right:10px;bottom:8px;height:22px;padding:0 11px;border-radius:11px;background:#3a2d08;border:1px solid #ffd23f;color:#ffe38a;font:800 11.5px/20px system-ui;white-space:nowrap;pointer-events:none}
+.bugcount:empty{display:none}
+#bugform .bugsend{width:160px;height:120px;flex:none;border-radius:10px;background:#2d6b3a;border:2px solid #4a9a5a;font-weight:800;font-size:15px}
+#bugform .bugsend:disabled{opacity:.42;filter:grayscale(.6)}
+.bugwhat{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:12px;font-size:12.5px}
+.bugwhat b{margin-right:4px}
+.bugwhat span{padding:2px 9px;border-radius:11px;background:#243142;border:1px solid #3d5570;color:#cdd9e4;font-size:11px;white-space:nowrap}
+.bugnote{margin-top:14px;font-size:11.5px;color:#93a6b8}
+#bugform.hc .bugcard{background:linear-gradient(180deg,#1c0e06fa,#2e1004fa);border:2px solid #ff8a1e;box-shadow:0 0 24px #ff6a00aa}
+#bugform.hc .bugtitle svg{color:#ffb347}
+#bugform.hc .bugtitle i{font-style:normal;background:linear-gradient(#fff2a8,#ff9a1f 55%,#e0421a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 7px #ff6a00aa)}
+.bugtitle i{font-style:normal}
+#bugform.hc .bugback{box-shadow:0 0 12px #ff6a00cc}
+#bugform.hc #bugtext{background:#0d0502;border-color:#ff8a1e;color:#ffe6c4}
+#bugform.hc .bugsend{background:linear-gradient(#ff8a1e,#c4380f);border-color:#ffb347;box-shadow:0 0 12px #ff6a00aa}
+#bugform.hc .bugwhat span{background:#3a1a0c;border-color:#ff8a1e88;color:#ffd9b0}
+#bugform.hc .bugnote{color:#ffc58a}
+#bugtoast{left:50%;top:96px;transform:translateX(-50%);display:none;align-items:center;gap:15px;padding:13px 20px;min-width:360px;border-radius:14px;background:#101a28fa;border:2px solid #4a9a5a;box-shadow:0 10px 26px #000b;white-space:nowrap;pointer-events:none;z-index:14}
+#bugtoast.on{display:flex}
+#bugtoast.wait{border-color:#f0be46}
+#bugtoast i{font-style:normal;font-size:28px}
+#bugtoast b{display:block;font-size:16px}#bugtoast small{font-size:12px;color:#b9c9d8}
 
 /* panel wieży U5 */
 #stage.u5 #cv{filter:blur(5px) brightness(.62)}
@@ -412,6 +495,17 @@ button:disabled{opacity:.45;cursor:default}
 .hot .main .mcont{top:164px;height:66px;border-left:5px solid #ff8a1e;background:linear-gradient(90deg,#ff5a0040,transparent);color:#ffcf8a}
 .hot .main .mnew{border-left:5px solid #d9b35a;background:linear-gradient(90deg,#d9b35a2a,transparent);color:#f6e3ad}
 .hot .mbig b{font:700 38px/1.15 Georgia,'Noto Serif',serif}.hot .mnew b{font-size:31px}
+/* przełącznik samouczka obok „Nowa gra” (szkic P5): sam przełącznik, a po najechaniu ramka z napisem */
+.main button.tutsw{left:436px;top:238px;width:62px;height:54px;display:block;padding:0;border:1.5px solid transparent;border-radius:10px;background:none}
+.hot .main button.tutsw{left:476px}
+.tutsw .sw{position:absolute;left:10.5px;top:12.5px;width:46px;height:26px;border-radius:13px;background:#66707c;box-shadow:0 2px 6px #000a}
+.tutsw .sw u{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#e3e7ec;color:#59626d;text-decoration:none;font:900 14px/20px system-ui;text-align:center;box-shadow:0 1px 3px #0008;transition:left .15s}
+.tutsw.on .sw{background:#2fbf5a}.tutsw.on .sw u{left:23px;background:#fff;color:#1f8a3e}
+.tutsw i{font-style:normal}
+.tutsw .tx{position:absolute;left:68.5px;top:9px;display:none;white-space:nowrap;line-height:1.25;text-align:left}
+.tutsw .tx b{display:block;font-size:15px;font-weight:800;color:#c3cbd3}.tutsw .tx small{display:block;font-size:10.5px;color:#8e99a4}
+.main button.tutsw.open{width:178px;border-color:#7b8591;background:#14181df0}.tutsw.open .tx{display:block}
+.main button.tutsw.on.open{border-color:#2fbf5a;background:#0b1a14f0}.tutsw.on .tx b{color:#fff}.tutsw.on .tx small{color:#a9d8b6}
 /* ogniste litery: wszystko, co dotyczy Hardcore */
 .fire,.hot .mcont b,.hot .ask>b,#box.hot h1{background:linear-gradient(#fff2a8,#ff9a1f 55%,#e0421a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 8px #ff6a00aa);padding-bottom:2px}
 /* pytanie przed nową grą (Q9 „W miejscu”) */
@@ -530,7 +624,7 @@ button:disabled{opacity:.45;cursor:default}
   <div id="hud">
     <div id="stats">
       <div class="st" title="fala">🌊 <b id="hwave">1/20</b></div>
-      <div class="st" id="sthp" title="zamek">❤ <b id="hhp">20</b></div>
+      <div class="st" id="sthp" title="Bastion">❤ <b id="hhp">20</b></div>
       <div class="st" title="złoto">🪙 <b id="hgold">0</b></div>
       <div class="st" title="punkty ulepszeń"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5 12.6 11.6" stroke="#d9a066" stroke-width="3.6" stroke-linecap="round" fill="none"/><path d="M9.2 5.2 14 1.9l8 8-3.3 3.4-2.6-2.2-1.7 1.6-4-4 1.5-1.6Z" fill="#9fd8ff" stroke="#24557a" stroke-width="1.4" stroke-linejoin="round"/></svg> <b id="hpts">0</b></div>
       <span class="ssep"></span>
@@ -543,25 +637,30 @@ button:disabled{opacity:.45;cursor:default}
     <button id="twbtn" aria-label="Wieże"><canvas width="68" height="80"></canvas><span>Wieże</span></button>
     <div id="towers"></div>
     <button id="boss"></button>
-    <button id="star" aria-label="Nagroda za awans zamku">★<b id="starn">1</b></button>
+    <button id="star" aria-label="Nagroda za awans Bastionu">★<b id="starn">1</b></button>
   </div>
   <div id="dim"></div>
+  <button id="bugbtn" class="bugpill"></button>
   <div id="w2">
     <div id="tag">⏸ PAUZA</div>
     <button id="orb-speed" class="orb"><b id="spd">×1</b><span>Prędkość</span></button>
     <button id="orb-menu" class="orb"><b>🏠</b><span>Menu</span></button>
     <button id="orb-exit" class="orb" aria-label="Wyjście z gry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3H4v18h7 M10 12h11 M17 8l4 4-4 4"/></svg><span>Wyjście</span><i class="ember3" style="left:8px;top:-4px;--dx:-8px;animation-delay:-.1s"></i><i class="ember3" style="left:22px;top:-12px;--dx:6px;animation-delay:-.5s"></i><i class="ember3" style="left:44px;top:-6px;--dx:-4px;animation-delay:-.9s"></i><i class="ember3" style="left:60px;top:2px;--dx:10px;animation-delay:-.3s"></i><i class="ember3" style="left:34px;top:-16px;--dx:2px;animation-delay:-.7s"></i></button>
-    <svg id="ring" viewBox="0 0 140 140"><circle class="trk" cx="70" cy="70" r="58"/><circle class="arc" id="arc" cx="70" cy="70" r="58" pathLength="100" transform="rotate(-90 70 70)"/></svg>
-    <button id="go" aria-label="Start fali, przytrzymaj 2 sekundy, żeby zatrzymać grę"></button>
+    <button id="go" aria-label="Start fali, przytrzymaj chwilę, żeby zatrzymać grę"></button>
     <div id="sparks"></div>
   </div>
   <div id="place"><svg id="corners" aria-hidden="true"></svg><div id="chip"></div></div>
+  <div id="fbub"></div>
   <div id="u5"></div>
   <div id="tip"></div>
+  <div id="tour"></div>
   <div id="hint"></div>
   <div id="fx"></div>
   <div id="ov"><div id="box"></div></div>
   <div id="glow"></div>
+  <svg id="hring" aria-hidden="true"></svg>
+  <div id="bugform"></div>
+  <div id="bugtoast"></div>
 </div>
 <div id="rot" class="show"><h2>Obróć telefon poziomo</h2><p>Demo jest zaprojektowane do gry w poziomie.</p><button id="rotok" style="padding:10px 22px">Graj w pionie</button></div>
 <script src="assets.js"></script>

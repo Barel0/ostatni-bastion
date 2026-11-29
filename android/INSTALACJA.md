@@ -56,21 +56,22 @@ Pracodawca może całkowicie zablokować instalowanie takich aplikacji. Użyj pr
 - Trzymaj telefon **poziomo**.
 - **Budowa:** stuknij **Wieże**, a potem przeciągnij wieżę z paska na mapę. Żeby anulować, puść ją w którymkolwiek rogu ekranu.
 - **Start fali:** krótko stuknij okrągły przycisk w prawym dolnym rogu.
-- **Pauza:** przytrzymaj ten przycisk przez 2 sekundy. Tam zmienisz prędkość i wejdziesz do menu. Wznawia ten sam przycisk.
+- **Pauza:** przytrzymaj ten przycisk przez chwilę (0,8 s). Tam zmienisz prędkość i wejdziesz do menu. Wznawia ten sam przycisk.
 - **Ulepszanie:** stuknij postawioną wieżę.
-- **Opisy:** przytrzymaj przez 1 sekundę umiejętność, wieżę, zamek albo pole specjalne. Opis zamkniesz stuknięciem. Gra wtedy stoi, a w Hardcore toczy się dalej.
+- **Opisy:** przytrzymaj chwilę umiejętność, wieżę, bramę albo Bastion. Opis zamkniesz stuknięciem. Gra wtedy stoi, a w Hardcore toczy się dalej. Pole specjalne i przeszkodę wystarczy stuknąć.
 - **Przycisk „Wstecz” w telefonie** tylko włącza pauzę.
 - **Wyjście z gry:** czerwony przycisk ze strzałką w drzwiach, w menu głównym albo po przytrzymaniu przycisku fali. Gra zawsze zapyta, czy na pewno.
-- **Nick:** po stuknięciu **Nowa gra** wpiszesz go w prawym górnym rogu, nad zamkami. Gra pamięta ostatnio użyty. Zmienisz go też w **Ustawieniach**.
+- **Nick:** po stuknięciu **Nowa gra** wpiszesz go w prawym górnym rogu, nad Bastionami. Gra pamięta ostatnio użyty. Zmienisz go też w **Ustawieniach**.
+- **Zgłoś błąd:** przycisk po prawej u góry w menu głównym, w menu po przytrzymaniu przycisku fali i na ekranie po grze. Opisz problem (co najmniej 3 słowa) i naciśnij **Wyślij**. Zgłoszenie trafia do autora gry, w jego Arkuszu Google (serwery Google), razem z wersją gry, rozmiarem ekranu i danymi o telefonie, a z gry także: Bastion, trudność, fala, wieże, umiejętności i numer mapy. Bez nicku i zrzutu ekranu. Nie wpisuj w opisie danych o sobie. Bez internetu zgłoszenie poczeka w telefonie.
 - **Dźwięk i wibracje:** menu główne → **Ustawienia**.
 - Więcej: **Ustawienia → Jak grać**.
 
 ## Ranking i prywatność
 - Pod przyciskiem **Ranking** jest lista wszystkich graczy (**Wszyscy**) i Twoje wyniki zapisane w telefonie (**Mój telefon**). Przełącza je zielony przycisk obok tytułu.
-- Punkty dostajesz za pokonanych wrogów, HP zamku, czas fal i niewydane złoto. Strzałki przy nickach pokazują, kto awansował i kto spadł od Twojego ostatniego otwarcia rankingu.
+- Punkty dostajesz za pokonanych wrogów, HP Bastionu, czas fal i niewydane złoto. Strzałki przy nickach pokazują, kto awansował i kto spadł od Twojego ostatniego otwarcia rankingu.
 - Na publiczną listę trafiają wyniki z gry w wersji **0.7 lub nowszej**.
 - Po pierwszej skończonej grze aplikacja zapyta, czy wysyłać wyniki. **Bez Twojej zgody nic nie jest wysyłane.**
-- Gdy się zgodzisz, po każdej grze na publiczną listę trafiają: nick, trudność, zamek, fala, HP zamku, czas i punkty, z losowym numerem wpisu i losowym numerem gracza (dzięki niemu na liście zostaje tylko Twój najlepszy wynik; gracz to ten telefon i ten sam nick). O miejscu decydują punkty. Lista działa na serwerach Google (w arkuszu autora gry). Jak przy każdym połączeniu internetowym, serwer widzi adres IP; autor nie dostaje go w arkuszu.
+- Gdy się zgodzisz, po każdej grze na publiczną listę trafiają: nick, trudność, Bastion, fala, HP Bastionu, czas i punkty, z losowym numerem wpisu i losowym numerem gracza (dzięki niemu na liście zostaje tylko Twój najlepszy wynik; gracz to ten telefon i ten sam nick). O miejscu decydują punkty. Lista działa na serwerach Google (w arkuszu autora gry). Jak przy każdym połączeniu internetowym, serwer widzi adres IP; autor nie dostaje go w arkuszu.
 - Nie wpisuj jako nicku imienia i nazwiska ani innych danych o sobie.
 - Wyświetlenie listy **Wszyscy** też łączy się z internetem.
 - Wysyłanie wyłączysz w **Ustawieniach**. Żeby usunąć wysłany już wpis, napisz do autora (podaj nick, trudność i punkty).

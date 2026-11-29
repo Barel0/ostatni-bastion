@@ -58,6 +58,32 @@ var ONLINE = (function () {
     return sending;
   }
 
+  /* Zgłoszenia błędów (osobna kolejka, niezależna od zgody na ranking: gracz wysyła je sam). Wpis znika dopiero, gdy
+     serwer odpowie polem „bug”. Starszy skrypt w arkuszu go nie zna, więc zgłoszenie czeka w telefonie na nową wersję. */
+  var BUGS = 'bib-demo2-bugs', MAX_BUGS = 10, bugSending = null;
+  function bugs() { var q = read(BUGS, []); return Array.isArray(q) ? q : []; }
+  function addBug(record) { var q = bugs(); q.push(record); write(BUGS, q.slice(-MAX_BUGS)); }
+  /* wynik: { sent: [numery przyjętych], error: null | 'offline' | 'waiting' } */
+  function flushBugs() {
+    if (bugSending) return bugSending.then(function (a) {       // trwa wysyłka: po niej druga próba dla wpisów, które doszły w trakcie
+      if (a.error || !bugs().length) return a;
+      return flushBugs().then(function (b) { return { sent: a.sent.concat(b.sent), error: b.error }; });
+    });
+    var result = { sent: [], error: null };
+    function next() {
+      var first = bugs()[0];
+      if (!first) return Promise.resolve();
+      return request({ method: 'POST', body: JSON.stringify(first), headers: { 'Content-Type': 'text/plain;charset=utf-8' } }).then(function (d) {
+        if (!d || d.bug !== true) { result.error = 'waiting'; return; }
+        write(BUGS, bugs().filter(function (r) { return r.id !== first.id; }));     // przyjęte albo nie do przyjęcia
+        if (d.ok === true) result.sent.push(first.id);
+        return next();
+      });
+    }
+    bugSending = next().then(function () { bugSending = null; return result; }, function () { bugSending = null; result.error = 'offline'; return result; });
+    return bugSending;
+  }
+
   function whole(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v === Math.floor(v); }
   /* z odpowiedzi zostaje tylko to, co ma poprawny kształt; najwyżej 10 wpisów na trudność */
   function clean(lists) {
@@ -86,5 +112,5 @@ var ONLINE = (function () {
     });
   }
 
-  return { cleanNick: cleanNick, newId: newId, playerId: playerId, add: add, flush: flush, clear: clear, queue: queue, cached: cached, load: load, clean: clean, NICK_MAX: NICK_MAX };
+  return { addBug: addBug, flushBugs: flushBugs, bugs: bugs, cleanNick: cleanNick, newId: newId, playerId: playerId, add: add, flush: flush, clear: clear, queue: queue, cached: cached, load: load, clean: clean, NICK_MAX: NICK_MAX };
 })();

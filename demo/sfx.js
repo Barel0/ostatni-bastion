@@ -68,13 +68,13 @@ var SFX = (function () {
     ['sell', 'Sprzedaż', 'wieża sprzedana', 0.1, function (c, o, t) { [0, 0.07, 0.13].forEach(function (d, i) { tone(c, o, t + d, { type: 'square', f: 1180 + i * 240, dur: 0.12, vol: 0.09, lp: 5000 }); }); }],
     ['pause', 'Pauza', 'menu po przytrzymaniu przycisku', 0.2, function (c, o, t) { notes(c, o, t, [[660, 0, 0.14], [440, 0.09, 0.22]], { type: 'sine', vol: 0.25 }); }],
     ['resume', 'Wznowienie', 'koniec pauzy', 0.2, function (c, o, t) { notes(c, o, t, [[440, 0, 0.12], [660, 0.08, 0.2]], { type: 'sine', vol: 0.25 }); }],
-    ['star', 'Awans zamku', 'czeka nagroda ★', 0.5, function (c, o, t) { notes(c, o, t, [[784, 0, 0.3], [988, 0.1, 0.3], [1319, 0.2, 0.55]], { type: 'sine', vol: 0.2 }); notes(c, o, t, [[1568, 0.22, 0.5]], { type: 'triangle', vol: 0.07 }); }],
+    ['star', 'Awans Bastionu', 'czeka nagroda ★', 0.5, function (c, o, t) { notes(c, o, t, [[784, 0, 0.3], [988, 0.1, 0.3], [1319, 0.2, 0.55]], { type: 'sine', vol: 0.2 }); notes(c, o, t, [[1568, 0.22, 0.5]], { type: 'triangle', vol: 0.07 }); }],
     ['wave', 'Róg bojowy', 'start fali (z napisem „FALA x”)', 0.8, function (c, o, t) { horn(c, o, t, 147, 0.55, 0.2); horn(c, o, t + 0.42, 220, 0.9, 0.22); drum(c, o, t, 0.5); drum(c, o, t + 0.42, 0.55); }],
     ['done', 'Fala odparta', 'zielony ptaszek', 0.8, function (c, o, t) { notes(c, o, t, [[523, 0, 0.16], [784, 0.11, 0.16], [1047, 0.22, 0.55]], { type: 'triangle', vol: 0.26 }); notes(c, o, t, [[392, 0.22, 0.55], [659, 0.22, 0.55]], { type: 'sine', vol: 0.14 }); }],
     ['boss', 'Nadchodzi boss', 'boss wchodzi na drogę', 1, function (c, o, t) { drum(c, o, t, 0.75); drum(c, o, t + 0.28, 0.75); drum(c, o, t + 0.56, 0.9); horn(c, o, t + 0.5, 98, 1.2, 0.24); horn(c, o, t + 0.5, 104, 1.2, 0.14); }],
     ['bossdie', 'Boss pokonany', 'boss pada', 0.5, function (c, o, t) { hiss(c, o, t, { type: 'lowpass', f: 1800, f2: 90, dur: 0.9, vol: 0.5 }); tone(c, o, t, { f: 220, f2: 36, dur: 0.8, vol: 0.4 }); notes(c, o, t + 0.35, [[392, 0, 0.2], [523, 0.1, 0.2], [784, 0.2, 0.5]], { type: 'triangle', vol: 0.2 }); }],
     ['die', 'Wróg pada', 'zwykły wróg', 0.07, function (c, o, t) { tone(c, o, t, { f: 420 + Math.random() * 120, f2: 140, dur: 0.1, vol: 0.14 }); hiss(c, o, t, { f: 900, dur: 0.06, vol: 0.07 }); }],
-    ['hurt', 'Zamek trafiony', 'wróg doszedł do zamku', 0.18, function (c, o, t) { drum(c, o, t, 0.8); hiss(c, o, t, { type: 'lowpass', f: 1200, f2: 150, dur: 0.4, vol: 0.4 }); tone(c, o, t + 0.02, { type: 'sawtooth', f: 160, f2: 70, dur: 0.35, vol: 0.16, lp: 700 }); }],
+    ['hurt', 'Bastion trafiony', 'wróg doszedł do Bastionu', 0.18, function (c, o, t) { drum(c, o, t, 0.8); hiss(c, o, t, { type: 'lowpass', f: 1200, f2: 150, dur: 0.4, vol: 0.4 }); tone(c, o, t + 0.02, { type: 'sawtooth', f: 160, f2: 70, dur: 0.35, vol: 0.16, lp: 700 }); }],
     ['arrow', 'Łuk', 'wieża łucznicza', 0.11, function (c, o, t) { hiss(c, o, t, { f: 2600, f2: 900, q: 1.5, dur: 0.09, vol: 0.22 }); tone(c, o, t, { type: 'triangle', f: 330, f2: 180, dur: 0.05, vol: 0.12 }); }],
     ['cannon', 'Armata', 'Bombarda', 0.16, function (c, o, t) { tone(c, o, t, { f: 110, f2: 42, dur: 0.26, vol: 0.42 }); hiss(c, o, t, { type: 'lowpass', f: 1500, f2: 200, dur: 0.22, vol: 0.26 }); }],
     ['catapult', 'Katapulta', 'Trebusz', 0.2, function (c, o, t) { tone(c, o, t, { type: 'sawtooth', f: 95, f2: 190, dur: 0.12, vol: 0.26, lp: 600 }); hiss(c, o, t + 0.08, { f: 500, f2: 1400, q: 1, dur: 0.3, a: 0.1, vol: 0.32 }); }],
@@ -90,10 +90,10 @@ var SFX = (function () {
     ['coin', 'Myto', 'Rogatka bierze opłatę', 0.12, function (c, o, t) { tone(c, o, t, { type: 'square', f: 988, dur: 0.07, vol: 0.09, lp: 6000 }); tone(c, o, t + 0.07, { type: 'square', f: 1319, dur: 0.2, vol: 0.09, lp: 6000 }); }],
     ['sack', 'Sakwy', 'strażnicy Rogatki', 0.3, function (c, o, t) { tone(c, o, t, { f: 180, f2: 80, dur: 0.1, vol: 0.2 }); hiss(c, o, t, { type: 'highpass', f: 5000, dur: 0.07, vol: 0.07 }); }],
     ['zap', 'Piorun', 'Brama Burzy', 0.3, function (c, o, t) { hiss(c, o, t, { type: 'highpass', f: 1800, dur: 0.12, vol: 0.18 }); tone(c, o, t, { type: 'sawtooth', f: 1500, f2: 110, dur: 0.14, vol: 0.09 }); hiss(c, o, t + 0.06, { f: 600, f2: 200, dur: 0.16, vol: 0.12 }); }],
-    ['skill', 'Umiejętność zamku', 'trzy przyciski po lewej', 0.3, function (c, o, t) { hiss(c, o, t, { f: 300, f2: 3200, q: 1.4, dur: 0.4, a: 0.18, vol: 0.2 }); notes(c, o, t + 0.12, [[587, 0, 0.35], [880, 0.08, 0.4]], { type: 'triangle', vol: 0.18 }); }],
+    ['skill', 'Umiejętność Bastionu', 'trzy przyciski po lewej', 0.3, function (c, o, t) { hiss(c, o, t, { f: 300, f2: 3200, q: 1.4, dur: 0.4, a: 0.18, vol: 0.2 }); notes(c, o, t + 0.12, [[587, 0, 0.35], [880, 0.08, 0.4]], { type: 'triangle', vol: 0.18 }); }],
     ['heal', 'Leczenie', '+2 HP po bossie w Hardcore', 0.5, function (c, o, t) { notes(c, o, t, [[659, 0, 0.4], [831, 0.12, 0.4], [988, 0.24, 0.6]], { type: 'sine', vol: 0.22 }); }],
     ['win', 'Wygrana', 'bastion obroniony', 1, function (c, o, t) { [[262, 0], [330, 0.18], [392, 0.36], [523, 0.54]].forEach(function (n, i) { horn(c, o, t + n[1], n[0], i === 3 ? 1.3 : 0.3, 0.2); }); drum(c, o, t, 0.5); drum(c, o, t + 0.54, 0.7); }],
-    ['lose', 'Porażka', 'zamek padł', 1, function (c, o, t) { [[220, 0], [196, 0.36], [175, 0.72], [117, 1.08]].forEach(function (n, i) { horn(c, o, t + n[1], n[0], i === 3 ? 1.4 : 0.42, 0.2); }); drum(c, o, t + 1.08, 0.8); }]
+    ['lose', 'Porażka', 'Bastion padł', 1, function (c, o, t) { [[220, 0], [196, 0.36], [175, 0.72], [117, 1.08]].forEach(function (n, i) { horn(c, o, t + n[1], n[0], i === 3 ? 1.4 : 0.42, 0.2); }); drum(c, o, t + 1.08, 0.8); }]
   ];
   var BY = {};
   LIST.forEach(function (d) { BY[d[0]] = d; });
