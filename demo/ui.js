@@ -173,8 +173,13 @@
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   function ellipse(g, x, y, rx, ry) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
   /* ext = obszar do zamalowania w jednostkach planszy (domyślnie sama plansza); poza planszą ciągnie się ta sama łąka i droga */
-  function paintGround(g, th, cells, seed, ext) {
+  function paintGround(g, th, cells, seed, ext, full) {
     ext = ext || { x0: 0, y0: 0, x1: W, y1: H };
+    /* nowy wygląd map (mapy2.js): kafle i drogę liczy gra, a kamyki i kępy tylko w grze (full); gdy kafle się jeszcze wczytują, jest stara mapa */
+    if (window.MAPY2 && MAPY2.has(th.id)) {
+      if (MAPY2.paint(g, th.id, cells, seed, ext, full ? { spr: sprite } : { sprites: false })) return;
+      MAPY2.want(th.id, mapReady);
+    }
     function rnd() { seed = (seed * 16807 + 7) % 2147483647; return (seed & 0xffff) / 0x10000; }
     g.fillStyle = th.ground[0]; g.fillRect(ext.x0, ext.y0, ext.x1 - ext.x0, ext.y1 - ext.y0);
     for (var c = Math.floor(ext.x0 / CW); c < Math.ceil(ext.x1 / CW); c++) for (var r = Math.floor((ext.y0 - TOP) / CW); r < Math.ceil((ext.y1 - TOP) / CW); r++) {
@@ -259,12 +264,18 @@
     });
     return out;
   }
+  /* kafle nowej mapy właśnie się wczytały: odświeża tło gry, taśmy losowania i menu (stara mapa była tylko na chwilę) */
+  function mapReady() {
+    if (S() && S().theme && MAPY2.ready(S().theme.id) && ground) { buildGround(); baseDirty = true; }
+    if (roll) DATA.ENEMY_FACTIONS.forEach(function (f, i) { if (roll.cards[i] && MAPY2.ready(f.map)) { roll.cards[i] = null; reelCard(i); } });
+    if ($('menubg') && menuMap && MAPY2.ready('meadow')) drawBattle($('menubg'));
+  }
   function buildGround() {
     var s = S(), th = s.theme;
     ground = document.createElement('canvas'); ground.width = cv.width; ground.height = cv.height;
     var g = ground.getContext('2d'); g.setTransform(K, 0, 0, K, L.ox * K, L.oy * K);
     var ext = { x0: -L.ox, y0: -L.oy, x1: L.ew - L.ox, y1: L.eh - L.oy };
-    paintGround(g, th, s.road.cells, s.seed, ext);
+    paintGround(g, th, s.road.cells, s.seed, ext, true);
     decor = placeDecor(s);
     decor.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { sprite(g, o.name, o.x, o.y, o.k); });
     /* na planszy tylko pola specjalne; przeszkody są rysowane razem z budowlami (draw), żeby dobrze się zasłaniały */
@@ -2314,6 +2325,7 @@
     if (roll.cards[i]) return roll.cards[i];
     var s = S(), f = DATA.ENEMY_FACTIONS[i], th = DATA.THEMES.filter(function (t) { return t.id === f.map; })[0], q = roll.res;
     var map = f.id === s.ef.id ? { cells: s.road.cells, castle: s.road.castle, fields: s.fields } : sampleMap(s.seed + 31 * (i + 1));
+    if (f.id === s.ef.id && window.MAPY2) MAPY2.pin(th.id);
     var el = document.createElement('canvas'); el.width = Math.round(REEL_W * q); el.height = Math.round(CARD_H * q);
     var g = el.getContext('2d'), k = REEL_W / W, dy = (CARD_H - 9 * CW * k) / 2;
     g.setTransform(q * k, 0, 0, q * k, 0, q * (dy - TOP * k));
@@ -2595,6 +2607,7 @@
     aim = null; aimFlash = null; closeTour(); tourDue = null; fieldPop = null; burst = null;
     $('fx').innerHTML = '';
     enemyPages(S().ef.id);
+    if (window.MAPY2) MAPY2.pin(S().theme.id);
     buildGround(); initPanel(); placeSkills(); updatePanel();
     lastPhase = S().phase;
     wall = Date.now();

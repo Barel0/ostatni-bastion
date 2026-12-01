@@ -43,7 +43,7 @@ for (const f of NEW) {
 
 // ---------- mapy frakcji: każda frakcja ma swoją, z własną przeszkodą i ozdobami ----------
 {
-  const maps = DATA.ENEMY_FACTIONS.map(f => f.map), M = load('assets.js', 'assets-enemies.js', 'assets-maps.js');
+  const maps = DATA.ENEMY_FACTIONS.map(f => f.map), M = load('assets.js', 'assets-enemies.js', 'assets-maps.js', 'assets-maps2.js');
   ok(DATA.THEMES.length === DATA.ENEMY_FACTIONS.length && new Set(maps).size === maps.length && maps.every(id => DATA.THEMES.some(t => t.id === id)), 'mapy: po jednej dla każdej frakcji, żadna się nie powtarza');
   ok(new Set(DATA.THEMES.map(t => t.n)).size === DATA.THEMES.length, 'mapy: różne nazwy');
   for (const t of DATA.THEMES) {
@@ -68,6 +68,49 @@ for (const f of NEW) {
   old.theme = 'meadow';                                    // zapis sprzed przypisania map
   GAME.load(JSON.stringify(old));
   ok(S().theme.id === 'coven' && S().ef.id === 'coven', 'mapy: starszy zapis z inną mapą dostaje mapę swojej frakcji');
+}
+
+// ---------- nowy wygląd map (mapy2.js): opis, sprite'y i malowanie na każdej trasie ----------
+{
+  const M2 = load('assets.js', 'assets-enemies.js', 'assets-maps.js', 'assets-maps2.js');
+  global.window = global; global.ASSETS = M2;
+  const canvasStub = () => ({ width: 0, height: 0, getContext: () => ({ putImageData(im) { this.last = im; }, drawImage() { }, getImageData: () => ({ data: new Uint8ClampedArray(4) }), save() { }, restore() { } }) });
+  global.document = { createElement: canvasStub };
+  global.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+  const MAPY2 = new Function(fs.readFileSync(path.join(__dirname, '..', 'demo', 'mapy2.js'), 'utf8') + '\nreturn MAPY2')();
+  const specIds = Object.keys(M2.m2.spec);
+  ok(specIds.length === 13, 'mapy2: opis 13 map (' + specIds.length + ')');
+  ok(DATA.THEMES.filter(t => !specIds.includes(t.id)).map(t => t.id).sort().join() === 'furniture,haunted', 'mapy2: poza opisem tylko wycofane mapy');
+  const synth = n => { const d = new Uint8ClampedArray(n * n * 4); for (let i = 0; i < d.length; i++) d[i] = i % 4 === 3 ? 255 : 60 + ((i * 2654435761) >>> 24) % 120; return { n, d, lv: {} }; };
+  for (const id of specIds) {
+    const sp = M2.m2.spec[id], th = DATA.THEMES.find(t => t.id === id);
+    ok(M2.m2.tile[id] && M2.m2.tile[id].length === 2 && M2.m2.tile[id].every(u => /^data:image\/webp;base64,/.test(u)), id + ': kafel podłoża i drogi');
+    const names = ['d_' + id + '_0', 'd_' + id + '_1', 'd_' + id + '_2', 'd_' + id + '_3', 'd_' + id + '_4', th && th.obst.spr];
+    for (let i = 0; i < sp.nk; i++) names.push('m2_' + id + '_k' + i);
+    for (let i = 0; i < sp.np; i++) names.push('m2_' + id + '_p' + i);
+    for (let i = 0; i < sp.ng; i++) names.push('m2_' + id + '_g' + i);
+    if (sp.pl) names.push('m2_' + id + '_pl');
+    const bad = names.filter(n => { const s = M2.s[n]; return !s || !(s[0] < M2.pages.length && s[3] > 2 && s[4] > 2 && s[5] >= 0 && s[6] >= 0 && s[5] <= s[3] + 40); });
+    ok(sp.nk >= 8 && sp.np >= 5 && !bad.length, id + ': kamyki, kępy, ozdoby i przeszkoda w arkuszach (brak ' + bad.slice(0, 3).join() + ')');
+    MAPY2.inject(id, synth(64), synth(64));
+    let drawn = 0, wrongName = 0, fail = '', flat = 0;
+    for (let seed = 1; seed <= 3; seed++) {
+      GAME.newGame({ faction: 'crown', diff: 'normal', seed: 40 + seed, theme: id, enemy: DATA.ENEMY_FACTIONS.find(f => f.map === id).id });
+      const res = seed === 1 ? 1 : 0.4, cv = canvasStub(), g = cv.getContext('2d');
+      g.getTransform = () => ({ a: res, b: 0 });
+      let img = null;
+      global.document.createElement = () => { const c = canvasStub(), gc = c.getContext; c.getContext = () => { const x = gc(); const pi = x.putImageData; x.putImageData = im => { img = im; }; return x; }; return c; };
+      try {
+        ok(MAPY2.paint(g, id, S().road.cells, S().seed, { x0: -350, y0: 0, x1: 1630, y1: 790 }, { res, spr: (gg, name) => { drawn++; if (!M2.s[name]) wrongName++; } }) === true, id + ': malowanie kończy się powodzeniem');
+      } catch (e) { fail = e.message; }
+      global.document.createElement = canvasStub;
+      if (img) { let lo = 255, hi = 0; for (let i = 0; i < img.data.length; i += 4 * 97) { lo = Math.min(lo, img.data[i]); hi = Math.max(hi, img.data[i]); } if (hi - lo < 20) flat++; }
+    }
+    ok(!fail, id + ': malowanie bez błędu ' + fail);
+    ok(drawn > 150 && !wrongName, id + ': kamyki, kępy i płoty rysowane z istniejących arkuszy (' + drawn + ', złe ' + wrongName + ')');
+    ok(!flat, id + ': podłoże nie jest jednolite');
+  }
+  delete global.window; delete global.ASSETS; delete global.document; delete global.ImageData;
 }
 
 // ---------- wspólne narzędzia ----------

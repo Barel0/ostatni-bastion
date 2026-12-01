@@ -10,7 +10,7 @@ from PIL import Image, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEMO = os.path.join(HERE, '..', 'demo')
 BUILD = os.path.join(HERE, 'build')
-WEB = ['index.html', 'assets.js', 'assets-enemies.js', 'assets-maps.js', 'data.js', 'efekty.js', 'roads.js', 'game.js', 'sfx.js', 'online.js', 'ui.js', 'logo-a5.webp', 'logo-nazwa.webp', 'logo-ogien.webp']
+WEB = ['index.html', 'assets.js', 'assets-enemies.js', 'assets-maps.js', 'assets-maps2.js', 'data.js', 'efekty.js', 'roads.js', 'game.js', 'mapy2.js', 'sfx.js', 'online.js', 'ui.js', 'logo-a5.webp', 'logo-nazwa.webp', 'logo-ogien.webp']
 MIN_SDK, TARGET_SDK = 24, 35
 
 ap = argparse.ArgumentParser()

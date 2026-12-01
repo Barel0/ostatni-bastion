@@ -267,21 +267,21 @@ var DATA = (function () {
      budowle i pola specjalne; ozdoby d_<id>_0..4 stoją poza planszą. obst: grafika i nazwa przeszkody na tej mapie.
      dk: największa skala ozdób (stare ozdoby w skali gry, nowe mogą być trochę większe). */
   var THEMES = [
-    { id: 'meadow', n: 'Królewska łąka', ground: ['#79a843', '#81b04a'], road: '#c39b66', edge: '#8a6a3c', dk: 0.66, obst: { spr: 'o_logs', n: 'Stos pni' } },
-    { id: 'dungeon', n: 'Lochy', ground: ['#4a5166', '#515870'], road: '#8a7358', edge: '#d9a45a', dk: 0.66, obst: { spr: 'o_runes', n: 'Runiczne głazy' } },
-    { id: 'mars', n: 'Obca planeta', ground: ['#9c5f4a', '#a46651'], road: '#59606e', edge: '#39d5e8', dk: 0.66, obst: { spr: 'o_lander', n: 'Rozbity lądownik' } },
-    { id: 'night', n: 'Noc grozy', ground: ['#2f3a44', '#35414b'], road: '#8a735a', edge: '#c9a06a', dark: true, dk: 0.66, obst: { spr: 'o_grave', n: 'Krzywy nagrobek' } },
-    { id: 'winter', n: 'Zimowa kraina', ground: ['#bccde0', '#c7d7e7'], road: '#8398ae', edge: '#eef6ff', dk: 0.66, obst: { spr: 'o_snowman', n: 'Bałwan przy zaspie' } },
-    { id: 'city', n: 'Metropolia', ground: ['#959ca4', '#9da4ac'], road: '#454b56', edge: '#d9dde2', dashes: true, dk: 0.66, obst: { spr: 'o_cargo_y', n: 'Kontenery z nadajnikiem' } },
-    { id: 'pumpkin', n: 'Dyniowe pola', ground: ['#6e4f2c', '#775634'], road: '#cfa868', edge: '#4a3017', dk: 1, obst: { spr: 'o_pumpkins', n: 'Strach w dyniach' } },
-    { id: 'kitchen', n: 'Wielka kuchnia', ground: ['#e8dcc4', '#dfd2b8'], road: '#a87844', edge: '#7a5530', dk: 1, obst: { spr: 'o_crates', n: 'Skrzynki z jedzeniem' } },
-    { id: 'wildwood', n: 'Stary bór', ground: ['#3f6b2e', '#466f33'], road: '#7a5f3e', edge: '#2f2718', dk: 1, obst: { spr: 'o_stump', n: 'Prastary pień' } },
-    { id: 'screens', n: 'Serwerownia', ground: ['#232b3d', '#283144'], road: '#4d5a73', edge: '#6fe8ff', dk: 1, obst: { spr: 'o_cargo', n: 'Kontenery z nadajnikiem' } },
+    { id: 'meadow', n: 'Królewska łąka', ground: ['#79a843', '#81b04a'], road: '#c39b66', edge: '#8a6a3c', dk: 0.66, obst: { spr: 'o2_meadow', n: 'Omszałe głazy' } },
+    { id: 'dungeon', n: 'Lochy', ground: ['#4a5166', '#515870'], road: '#8a7358', edge: '#d9a45a', dk: 0.66, obst: { spr: 'o2_dungeon', n: 'Runiczne głazy' } },
+    { id: 'mars', n: 'Obca planeta', ground: ['#9c5f4a', '#a46651'], road: '#59606e', edge: '#39d5e8', dk: 0.66, obst: { spr: 'o2_mars', n: 'Rozbity lądownik' } },
+    { id: 'night', n: 'Noc grozy', ground: ['#2f3a44', '#35414b'], road: '#8a735a', edge: '#c9a06a', dark: true, dk: 0.66, obst: { spr: 'o2_night', n: 'Krzywy nagrobek' } },
+    { id: 'winter', n: 'Zimowa kraina', ground: ['#bccde0', '#c7d7e7'], road: '#8398ae', edge: '#eef6ff', dk: 0.66, obst: { spr: 'o2_winter', n: 'Bałwan przy zaspie' } },
+    { id: 'city', n: 'Metropolia', ground: ['#959ca4', '#9da4ac'], road: '#454b56', edge: '#d9dde2', dashes: true, dk: 0.66, obst: { spr: 'o2_city', n: 'Kontenery z nadajnikiem' } },
+    { id: 'pumpkin', n: 'Dyniowe pola', ground: ['#6e4f2c', '#775634'], road: '#cfa868', edge: '#4a3017', dk: 1, obst: { spr: 'o2_pumpkin', n: 'Strach w dyniach' } },
+    { id: 'kitchen', n: 'Wielka kuchnia', ground: ['#e8dcc4', '#dfd2b8'], road: '#a87844', edge: '#7a5530', dk: 1, obst: { spr: 'o2_kitchen', n: 'Skrzynki z jedzeniem' } },
+    { id: 'wildwood', n: 'Stary bór', ground: ['#3f6b2e', '#466f33'], road: '#7a5f3e', edge: '#2f2718', dk: 1, obst: { spr: 'o2_wildwood', n: 'Prastary pień' } },
+    { id: 'screens', n: 'Serwerownia', ground: ['#232b3d', '#283144'], road: '#4d5a73', edge: '#6fe8ff', dk: 1, obst: { spr: 'o2_screens', n: 'Kontenery z nadajnikiem' } },
     { id: 'furniture', n: 'Salon olbrzyma', ground: ['#6e4a32', '#76513a'], road: '#b8695a', edge: '#e8c070', dk: 1, obst: { spr: 'o_barricade', n: 'Barykada z mebli' } },
     { id: 'haunted', n: 'Opuszczony dwór', ground: ['#35303f', '#3b3646'], road: '#6b5f74', edge: '#9d8ac0', dk: 1, obst: { spr: 'o_grave', n: 'Krzywy nagrobek' } },
-    { id: 'coven', n: 'Mokradła', ground: ['#33354d', '#393b55'], road: '#6f5e77', edge: '#8dff6a', dk: 1, obst: { spr: 'o_cauldron', n: 'Kocioł sabatu' } },
-    { id: 'crusade', n: 'Katedralne wzgórze', ground: ['#8aa055', '#92a85c'], road: '#ddd3b8', edge: '#8a7a56', dk: 1, obst: { spr: 'o_sword', n: 'Miecz w kamieniu' } },
-    { id: 'circus', n: 'Wesołe miasteczko', ground: ['#2e2a4a', '#343052'], road: '#a8497a', edge: '#ffd23f', dk: 1, obst: { spr: 'o_podium', n: 'Podest cyrkowy' } }
+    { id: 'coven', n: 'Mokradła', ground: ['#33354d', '#393b55'], road: '#6f5e77', edge: '#8dff6a', dk: 1, obst: { spr: 'o2_coven', n: 'Kocioł sabatu' } },
+    { id: 'crusade', n: 'Katedralne wzgórze', ground: ['#8aa055', '#92a85c'], road: '#ddd3b8', edge: '#8a7a56', dk: 1, obst: { spr: 'o2_crusade', n: 'Miecz w kamieniu' } },
+    { id: 'circus', n: 'Wesołe miasteczko', ground: ['#2e2a4a', '#343052'], road: '#a8497a', edge: '#ffd23f', dk: 1, obst: { spr: 'o2_circus', n: 'Podest cyrkowy' } }
   ];
 
   var FIELDS = {
