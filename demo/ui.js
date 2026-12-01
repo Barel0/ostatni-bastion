@@ -514,7 +514,7 @@
     if (e.rootT > 0) { g.fillStyle = '#b98a4a'; g.strokeStyle = '#241408'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 9, y - hgt - 26); g.lineTo(x + 9, y - hgt - 26); g.lineTo(x + 8, y - hgt - 17); g.lineTo(x, y - hgt - 10); g.lineTo(x - 8, y - hgt - 17); g.closePath(); g.fill(); g.stroke(); }
     for (i = 0; i < e.ghosts; i++) {
       var an = clock * 2.6 + i * Math.PI + e.eid, gx = x + Math.cos(an) * 24, gy = y - hgt * 0.55 + Math.sin(an) * 10;
-      g.fillStyle = 'rgba(141,255,208,.85)'; ellipse(g, gx, gy, 6, 7); g.fill(); g.fillStyle = '#0a2a20'; g.fillRect(gx - 3, gy - 2, 2, 3); g.fillRect(gx + 1, gy - 2, 2, 3);
+      g.fillStyle = 'rgba(255,214,110,.88)'; ellipse(g, gx, gy, 6, 7); g.fill(); g.fillStyle = '#3a2400'; g.fillRect(gx - 3, gy - 2, 2, 3); g.fillRect(gx + 1, gy - 2, 2, 3);
     }
   }
   /* wieża w kłopocie: żaba, ogłuszenie, zakłócenia */

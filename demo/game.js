@@ -1620,7 +1620,7 @@ var GAME = (function (DATA, Roads) {
   function jammed(t) {
     return mech('jam') && t.type !== 'legend' && S.enemies.some(function (e) { return carrier(e, JAMMERS) && !(e.shortT > 0) && dist(t.c, t.r, e.x, e.y) <= S.ef.t.r; });
   }
-  /* Meblowy bunt: wrak osłania idących tuż za nim */
+  /* Kompania Moro (dawniej Meblowy bunt): wrak osłania idących tuż za nim */
   function covered(e) {
     var T = S.ef.t;
     return S.wrecks.some(function (w) { return w.d > e.d && w.d - e.d <= T.reach; });
@@ -1708,8 +1708,8 @@ var GAME = (function (DATA, Roads) {
       var bonus = e.max * T.share;
       who.hp += bonus; who.max += bonus; who.ghosts++;
       proc();
-      fx({ k: 'bolt', x: e.x, y: e.y - 0.4, x2: who.x, y2: who.y - 0.4, life: 0.4, col: '#8dffd0' });
-      fx({ k: 'ring', x: who.x, y: who.y - 0.2, max: 0.6, life: 0.4, col: '#8dffd0' });
+      fx({ k: 'bolt', x: e.x, y: e.y - 0.4, x2: who.x, y2: who.y - 0.4, life: 0.4, col: '#ffd66e' });
+      fx({ k: 'ring', x: who.x, y: who.y - 0.2, max: 0.6, life: 0.4, col: '#ffd66e' });
     }
   }
   /* działanie cechy w czasie fali (przed ruchem wrogów) */
@@ -1942,7 +1942,7 @@ var GAME = (function (DATA, Roads) {
   function load(text) {
     var d = JSON.parse(text);
     if (!d || d.v !== 3) return null;
-    newGame({ faction: d.faction, diff: d.diff, enemy: d.enemy, nodes: d.nodes, seed: d.seed });        // starsze zapisy miały losową mapę; teraz idzie za frakcją
+    newGame({ faction: d.faction, diff: d.diff, enemy: ({ furniture: 'moro', haunted: 'zoo' })[d.enemy] || d.enemy, nodes: d.nodes, seed: d.seed });        // starsze zapisy miały losową mapę; teraz idzie za frakcją
     ['wave', 'gold', 'points', 'hp', 'hpMax', 'kills', 'time', 'tid', 'rerollFree', 'rerollCost', 'fields', 'kegs', 'abil', 'bonus', 'cardFree', 'cardCost'].forEach(function (k) { S[k] = d[k]; });
     S.souls = d.souls || 0;
     S.byWave = d.byWave || [];            // zapis ze starszej wersji nie ma punktów z wcześniejszych fal
