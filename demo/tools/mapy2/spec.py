@@ -177,6 +177,6 @@ SPEC['zoo'] = dict(
     droga=dict(tint='ffffff', desat=0.95, rant='4e3820', rant_a=0.58, linie=None, krawedz_swiecenie=None),
     kamien='kamien', kamien_skala=1.0, kepka='kepka', odstep=13.0, kepki_p=0.55, kepki_pierwsze=0,
     lewy=dict(typ='rzeka', brzeg='b49a62', woda=('1a6f86', '4ec0c4'), fala='d4f4f4', piana='f2ffff', swiecenie=False, most='deski', szer=40),
-    prawy=dict(typ='kafel', kafel='droga', tint='ffffe6', jas=0.94, linia=None, plot='plot'),
+    prawy=dict(typ='kafel', kafel='droga', tint='f0c27a', jas=1.05, linia=None, plot='plot'),
     ozdoby=['brama', 'palmy', 'kiosk', 'klatka', 'tablica'], przeszkoda='przeszkoda', szachownica=(0.95, 1.01),
 )

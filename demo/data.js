@@ -277,7 +277,7 @@ var DATA = (function () {
     { id: 'kitchen', n: 'Wielka kuchnia', ground: ['#e8dcc4', '#dfd2b8'], road: '#a87844', edge: '#7a5530', dk: 1, obst: { spr: 'o2_kitchen', n: 'Beczki' } },
     { id: 'wildwood', n: 'Stary bór', ground: ['#3f6b2e', '#466f33'], road: '#7a5f3e', edge: '#2f2718', dk: 1, obst: { spr: 'o2_wildwood', n: 'Stary pień' } },
     { id: 'screens', n: 'Serwerownia', ground: ['#232b3d', '#283144'], road: '#4d5a73', edge: '#6fe8ff', dk: 1, obst: { spr: 'o2_screens', n: 'Stos monitorów' } },
-    { id: 'moro', n: 'Poligon', ground: ['#8d9e54', '#94a65a'], road: '#dbc199', edge: '#6a5434', dk: 0.66, obst: { spr: 'o2_moro', n: 'Jeże przeciwczołgowe' } },
+    { id: 'moro', n: 'Poligon', ground: ['#ceb581', '#d6bf8a'], road: '#d9c394', edge: '#6a5434', dk: 0.66, obst: { spr: 'o2_moro', n: 'Jeże przeciwczołgowe' } },
     { id: 'zoo', n: 'Park zoo', ground: ['#8cc951', '#94d058'], road: '#b68b64', edge: '#4e3820', dk: 0.66, obst: { spr: 'o2_zoo', n: 'Skrzynie z sianem' } },
     { id: 'coven', n: 'Mokradła', ground: ['#33354d', '#393b55'], road: '#6f5e77', edge: '#8dff6a', dk: 1, obst: { spr: 'o2_coven', n: 'Kocioł sabatu' } },
     { id: 'crusade', n: 'Katedralne wzgórze', ground: ['#8aa055', '#92a85c'], road: '#ddd3b8', edge: '#8a7a56', dk: 1, obst: { spr: 'o2_crusade', n: 'Stary dąb' } },
