@@ -73,11 +73,66 @@
   /* pola specjalne (pola.js): rysowanie podstawek, kryształów poziomu wieży i meteorów na starcie gry */
   POLA.init({ page: pageImg, K: function () { return K; }, onImpact: function () { say('boom'); } });
   function enemyPages(id) { for (var i in lazyPage) { if (lazyPage[i] === id) pageImg(+i); else pages[+i] = null; } }
+  /* ---------- paczka HD (tylko tryb PC) ----------
+     Pliki demo/hd/<id>.js (generuje tools/pack_hd.py) mają te same sprite'y 2 razy gęstsze: t-<Bastion> (wieże i brama),
+     e-<frakcja wrogów> (klatki chodu), m-<mapa> (kafle podłoża 960 px). Gra doczytuje tylko trzy pliki bieżącej rozgrywki;
+     dopóki się nie wczytają (albo gdy pliku nie ma), rysuje zwykłe grafiki. Układ i rozmiary liczy się zawsze ze zwykłych
+     (ASSETS.s); HD podmienia tylko źródło obrazu (src). Telefon i aplikacja nie pobierają niczego z tego katalogu. */
+  var HD = PC && window.__hd !== false, hdState = {}, hdOwn = {};
+  ASSETS.hd = {};
+  ASSETS.hdAdd = function (id, uris, sprites, tiles) {
+    var base = ASSETS.pages.length, left = uris.length, k;
+    hdOwn[id] = [];
+    uris.forEach(function (u, i) {
+      ASSETS.pages.push(u);
+      hdOwn[id].push(base + i);
+      var im = new Image();
+      im.onload = im.onerror = function () { if (--left === 0) done(); };
+      im.src = u;
+      pages[base + i] = im;
+    });
+    for (k in sprites) { sprites[k][0] += base; sprites[k][7] = 2; ASSETS.hd[k] = sprites[k]; }
+    hdState[id] = 'ok';
+    /* mapa: kafle wczytują się po arkuszu z kamykami, żeby tło malowało się od nowa tylko raz */
+    function done() { hdReady(); if (tiles && window.MAPY2 && MAPY2.hdTiles) MAPY2.hdTiles(tiles.id, tiles.uris, mapReady); }
+    if (!uris.length) done();
+  };
+  function hdReady() { outlineCache = {}; baseDirty = true; if (S()) initThumbs(); }
+  /* miniatury wież na pasku i w panelu PC (po doczytaniu HD rysują się od nowa) */
+  function initThumbs() {
+    types().forEach(function (type) {
+      var name = type === 'legend' ? 'gate_' + S().f.id + '_v' : 't_' + S().f.id + '_' + type;
+      ['tb-', 'pct-'].forEach(function (p) { var b = $(p + type); if (b) thumb(b.getElementsByTagName('canvas')[0], name); });
+    });
+  }
+  function hdWant(id) {
+    if (!HD) return;
+    if (hdState[id] === 'ok') { (hdOwn[id] || []).forEach(function (i) { if (!pages[i]) { var im = new Image(); im.onload = hdReady; im.src = ASSETS.pages[i]; pages[i] = im; } }); return; }
+    if (hdState[id]) return;
+    hdState[id] = 'load';
+    var s = document.createElement('script');
+    s.src = 'hd/' + id + '.js';
+    s.onerror = function () { hdState[id] = 'fail'; };
+    document.head.appendChild(s);
+  }
+  /* trzy pliki bieżącej gry; arkusze wrogów innych frakcji są zwalniane jak przy zwykłych grafikach */
+  function hdSync() {
+    if (!HD || !S()) return;
+    var want = { }; want['t-' + S().f.id] = 1; want['e-' + S().ef.id] = 1; want['m-' + S().theme.id] = 1;
+    Object.keys(hdOwn).forEach(function (id) { if (id.charAt(0) === 'e' && !want[id]) hdOwn[id].forEach(function (i) { pages[i] = null; }); });
+    Object.keys(want).forEach(hdWant);
+  }
+  /* skąd rysować sprite: z paczki HD, gdy jest wczytana, inaczej zwykły; s[7] = gęstość (2 dla HD) */
+  function src(name) {
+    var h = ASSETS.hd[name];
+    if (h) { var im = pages[h[0]]; if (im && im.complete && im.naturalWidth) return h; }
+    return ASSETS.s[name];
+  }
   /* rysuje sprite tak, żeby punkt podstawy modelu znalazł się w (x, y) */
   function sprite(g, name, x, y, scale, flip) {
-    var s = ASSETS.s[name];
+    var s = src(name);
     if (!s) return;
-    var k = SPR * (scale || 1);
+    var k = SPR * (scale || 1) / (s[7] || 1);
     if (flip) {
       g.save(); g.translate(x, y); g.scale(-1, 1);
       g.drawImage(pageImg(s[0]), s[1], s[2], s[3], s[4], -s[5] * k, -s[6] * k, s[3] * k, s[4] * k);
@@ -93,7 +148,7 @@
   function thumb(canvas, name) {
     var m = /^castle_([a-z]+)$/.exec(name);
     if (m) { var cw = canvas.width, alt = (cw <= 120 ? 'cs_' : cw <= 300 ? 'ct_' : 'cp_') + m[1]; if (ASSETS.s[alt]) name = alt; }
-    var s = ASSETS.s[name], g = canvas.getContext('2d');
+    var s = src(name), g = canvas.getContext('2d');
     g.imageSmoothingQuality = 'high';
     g.clearRect(0, 0, canvas.width, canvas.height);
     if (!s) return;
@@ -104,7 +159,7 @@
   function outlined(name, col, wCol, wBlack, glow) {
     var key = name + '|' + col + '|' + wCol + '|' + wBlack + '|' + glow;
     if (outlineCache[key]) return outlineCache[key];
-    var s = ASSETS.s[name], k = SPR * K, pad = Math.ceil((wCol + wBlack + (glow ? 14 : 2)) * K);
+    var s = src(name), k = SPR * K / (s[7] || 1), pad = Math.ceil((wCol + wBlack + (glow ? 14 : 2)) * K);
     var w = Math.ceil(s[3] * k) + pad * 2, h = Math.ceil(s[4] * k) + pad * 2;
     function grown(radius, color) {
       var c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -2718,6 +2773,7 @@
     aim = null; aimFlash = null; closeTour(); tourDue = null; fieldPop = null; burst = null;
     $('fx').innerHTML = '';
     enemyPages(S().ef.id);
+    hdSync();
     if (window.MAPY2) MAPY2.pin(S().theme.id);
     buildGround(); initPanel(); placeSkills(); updatePanel();
     lastPhase = S().phase;

@@ -65,12 +65,29 @@ var MAPY2 = (function () {
     t.lv[k] = { n: n, d: x.getImageData(0, 0, n, n).data, lv: {} };
     return t.lv[k];
   }
+  /* kafle HD (tryb PC): gęstsze kafle tej samej mapy; zastępują zwykłe dopiero po wczytaniu, potem woła cb (odświeżenie tła) */
+  var hdSrc = {};
+  function hdTiles(id, uris, cb) {
+    hdSrc[id] = uris;
+    var got = [], left = 2;
+    uris.forEach(function (u, i) {
+      var im = new Image();
+      im.onload = im.onerror = function () {
+        if (im.width) got[i] = dataOf(im);
+        if (--left || !got[0] || !got[1]) return;
+        if (order.indexOf(id) < 0) order.push(id);
+        tiles[id] = { tlo: got[0], droga: got[1] };
+        if (cb) cb();
+      };
+      im.src = u;
+    });
+  }
   function want(id, cb) {
     if (tiles[id]) { if (cb) cb(); return; }
     var w = waiting[id];
     if (w) { if (cb) w.push(cb); return; }
     w = waiting[id] = cb ? [cb] : [];
-    var src = ASSETS.m2.tile[id], got = [], left = 2;
+    var src = hdSrc[id] || ASSETS.m2.tile[id], got = [], left = 2;
     src.forEach(function (u, i) {
       var im = new Image();
       im.onload = im.onerror = function () {
@@ -422,5 +439,5 @@ var MAPY2 = (function () {
   /* kafle mapy bieżącej gry nie są zwalniane, gdy taśma losowania wczytuje inne */
   function pin(id) { pinned = id; }
   function inject(id, tlo, droga) { tiles[id] = { tlo: tlo, droga: droga }; }
-  return { paint: paint, has: has, ready: ready, want: want, pin: pin, inject: inject };
+  return { paint: paint, has: has, ready: ready, want: want, pin: pin, inject: inject, hdTiles: hdTiles };
 }());

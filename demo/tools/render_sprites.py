@@ -13,7 +13,7 @@ _src = _src.replace("sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv
 exec(compile(_src, 'render', 'exec'))
 import spec4
 
-PPU = 64.0  # pikseli na jednostkę Blendera; kratka gry (1,875 j.) = 120 px
+PPU = float(os.environ.get('PPU', 64))  # pikseli na jednostkę Blendera; kratka gry (1,875 j.) = 120 px. PPU=128 daje paczkę HD dla komputera (2 razy gęstszą)
 EL = math.radians(54)
 UP = Vector((0, math.sin(EL), math.cos(EL)))
 RIGHT = Vector((1, 0, 0))
