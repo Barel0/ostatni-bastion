@@ -63,6 +63,8 @@
     if (!pages[i]) { var im = new Image(); im.src = ASSETS.pages[i]; pages[i] = im; }
     return pages[i];                    // niewczytany jeszcze obrazek po prostu się nie narysuje
   }
+  /* pola specjalne (pola.js): rysowanie podstawek, kryształów poziomu wieży i meteorów na starcie gry */
+  POLA.init({ page: pageImg, K: function () { return K; }, onImpact: function () { say('boom'); } });
   function enemyPages(id) { for (var i in lazyPage) { if (lazyPage[i] === id) pageImg(+i); else pages[+i] = null; } }
   /* rysuje sprite tak, żeby punkt podstawy modelu znalazł się w (x, y) */
   function sprite(g, name, x, y, scale, flip) {
@@ -75,8 +77,17 @@
       g.restore();
     } else g.drawImage(pageImg(s[0]), s[1], s[2], s[3], s[4], x - s[5] * k, y - s[6] * k, s[3] * k, s[4] * k);
   }
+  /* Bastiony: sprite'y 2x gęstsze (rysowane w skali CASTLE_K), pierścień pod spodem na ciemnych mapach, osobne miniatury i portrety. */
+  var CASTLE_K = 0.5;
+  function castleSprite(g, id, x, y, dark) {
+    if (dark) sprite(g, 'castle_' + id + '_r', x, y, CASTLE_K);
+    sprite(g, 'castle_' + id, x, y, CASTLE_K);
+  }
   function thumb(canvas, name) {
+    var m = /^castle_([a-z]+)$/.exec(name);
+    if (m) { var cw = canvas.width, alt = (cw <= 120 ? 'cs_' : cw <= 300 ? 'ct_' : 'cp_') + m[1]; if (ASSETS.s[alt]) name = alt; }
     var s = ASSETS.s[name], g = canvas.getContext('2d');
+    g.imageSmoothingQuality = 'high';
     g.clearRect(0, 0, canvas.width, canvas.height);
     if (!s) return;
     var k = Math.min(canvas.width / s[3], canvas.height / s[4]);
@@ -159,9 +170,14 @@
     g.globalAlpha = 1;
     if (S().f.leg.atk === 'storm' && alpha === undefined) stormCurtain(g, t);
   }
+  /* rodzaj pola specjalnego, na którym stoi wieża (albo null) */
+  function fieldOfTower(t) {
+    var s = S(), k = s && t.c !== undefined ? s.fields[t.c + ',' + t.r] : null;
+    return k && POLA.kind(k) ? k : null;
+  }
   function drawTower(g, t, x, y, alpha) {
     var o, name = towerSprite(t);
-    if (!t.level) o = outlined(name, '#000000', 0, 2.8, false);
+    if (!t.level || fieldOfTower(t)) o = outlined(name, '#000000', 0, 2.8, false);       // na polu specjalnym poziom pokazują kryształy
     else o = outlined(name, DATA.PATHS[t.path].col, t.level === 1 ? 2.4 : 4.6, 1.3, t.level === 4);
     if (alpha !== undefined) g.globalAlpha = alpha;
     drawOutlined(g, o, x, y, t.anim > 0 ? 1.04 : 1);
@@ -173,10 +189,10 @@
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   function ellipse(g, x, y, rx, ry) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
   /* ext = obszar do zamalowania w jednostkach planszy (domyślnie sama plansza); poza planszą ciągnie się ta sama łąka i droga */
-  function paintGround(g, th, cells, seed, ext, full) {
+  function paintGround(g, th, cells, seed, ext, full, simple) {
     ext = ext || { x0: 0, y0: 0, x1: W, y1: H };
     /* nowy wygląd map (mapy2.js): kafle i drogę liczy gra, a kamyki i kępy tylko w grze (full); gdy kafle się jeszcze wczytują, jest stara mapa */
-    if (window.MAPY2 && MAPY2.has(th.id)) {
+    if (!simple && window.MAPY2 && MAPY2.has(th.id)) {      // simple: miniatury cudzych frakcji na taśmie losowania, tania mapa bez ładowania kafli
       if (MAPY2.paint(g, th.id, cells, seed, ext, full ? { spr: sprite } : { sprites: false })) return;
       MAPY2.want(th.id, mapReady);
     }
@@ -203,21 +219,70 @@
     }
     return rnd;
   }
-  /* obrys pola specjalnego: pastelowy neon R4 (wybór użytkownika 2026-11-29); barwy w DATA.FIELDS */
-  function neonField(g, cx, cy, fl, blur) {
-    var H = 33, B = blur || K;
-    function box() { rr(g, cx - H, cy - H, 2 * H, 2 * H, 13); }
-    g.save();
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    g.fillStyle = 'rgba(26,18,50,.60)'; box(); g.fill();
-    g.strokeStyle = 'rgba(24,14,44,.86)'; g.lineWidth = 10; box(); g.stroke();
-    g.shadowColor = fl.col; g.shadowBlur = 19 * B; g.strokeStyle = fl.col; g.lineWidth = 5; box(); g.stroke(); g.stroke();
-    g.shadowBlur = 0; g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 1.7; box(); g.stroke();
-    g.font = '700 29px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.strokeStyle = 'rgba(24,14,44,.9)'; g.lineWidth = 5; g.strokeText(fl.ico, cx, cy + 2);
-    g.shadowColor = fl.col; g.shadowBlur = 13 * B; g.fillStyle = fl.col; g.fillText(fl.ico, cx, cy + 2);
-    g.restore();
+  /* ---------- pola specjalne: podstawka, runa, kryształy poziomu wieży, sekwencja meteorów na starcie ---------- */
+  var lvRec = {};
+  function popOf(t) {
+    var r = lvRec[t.id], lv = t.level || 0;
+    if (!r || lv < r.lv) { lvRec[t.id] = { lv: lv, t0: -99 }; return {}; }
+    if (lv > r.lv) { r.lv = lv; r.t0 = clock; }
+    var u = (clock - r.t0) / 0.35;
+    return u < 1 ? { pop: lv - 1, popU: u } : {};
   }
+  function ownerOf(c, r) {
+    var t = GAME.towerAt(c, r);
+    return t && t.type !== 'legend' && !(drag && drag.moved && drag.tower === t) ? t : null;
+  }
+  function crystalState(c, r) {
+    var t = ownerOf(c, r);
+    if (!t) return { puste: true, poziom: 0 };
+    var p = popOf(t);
+    return { puste: false, poziom: t.level || 0, sciezka: t.path || 'steel', pop: p.pop, popU: p.popU };
+  }
+  function fieldKeys(s, fn) {
+    Object.keys(s.fields).forEach(function (key) {
+      var k = s.fields[key];
+      if (!POLA.kind(k)) return;
+      var q = key.split(',');
+      fn(k, +q[0], +q[1]);
+    });
+  }
+  /* pod wieżami: podstawka, światło i znak (puste pole) albo pierścień w barwie pola (pole z wieżą) */
+  function fieldsUnder(g, s, mk) {
+    var marked = {};
+    mk.list.forEach(function (m) { marked[m.t.id] = 1; });         // znaki Z10 (Chorąży, Przegrzanie, spowolnienie) mają pierwszeństwo przed pierścieniem pola
+    fieldKeys(s, function (k, c, r) {
+      var cx = sx(c), cy = sy(r), fs = POLA.stan(c, r), own = ownerOf(c, r);
+      if (fs && !fs.ladowal) { POLA.zapowiedz(g, k, cx, cy, clock, fs.a); return; }
+      POLA.podstawka(g, s.theme.id, k, cx, cy, fs ? fs.sk : 1);
+      if (fs && fs.sk < 0.98) return;
+      if (own) POLA.pod(g, k, cx, cy, clock, { wieza: true, bezPierscienia: !!marked[own.id] });
+      else POLA.pod(g, k, cx, cy, clock, { wieza: false, z: fs ? fs.z : 1, blysk: fs ? fs.blysk : 0 });
+    });
+  }
+  /* przed wieżami: kryształy w łuku, razem z resztą sceny według wysokości */
+  function fieldTops(list, s) {
+    fieldKeys(s, function (k, c, r) {
+      var fs = POLA.stan(c, r);
+      if (fs && fs.sk < 0.98) return;
+      list.push({ y: sy(r) + 40, f: function () { POLA.krysztaly(ctx, k, sx(c), sy(r), crystalState(c, r), clock); } });
+    });
+  }
+  var fallEl = null;
+  function fallBegin() {
+    var s = S(), list = [];
+    if (!s || cfg.draw === false || POLA.aktywna()) return;
+    fieldKeys(s, function (k, c, r) { list.push({ c: c, r: r, cx: sx(c), cy: sy(r), kind: k }); });
+    if (!list.length) return;
+    if (!fallEl) {
+      fallEl = document.createElement('div'); fallEl.id = 'fall';
+      fallEl.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;z-index:8;touch-action:none;cursor:pointer';
+      fallEl.addEventListener('pointerdown', function (ev) { ev.preventDefault(); say('tap'); POLA.pomin(); fallEnd(); });
+      stageEl.appendChild(fallEl);
+    }
+    fallEl.style.display = 'block';
+    POLA.start(list, s.hc);
+  }
+  function fallEnd() { if (fallEl) fallEl.style.display = 'none'; baseDirty = true; }
 
   /* ---------- ozdoby mapy: zawsze w całości poza planszą, najwyżej 5 ---------- */
   /* Miejsca ze szkiców na ekranie 915×412: bok, odstęp środka od krawędzi planszy, dół, największa szerokość i wysokość
@@ -267,7 +332,7 @@
   /* kafle nowej mapy właśnie się wczytały: odświeża tło gry, taśmy losowania i menu (stara mapa była tylko na chwilę) */
   function mapReady() {
     if (S() && S().theme && MAPY2.ready(S().theme.id) && ground) { buildGround(); baseDirty = true; }
-    if (roll) DATA.ENEMY_FACTIONS.forEach(function (f, i) { if (roll.cards[i] && MAPY2.ready(f.map)) { roll.cards[i] = null; reelCard(i); } });
+    if (roll) DATA.ENEMY_FACTIONS.forEach(function (f, i) { if (roll.cards[i] && f.id === S().ef.id && MAPY2.ready(f.map)) { roll.cards[i] = null; reelCard(i); } });
     if ($('menubg') && menuMap && MAPY2.ready('meadow')) drawBattle($('menubg'));
   }
   function buildGround() {
@@ -278,12 +343,11 @@
     paintGround(g, th, s.road.cells, s.seed, ext, true);
     decor = placeDecor(s);
     decor.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { sprite(g, o.name, o.x, o.y, o.k); });
-    /* na planszy tylko pola specjalne; przeszkody są rysowane razem z budowlami (draw), żeby dobrze się zasłaniały */
+    /* pola specjalne rysuje draw() razem z kryształami, a przeszkody razem z budowlami, żeby dobrze się zasłaniały */
     blocks = [];
     Object.keys(s.fields).forEach(function (key) {
       var q = key.split(','), cx = sx(+q[0]), cy = sy(+q[1]), kind = s.fields[key];
-      if (isObstacle(kind)) blocks.push({ c: +q[0], r: +q[1], name: th.obst.spr, x: cx, y: cy + OBST_DROP });
-      else neonField(g, cx, cy, DATA.FIELDS[kind]);
+      if (isObstacle(kind)) blocks.push({ c: +q[0], r: +q[1], name: th.obst.spr, x: cx, y: cy + OBST_DROP });       // pola specjalne rysuje draw() (POLA)
     });
   }
 
@@ -793,8 +857,18 @@
     }
     shape(1, '#ff5a0a'); shape(0.55, '#ffd23f');
   }
-  var FIRES = [[-44, 63, 27, 46], [-17, 71, 23, 34], [17, 69, 27, 42], [46, 60, 25, 46], [6, -44, 19, 40], [-36, 2, 17, 33], [38, 15, 19, 36]];
-  function drawCastleFire(g, cx, cy) {
+  /* punkty płomieni Hardcore na każdym Bastionie: [x, y podstawy, szerokość, wysokość] względem środka pola */
+  var FIRES = {
+    crown: [[-47, 4, 24, 34], [42, 0, 24, 34], [16, 28, 24, 34], [0, -34, 22, 36], [52, 26, 18, 28], [-44, 54, 20, 30], [-8, 14, 16, 26]],
+    forest: [[0, -60, 28, 44], [-36, -38, 26, 40], [40, -34, 26, 40], [-30, 4, 20, 30], [28, 12, 20, 30], [0, 44, 18, 28], [-48, 40, 16, 24]],
+    guild: [[0, -50, 22, 34], [-52, -28, 20, 30], [50, -4, 20, 30], [-30, -16, 22, 32], [34, -22, 22, 32], [-54, 46, 16, 22], [0, 50, 18, 24]],
+    order: [[-43, -30, 22, 34], [4, -52, 24, 38], [50, -14, 22, 32], [-44, 16, 18, 28], [52, 22, 18, 28], [6, 6, 18, 28], [-6, 46, 18, 26]],
+    citadel: [[0, -52, 22, 34], [-38, -18, 20, 30], [46, 10, 20, 30], [-19, -6, 16, 26], [27, 4, 16, 26], [-58, 6, 16, 24], [32, 36, 16, 24]],
+    academy: [[-18, -34, 24, 36], [2, -52, 16, 28], [-28, -36, 22, 32], [36, -34, 20, 32], [-6, 6, 20, 30], [40, 12, 18, 28], [-56, -20, 14, 22]],
+    pirates: [[-10, -6, 28, 40], [-31, 12, 22, 30], [9, 12, 22, 30], [-58, 22, 20, 30], [46, 2, 20, 30], [51, 16, 16, 26], [-8, -50, 16, 26]],
+    forge: [[4, -48, 26, 40], [-28, -30, 16, 24], [42, -12, 16, 24], [-18, 14, 22, 30], [22, 10, 22, 30], [-14, 50, 16, 22], [30, 34, 16, 24]]
+  };
+  function drawCastleFire(g, id, cx, cy) {
     var glow = g.createRadialGradient(cx, cy + 6, 5, cx, cy + 6, 96);
     glow.addColorStop(0, 'rgba(255,122,24,.45)'); glow.addColorStop(1, 'rgba(255,122,24,0)');
     g.fillStyle = glow; g.fillRect(cx - 100, cy - 90, 200, 196);
@@ -803,7 +877,7 @@
       g.fillStyle = 'rgba(45,38,36,' + 0.55 * (1 - ph) + ')';
       ellipse(g, cx - 20 + (i * 23 % 44) + ph * 26, cy - 36 - ph * 88, 12 + ph * 26, 11 + ph * 22); g.fill();
     }
-    FIRES.forEach(function (q, j) { flame(g, cx + q[0], cy + q[1], q[2], q[3], j * 1.9); });
+    (FIRES[id] || FIRES.crown).forEach(function (q, j) { flame(g, cx + q[0], cy + q[1], q[2], q[3], j * 1.9); });
   }
 
   /* panel U5: ostra zostaje tylko zaznaczona wieża (rozmyte płótno leży pod spodem) */
@@ -818,6 +892,8 @@
       tctx.strokeStyle = 'rgba(255,255,255,.9)'; tctx.lineWidth = 2.5; ellipse(tctx, sx(sel.c), sy(sel.r), (st.range + 0.05) * CW, (st.range + 0.05) * CW); tctx.stroke();
       (st.borrow || []).forEach(function (o) { tctx.setLineDash([9, 8]); tctx.strokeStyle = 'rgba(142,224,90,.9)'; ellipse(tctx, sx(o.c), sy(o.r), o.range * CW, o.range * CW); tctx.stroke(); tctx.setLineDash([]); });
       drawTower(tctx, sel, sx(sel.c), sy(sel.r) + 22);
+      var fk = fieldOfTower(sel);
+      if (fk) POLA.krysztaly(tctx, fk, sx(sel.c), sy(sel.r), crystalState(sel.c, sel.r), clock);
     }
   }
 
@@ -1071,11 +1147,14 @@
     baseDirty = !sel;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!s || !ground) { ctx.fillStyle = '#1b2430'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
-    var shake = shakeNow(s);
+    var shake = shakeNow(s), fsh = cfg.fx ? POLA.wstrzas() : null;
+    if (fsh) shake = { x: shake.x + fsh.x, y: shake.y + fsh.y, flash: shake.flash };
     if (shake.x || shake.y) { ctx.fillStyle = s.theme.ground[0]; ctx.fillRect(0, 0, cv.width, cv.height); }
     ctx.drawImage(ground, shake.x * K, shake.y * K);
     ctx.setTransform(K, 0, 0, K, (L.ox + shake.x) * K, (L.oy + shake.y) * K);
     ctx.textBaseline = 'alphabetic';
+    var mk = marks();
+    fieldsUnder(ctx, s, mk);
     s.patches.forEach(function (p) {
       ctx.fillStyle = p.kind === 'fire' ? 'rgba(255,110,30,.45)' : p.kind === 'ice' ? 'rgba(150,220,255,.5)' : 'rgba(130,230,70,.45)';
       ellipse(ctx, sx(p.x), sy(p.y) + 12, 38, 24); ctx.fill();
@@ -1103,12 +1182,12 @@
 
     s.towers.forEach(function (t) { if (t.type === 'legend' && !(drag && drag.moved && drag.tower === t)) drawGateGround(ctx, t); });
     if (ghost && ghost.type === 'legend') drawGateGround(ctx, ghost, 0.66);
-    var mk = marks();
     drawMarkRings(ctx, mk);
     var list = [];
     var cc = s.road.castle, cx = (sx(cc[0][0]) + sx(cc[1][0])) / 2, cy = (sy(cc[0][1]) + sy(cc[2][1])) / 2;
-    list.push({ y: cy + 52, f: function () { sprite(ctx, 'castle_' + s.f.id, cx, cy + 46, 1); if (burning()) drawCastleFire(ctx, cx, cy); } });
+    list.push({ y: cy + 52, f: function () { castleSprite(ctx, s.f.id, cx, cy + 46, s.theme.dark); if (burning()) drawCastleFire(ctx, s.f.id, cx, cy); } });
     blocks.forEach(function (b) { list.push({ y: b.y, f: function () { sprite(ctx, b.name, b.x, b.y, OBST_K); } }); });
+    fieldTops(list, s);
     s.towers.forEach(function (t) {
       var dim = drag && drag.moved && drag.tower === t ? 0.35 : undefined;
       if (t.type === 'legend') {
@@ -1125,6 +1204,7 @@
     s.bushes.forEach(function (b) { list.push({ y: sy(b.y) + FOOT - 6, f: function () { drawBush(ctx, b); } }); });
     s.chests.forEach(function (c) { list.push({ y: sy(c.y) + FOOT - 4, f: function () { drawChest(ctx, c); } }); });
     list.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.f(); });
+    POLA.nadWszystkim(ctx);
     s.clouds.forEach(function (c) { drawCloud(ctx, c); });
     s.towers.forEach(function (t) { drawTowerTrouble(ctx, t); });
     drawMarkLabels(ctx, mk);
@@ -1900,7 +1980,7 @@
       if (far && rnd() < 0.3) list.push({ name: 'd_meadow_' + (rnd() * 6 | 0), x: sx(c2), y: sy(r2) + 22 });
     }
     list.push({ name: 'castle_crown', x: sx(end[0]) + CW * 1.4, y: sy(end[1]) + 52 });
-    list.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { sprite(g, o.name, o.x, o.y, 1); });
+    list.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { sprite(g, o.name, o.x, o.y, o.name === 'castle_crown' ? CASTLE_K : 1); });
   }
 
   /* ---------- menu główne (G17): S5, a przy zapisanej grze Hardcore S10 „Żar” ---------- */
@@ -2133,7 +2213,7 @@
     wall = t;
     /* przed pierwszym „Rozumiem” w ostrzeżeniu Hardcore zegar jeszcze nie rusza (decyzja użytkownika) */
     /* i nie liczy kręcenia taśmy przed grą (decyzja użytkownika): po zatrzymaniu liczy jak w każdym oknie */
-    if (!s || !s.hc || s.result || inMenu() || /^intro/.test(modal) || !tut.hc || rolling()) return;
+    if (!s || !s.hc || s.result || inMenu() || /^intro/.test(modal) || !tut.hc || rolling() || POLA.aktywna()) return;
     s.real += d;
     if (s.phase === 'wave') {           // czas bieżącej fali; przy powtórce tej samej fali rośnie dalej
       if (s.wn !== s.wave) { s.wn = s.wave; s.wt = 0; }
@@ -2329,13 +2409,13 @@
     var el = document.createElement('canvas'); el.width = Math.round(REEL_W * q); el.height = Math.round(CARD_H * q);
     var g = el.getContext('2d'), k = REEL_W / W, dy = (CARD_H - 9 * CW * k) / 2;
     g.setTransform(q * k, 0, 0, q * k, 0, q * (dy - TOP * k));
-    paintGround(g, th, map.cells, s.seed + i, { x0: 0, y0: TOP, x1: W, y1: TOP + 9 * CW });
+    paintGround(g, th, map.cells, s.seed + i, { x0: 0, y0: TOP, x1: W, y1: TOP + 9 * CW }, false, f.id !== s.ef.id);
     Object.keys(map.fields).forEach(function (key) {
       var a = key.split(','), cx = sx(+a[0]), cy = sy(+a[1]), kind = map.fields[key];
-      if (isObstacle(kind)) sprite(g, th.obst.spr, cx, cy + OBST_DROP, OBST_K); else neonField(g, cx, cy, DATA.FIELDS[kind], q * k);
+      if (isObstacle(kind)) sprite(g, th.obst.spr, cx, cy + OBST_DROP, OBST_K); else POLA.podstawka(g, th.id, kind, cx, cy, 1);
     });
     var cc = map.castle;
-    sprite(g, 'castle_' + s.f.id, (sx(cc[0][0]) + sx(cc[1][0])) / 2, (sy(cc[0][1]) + sy(cc[2][1])) / 2 + 46, 1);
+    castleSprite(g, s.f.id, (sx(cc[0][0]) + sx(cc[1][0])) / 2, (sy(cc[0][1]) + sy(cc[2][1])) / 2 + 46, th.dark);
     g.setTransform(q, 0, 0, q, 0, 0);
     if (th.dark) { g.fillStyle = 'rgba(10,18,52,.16)'; g.fillRect(0, 0, REEL_W, CARD_H); }
     var side = g.createLinearGradient(0, 0, REEL_W, 0); side.addColorStop(0.45, 'rgba(0,0,0,0)'); side.addColorStop(1, 'rgba(0,0,0,.6)');
@@ -2388,7 +2468,13 @@
   }
   function rollStep(dt) {
     if (!rolling() || modal !== 'start') return;
+    if (roll.prep < roll.order.length) {          // karty budują się małymi porcjami przed startem taśmy (na telefonie jedna karta to kilkadziesiąt ms)
+      var t0 = performance.now();
+      do { reelCard(roll.prep++); } while (roll.prep < roll.order.length && performance.now() - t0 < 8);
+      return;
+    }
     var before = roll.pos;
+    dt = Math.min(dt, 0.05);
     roll.t += dt;
     var u = Math.min(1, roll.t / ROLL_TIME);
     roll.pos = roll.from + (roll.to - roll.from) * (1 - Math.pow(1 - u, 3.4));
@@ -2408,9 +2494,10 @@
       '<div class="rinfo"><b></b><span></span></div>' + (s.hc ? '<div class="rhc">Hardcore: Bastion zaczyna z 1 HP i płonie.</div>' : '') +
       '<button class="rgo" data-a="close">Do boju</button></div>', 'start', true);
     $('box').className = s.hc ? 'hot' : '';
-    var res = clamp(L.s * (window.devicePixelRatio || 1), 1, 2.5), reel = $('reel');
+    var res = clamp(L.s * (window.devicePixelRatio || 1), 1, 2), reel = $('reel');
     reel.width = Math.round(REEL_W * res); reel.height = Math.round(REEL_H * res);
-    roll = { order: order, from: from, to: to, pos: from, t: 0, done: false, res: res, cards: {} };
+    roll = { order: order, from: from, to: to, pos: from, t: 0, done: false, res: res, cards: {}, prep: spin ? 0 : n };
+    if (window.MAPY2 && MAPY2.has(s.theme.id)) MAPY2.want(s.theme.id, mapReady);          // kafle mapy przeciwnika wczytują się od razu
     thumb($('rcastle'), 'castle_' + s.f.id);
     if (spin) drawReel(0); else rollEnd();
   }
@@ -2675,7 +2762,7 @@
     else if (a === 'exit') exitAsk('menu');
     else if (a === 'stay') exitStay();
     else if (a === 'quit') exitGame();
-    else if (a === 'close') hide();
+    else if (a === 'close') { var wasStart = modal === 'start'; hide(); if (wasStart) fallBegin(); }
     else if (a === 'full') fullscreen();
     else if (a === 'sound' || a === 'vib' || a === 'fx' || a === 'draw' || a === 'share' || a === 'all') {
       var key = a;
@@ -3017,6 +3104,21 @@
   /* każde nowe stuknięcie zamyka poprzedni dymek (stuknięcie w pole pokaże następny) */
   document.addEventListener('pointerdown', function () { fieldPop = null; }, true);
 
+  /* Android: przytrzymanie dolnej krawędzi ekranu 0,3 s pokazuje pasek nawigacji (potem jedno przesunięcie w górę minimalizuje grę);
+     gra jest na pełnym ekranie, więc pierwsze przesunięcie od dołu inaczej tylko odsłaniałoby paski */
+  var NAV_ZONE = 36, NAV_HOLD = 300, navTimer = null, navAt = null;
+  function navStop() { clearTimeout(navTimer); navTimer = null; navAt = null; }
+  document.addEventListener('pointerdown', function (ev) {
+    navStop();
+    if (!APP || !window.BibApp.nav || ev.clientY < window.innerHeight - NAV_ZONE) return;
+    navAt = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+    navTimer = setTimeout(function () { navTimer = null; try { window.BibApp.nav(); } catch (e) { } }, NAV_HOLD);
+  }, true);
+  document.addEventListener('pointermove', function (ev) {
+    if (navAt && ev.pointerId === navAt.id && Math.abs(ev.clientX - navAt.x) + Math.abs(ev.clientY - navAt.y) > 14) navStop();
+  }, true);
+  ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, function (ev) { if (navAt && ev.pointerId === navAt.id) navStop(); }, true); });
+
   /* ---------- samouczek (szkic 14) i ostrzeżenie Hardcore o zegarze (szkic O2) ---------- */
   /* Samouczek tylko poza Hardcore. Na starcie nowej gry: przycisk fali, pola specjalne, zamek i kółko „Wieże”. Budowle
      i umiejętności dopiero po pierwszej budowli i pierwszej umiejętności. Każda część raz; niepokazana czeka na następną grę.
@@ -3046,7 +3148,7 @@
   function checkTour() {
     var s = S();
     if (tour) { if (!s || modal || s.result) closeTour(); return; }
-    var free = s && !modal && !s.result && !sel && !isOpen() && w2.state === 'idle' && !isPlacing() && !tip && !drag && !aim && !press;
+    var free = s && !modal && !s.result && !sel && !isOpen() && w2.state === 'idle' && !isPlacing() && !tip && !drag && !aim && !press && !POLA.aktywna();
     var kind = free ? pendingTour(s) : null;
     if (!kind) { tourDue = null; return; }
     if (!tourDue || tourDue.kind !== kind) { tourDue = { kind: kind, at: now() + (kind === 'tower' ? 0.6 : 0.25) }; return; }
@@ -3588,6 +3690,7 @@
     updateField();
     drawHold();
     rollStep(dt);
+    if (POLA.aktywna()) { POLA.krok(dt); if (!POLA.aktywna()) fallEnd(); }
     requestAnimationFrame(frame);
   }
 
@@ -3613,7 +3716,7 @@
     menu: menuScreen, main: mainMenu, ranking: ranking, placing: function (type, cell) { buildType = type; hover = cell; }, resize: layout, openMenu: openMenu, waveText: waveText, waveDone: waveDone,
     state: function () { return { bug: bug ? bug.from : null, aim: aim ? { id: aim.id, moved: aim.moved, cell: aim.cell, inCorner: aim.inCorner } : null, tip: tip ? tip.kind : null, tour: tour ? tour.kind : null, ring: ringDrawn,modal: modal, sel: sel, w2: w2.state, speed: speed, buildType: buildType, placing: isPlacing(), drawer: drawerOpen, layout: L }; },
     drawer: setDrawer, marks: marks, castle: castleScreen,
-    tick: function (ts) { frame(ts); },
+    tick: function (ts) { frame(ts); }, fall: fallBegin,
     drawInfo: function () { return roll ? { done: roll.done, pos: roll.pos, to: roll.to, shown: DATA.ENEMY_FACTIONS[roll.order[((Math.round(roll.pos) % roll.order.length) + roll.order.length) % roll.order.length]].id } : null; },
     mapInfo: function () { return { theme: S().theme.id, blocks: blocks.length, decor: decor.map(function (o) { return { name: o.name, box: o.box }; }) }; }
   };

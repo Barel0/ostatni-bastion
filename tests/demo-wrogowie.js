@@ -43,7 +43,7 @@ for (const f of NEW) {
 
 // ---------- mapy frakcji: każda frakcja ma swoją, z własną przeszkodą i ozdobami ----------
 {
-  const maps = DATA.ENEMY_FACTIONS.map(f => f.map), M = load('assets.js', 'assets-enemies.js', 'assets-maps.js', 'assets-maps2.js');
+  const maps = DATA.ENEMY_FACTIONS.map(f => f.map), M = load('assets.js', 'assets-enemies.js', 'assets-maps.js', 'assets-maps2.js', 'assets-castles.js', 'assets-przeszkody.js', 'assets-pola.js');
   ok(DATA.THEMES.length === DATA.ENEMY_FACTIONS.length && new Set(maps).size === maps.length && maps.every(id => DATA.THEMES.some(t => t.id === id)), 'mapy: po jednej dla każdej frakcji, żadna się nie powtarza');
   ok(new Set(DATA.THEMES.map(t => t.n)).size === DATA.THEMES.length, 'mapy: różne nazwy');
   for (const t of DATA.THEMES) {
@@ -72,7 +72,7 @@ for (const f of NEW) {
 
 // ---------- nowy wygląd map (mapy2.js): opis, sprite'y i malowanie na każdej trasie ----------
 {
-  const M2 = load('assets.js', 'assets-enemies.js', 'assets-maps.js', 'assets-maps2.js');
+  const M2 = load('assets.js', 'assets-enemies.js', 'assets-maps.js', 'assets-maps2.js', 'assets-castles.js', 'assets-przeszkody.js', 'assets-pola.js');
   global.window = global; global.ASSETS = M2;
   const canvasStub = () => ({ width: 0, height: 0, getContext: () => ({ putImageData(im) { this.last = im; }, drawImage() { }, getImageData: () => ({ data: new Uint8ClampedArray(4) }), save() { }, restore() { } }) });
   global.document = { createElement: canvasStub };

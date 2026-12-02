@@ -256,6 +256,47 @@ var GAME = (function (DATA, Roads) {
     return true;
   }
 
+  /* ---------- premie: ścieżka wieży × pole specjalne (liczby w DATA.COMBO; siła = poziom wieży / 4 = zapalone kryształy) ---------- */
+  var FIELD_KEY = { hill: 'r', power: 't', gold: 'g' };
+  function combo(t) {
+    if (!t || t.type === 'legend' || !t.path || !t.level) return null;
+    var k = FIELD_KEY[S.fields[t.c + ',' + t.r]];
+    if (!k) return null;
+    return { k: k, path: t.path, c: DATA.COMBO[t.path][k], q: Math.min(4, t.level) / 4 };
+  }
+  /* siła premii tej wieży, jeśli to właśnie ta ścieżka i to pole (inaczej 0) */
+  function cq(t, path, k) { var b = combo(t); return b && b.path === path && b.k === k ? b.q : 0; }
+  function comboTowers(path, k, fn) { S.towers.forEach(function (t) { var q = cq(t, path, k); if (q) fn(t, q); }); }
+  function comboText(b) {
+    var n = function (v) { return String(Math.round(v * b.q * 10) / 10).replace('.', ','); };
+    return DATA.PATHS[b.path].n + ' na ' + { r: 'wzgórzu', t: 'polu mocy', g: 'złożu' }[b.k] + ': ' + b.c.n + ', ' + b.c.txt.replace('{a}', n(b.c.a)).replace('{b}', n(b.c.b || 0));
+  }
+  /* złoto z premii: ułamki się sumują, na falę jest limit (cap przy pełnej sile, przy mniejszej proporcjonalnie) */
+  function comboGold(t, q, amount, cap) {
+    t.cgF = (t.cgF || 0) + amount;
+    var whole = Math.floor(t.cgF + 1e-9);
+    if (whole < 1) return;
+    t.cgF -= whole;
+    var give = Math.min(whole, Math.floor(cap * q + 1e-9 - (t.cgW || 0)));
+    if (give <= 0) return;
+    t.cgW = (t.cgW || 0) + give;
+    S.gold += give;
+    fx({ k: 'text', x: t.c, y: t.r - 1.1, life: 0.7, text: '+' + give + ' zł', col: '#ffd23f' });
+  }
+  /* Snajper: im dalej cel, tym mocniejszy cios */
+  function snipeMult(t, st, e) {
+    var q = cq(t, 'steel', 'r');
+    return q ? 1 + q * DATA.COMBO.steel.r.max * Math.min(1, dist(t.c, t.r, e.x, e.y) / Math.max(0.1, st.range)) : 1;
+  }
+  /* premie złota po zabiciu wroga */
+  function comboKill(e) {
+    var C = DATA.COMBO, last = e.lastHit && S.towers.filter(function (t) { return t.id === e.lastHit; })[0];
+    if (last) { var ql = cq(last, 'steel', 'g'); if (ql) comboGold(last, ql, C.steel.g.gold * ql, C.steel.g.cap); }
+    if (e.burn.length && (e.cls === 'brute' || e.cls === 'shield')) comboTowers('fire', 'g', function (t, q) { comboGold(t, q, C.fire.g.gold * q, C.fire.g.cap); });
+    if (e.poisonT > 0) comboTowers('poison', 'g', function (t, q) { t.alN = (t.alN || 0) + 1; if (t.alN % C.poison.g.every === 0) comboGold(t, q, C.poison.g.gold * q, C.poison.g.cap); });
+    if (e.boss && e.zi) comboTowers('bolt', 'g', function (t, q) { if (e.zi[t.id]) comboGold(t, q, C.bolt.g.gold * q, C.bolt.g.gold); });
+  }
+
   /* ---------- statystyki wieży ---------- */
   function kindOf(t) { return t.type === 'legend' ? S.f.leg.kind : t.path ? DATA.PATHS[t.path].kind : 'phys'; }
   function mixBonus(t) {
@@ -313,6 +354,8 @@ var GAME = (function (DATA, Roads) {
     var field = leg ? null : S.fields[t.c + ',' + t.r];                       // brama nie korzysta z pól specjalnych
     if (field === 'hill') s.notes.push('Wzgórze: +20% zasięgu');
     if (field === 'power') { rate *= DATA.FIELDS.power.mult; s.notes.push('Pole mocy: +15% tempa'); }
+    var cb = combo(t);
+    if (cb) s.notes.push(comboText(cb));
     if (jammed(t)) { s.notes.push('Zakłócenia: −' + Math.round(S.ef.t.cut * 100) + '% zasięgu'); }
     if (t.frogT > 0) s.notes.push('Żaba: nie strzela');
     if (t.off > 0) s.notes.push('Ogłuszona wybuchem dyni');
@@ -365,6 +408,8 @@ var GAME = (function (DATA, Roads) {
     }
     e.hp -= amount;
     e.flash = 0.08;
+    e.lastHit = src && src.id && !o.dot ? src.id : 0;                                 // premia Łupy: kto zadał ostatni cios
+    if (src && src.id && e.boss) (e.zi || (e.zi = {}))[src.id] = 1;                   // premia Złota iskra: które wieże trafiły bossa
     if (src && src.id && !o.dot) crush(e, src);
     if (!o.dot) {
       e.acc += dealt;
@@ -412,6 +457,7 @@ var GAME = (function (DATA, Roads) {
       cue('heal');
       fx({ k: 'text', x: S.castle.x, y: S.castle.y - 1.4, life: 1.8, text: '+' + heal + ' HP za bossa', col: '#7dff9a' });
     }
+    comboKill(e);
     var tithe = S.hc ? own('krew') : null;                        // Czarna krew w Hardcore płaci złotem zamiast HP
     S.gold += Math.round(e.gold * S.mods.gold * (1 + S.bonus.kgold) * (tithe ? 1 - tithe.hcGold : 1));
     if (e.spore) sprout(e);
@@ -504,7 +550,10 @@ var GAME = (function (DATA, Roads) {
     if (t.path === 'fire') {
       var share = has(t, 'long') ? 0.9 : 0.6, dur = has(t, 'long') ? 5 : 3;
       if (has(t, 'fast')) dur /= 2;
-      addBurn(e, raw * share / dur, dur, t.mastery === 'stack' ? 3 : 1);
+      var burnMul = 1, cF = DATA.COMBO.fire, qFr = cq(t, 'fire', 'r'), qFt = cq(t, 'fire', 't'), burning = e.burn.length > 0;
+      if (qFr && !burning) burnMul *= 1 + cF.r.first * qFr;                                       // Ogień z góry
+      if (qFt) { e.fh = burning ? (e.fh || 0) + 1 : 0; burnMul *= 1 + Math.min(cF.t.max, cF.t.step * e.fh) * qFt; }   // Miech
+      addBurn(e, raw * share / dur * burnMul, dur, t.mastery === 'stack' ? 3 : 1);
       e.slowT = 0; e.slow = 0;                                                        // Para: ogień zdejmuje spowolnienie
       if (has(t, 'sparks')) e.sparks = true;
       if (has(t, 'melt')) e.melt = true;
@@ -512,6 +561,9 @@ var GAME = (function (DATA, Roads) {
       if (has(t, 'ground') && !ctx.patched) { ctx.patched = true; patch('fire', e.x, e.y, t, raw * 0.25); }
     } else if (t.path === 'frost') {
       var sl = has(t, 'deep') ? 0.35 : 0.25, st = has(t, 'deep') ? 2.5 : 1.5;
+      var cI = DATA.COMBO.frost, qIr = cq(t, 'frost', 'r'), qIt = cq(t, 'frost', 't');
+      if (qIr) st *= 1 + cI.r.dur * qIr;                                                          // Długa zima
+      if (qIt) { e.fz = e.slowT > 0 ? (e.fz || 0) + 1 : 0; sl = Math.min(sl + Math.min(cI.t.max, cI.t.step * e.fz) * qIt, Math.max(sl, cI.t.cap)); }   // Zamieć
       if (mech('cold')) { if (!(e.hasteT > 0)) proc(); e.hasteT = Math.max(e.hasteT, st); }
       else { e.slow = Math.max(e.slowT > 0 ? e.slow : 0, sl); e.slowT = Math.max(e.slowT, st); }
       e.burn.forEach(function (b) { b.t *= 0.5; });                                    // Para: mróz skraca palenie
@@ -523,6 +575,13 @@ var GAME = (function (DATA, Roads) {
       if (has(t, 'shock') && Math.random() < 0.1) e.stunT = Math.max(e.stunT, e.boss ? 0.2 : 0.4);
     } else if (t.path === 'poison') {
       var pt = has(t, 'long') ? 7 : 4, pdps = raw * 0.1 * (has(t, 'strong') ? 1.5 : 1);
+      var cP = DATA.COMBO.poison, qPr = cq(t, 'poison', 'r'), qPt = cq(t, 'poison', 't');
+      if (qPt) { e.pn = e.poisonT > 0 ? (e.pn || 0) + 1 : 0; pdps *= 1 + Math.min(cP.t.max, cP.t.step * e.pn) * qPt; }      // Dawka
+      if (qPr) {                                                                                  // Opary: najbliższy sąsiad dostaje część trucizny
+        var nb = null, nbd = cP.r.range;
+        S.enemies.forEach(function (o) { if (o.dead || o === e) return; var d = dist(e.x, e.y, o.x, o.y); if (d < nbd) { nbd = d; nb = o; } });
+        if (nb) { nb.poisonT = Math.max(nb.poisonT, pt); nb.pdps = Math.max(nb.pdps, pdps * cP.r.share * qPr); }
+      }
       e.pdps = Math.max(e.poisonT > 0 ? e.pdps : 0, pdps);
       e.shred = Math.max(e.poisonT > 0 ? e.shred : 0, has(t, 'acid') ? 1 : 0.5);
       e.poisonT = Math.max(e.poisonT, pt);
@@ -560,9 +619,9 @@ var GAME = (function (DATA, Roads) {
       else if (ctx.conduct) { jumps = 1; frac = 0.3; }
       if (jumps && (!ctx.chained || ctx.chained < 3)) {
         ctx.chained = (ctx.chained || 0) + 1;
-        var from = { x: ex, y: ey }, used = [e], part = raw * frac;
+        var from = { x: ex, y: ey }, used = [e], part = raw * frac, reach = 1.4 * (1 + DATA.COMBO.bolt.r.jump * cq(t, 'bolt', 'r'));       // Długi łuk
         for (var j = 0; j < jumps; j++) {
-          var nx = null, nd = 1.4;
+          var nx = null, nd = reach;
           for (var i = 0; i < S.enemies.length; i++) { var q = S.enemies[i]; if (!q.dead && used.indexOf(q) < 0) { var d = dist(from.x, from.y, q.x, q.y); if (d < nd) { nd = d; nx = q; } } }
           if (!nx) break;
           used.push(nx);
@@ -845,6 +904,12 @@ var GAME = (function (DATA, Roads) {
     ctx = attackCtx(t);
     var dmg = st.dmg * ctx.mult, borrow = st.borrow ? own('sploty').borrow : 1;
     if (d.atk !== 'pulse' && st.borrow && !ownReach(t, st, target)) dmg *= borrow;
+    var qRo = cq(t, 'steel', 't');                                                     // Rozpęd: kolejne ciosy w ten sam cel
+    if (qRo) {
+      if (t.rpE === target.eid) t.rpN = Math.min(5, (t.rpN || 0) + 1); else { t.rpE = target.eid; t.rpN = 0; }
+      dmg *= 1 + Math.min(DATA.COMBO.steel.t.max, DATA.COMBO.steel.t.step * t.rpN) * qRo;
+    }
+    if (d.atk !== 'pulse') dmg *= snipeMult(t, st, target);                           // Snajper
     echoLater(t, target.x, target.y, dmg);
     cue({ arrow: 'arrow', ball: 'cannon', lob: 'catapult', snipe: 'snipe', hammer: 'hammer', pulse: 'windmill', saw: 'saw' }[d.atk]);
     if (d.atk === 'arrow') shoot(t, st, target, 'arrow', dmg, ctx);
@@ -857,9 +922,15 @@ var GAME = (function (DATA, Roads) {
       strike(t, st, target, dmg, ctx, {});
     } else if (d.atk === 'pulse') {
       fx({ k: 'wave', x: t.c, y: t.r, max: st.range, life: 0.35, col: t.path ? DATA.PATHS[t.path].col : '#e8e0c8' });
-      list.forEach(function (e) { strike(t, st, e, st.borrow && !ownReach(t, st, e) ? dmg * borrow : dmg, ctx, { area: true }); });
+      list.forEach(function (e) { strike(t, st, e, (st.borrow && !ownReach(t, st, e) ? dmg * borrow : dmg) * snipeMult(t, st, e), ctx, { area: true }); });
     } else if (d.atk === 'saw') {
       S.saws.push({ t: t, st: st, ctx: ctx, dmg: dmg, d: Math.min(S.road.len - 0.1, target.d + 0.6), left: 3, hit: [], spin: 0 });
+    }
+    var qDb = cq(t, 'bolt', 't'), cDb = DATA.COMBO.bolt.t;                             // Podwójny błysk: drugi strzał za część obrażeń
+    if (qDb && d.atk !== 'pulse' && d.atk !== 'saw' && Math.random() < cDb.chance * qDb) {
+      var c2 = { mult: 1, extraJumps: 0, stun: 0, patched: false, freeze: false, conduct: false }, d2 = dmg * cDb.part;
+      if (d.atk === 'hammer') strike(t, st, target, d2, c2, {});
+      else shoot(t, st, target, d.atk, d2, c2);
     }
     if (t.mastery === 'storm' && t.stormCd <= 0) {
       t.stormCd = 8;
@@ -940,6 +1011,8 @@ var GAME = (function (DATA, Roads) {
     S.spawnQ = genWave(S.wave);
     S.spawnT = 0.8;
     S.waveT = 0;
+    S.waveHurt = false;                                                   // premia Lodowy skarbiec: czy Bastion stracił HP w tej fali
+    S.towers.forEach(function (t) { t.cgW = 0; });                        // limity złota z premii liczą się na falę
     resetCasts();
     S.par = S.spawnQ.reduce(function (sum, q) { return sum + q.gap; }, S.spawnT) + S.road.len / DATA.SCORE.pace;
     S.banner = null;                      // numer fali pokazuje napis na środku ekranu (ui.js)
@@ -981,10 +1054,13 @@ var GAME = (function (DATA, Roads) {
     S.points += pts;
     var mine = S.towers.filter(function (t) { return t.type !== 'legend' && S.fields[t.c + ',' + t.r] === 'gold'; }).length * 8;
     var loot = S.f.loot ? Math.min(S.f.loot.max, Math.floor(S.gold * S.f.loot.part)) : 0;      // Łupy: od złota, którego nie wydano
-    var bonus = Math.round((24 + S.wave) * S.mods.gold) + mine + loot;
+    var vault = 0;                                                                              // premia Lodowy skarbiec: fala bez utraty HP
+    if (!S.waveHurt) comboTowers('frost', 'g', function (t, q) { vault += DATA.COMBO.frost.g.gold * q; });
+    vault = Math.round(vault);
+    var bonus = Math.round((24 + S.wave) * S.mods.gold) + mine + loot + vault;
     S.gold += bonus;
     var forGold = goldScore();
-    var msg = 'Fala odparta. +' + pts + (pts > 1 ? ' punkty' : ' punkt') + ' ulepszeń, +' + bonus + ' zł' + (loot ? ' (w tym łupy ' + loot + ')' : '') + (bled ? ' · Czarna krew −' + bled + ' HP' : '') + ' · wynik +' + (scored + forGold) + (forGold ? ' (w tym za złoto ' + forGold + ')' : '');
+    var msg = 'Fala odparta. +' + pts + (pts > 1 ? ' punkty' : ' punkt') + ' ulepszeń, +' + bonus + ' zł' + (loot ? ' (w tym łupy ' + loot + ')' : '') + (vault ? ' (w tym skarbiec ' + vault + ')' : '') + (bled ? ' · Czarna krew −' + bled + ' HP' : '') + ' · wynik +' + (scored + forGold) + (forGold ? ' (w tym za złoto ' + forGold + ')' : '');
     var w = nextWave();
     if (DATA.typesAt(w) > DATA.typesAt(w - 1)) {
       var nt = towerName(DATA.typesAt(w) === 5 ? 'legend' : S.f.tw[DATA.typesAt(w) - 1]);
@@ -1820,6 +1896,7 @@ var GAME = (function (DATA, Roads) {
         e.dead = true;
         var loss = castleLoss(e.dmg, e.boss);
         S.hp -= loss;
+        if (loss > 0) S.waveHurt = true;
         cue('hurt');
         fx({ k: 'text', x: c.x, y: c.y - 1.4, life: 0.9, text: loss ? '-' + loss + ' HP' : S.lossMsg, col: loss ? '#ff6a5a' : '#ffe38a' });
         if (S.hp <= 0) { S.hp = 0; S.result = 'lose'; return; }

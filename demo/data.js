@@ -174,7 +174,7 @@ var DATA = (function () {
   /* Wersja testowa nowych umiejętności: nie wysyła wyników do publicznego rankingu (nowe zasady = nowy ranking później). */
   var TEST_BUILD = true;
   /* numer wersji: dołączany do zgłoszeń błędów; build.py wymaga, żeby --version był taki sam */
-  var VERSION = '0.14';
+  var VERSION = '0.18';
   var LEGEND_COST = 600;
 
   /* Ścieżki: id, nazwa, kolor obramówki, rodzaj obrażeń, opis poziomu I, 6 kart (poziomy II i III), 2 mistrzostwa. */
@@ -267,31 +267,62 @@ var DATA = (function () {
      budowle i pola specjalne; ozdoby d_<id>_0..4 stoją poza planszą. obst: grafika i nazwa przeszkody na tej mapie.
      dk: największa skala ozdób (stare ozdoby w skali gry, nowe mogą być trochę większe). */
   var THEMES = [
-    { id: 'meadow', n: 'Królewska łąka', ground: ['#79a843', '#81b04a'], road: '#c39b66', edge: '#8a6a3c', dk: 0.66, obst: { spr: 'o2_meadow', n: 'Omszałe głazy' } },
-    { id: 'dungeon', n: 'Lochy', ground: ['#4a5166', '#515870'], road: '#8a7358', edge: '#d9a45a', dk: 0.66, obst: { spr: 'o2_dungeon', n: 'Runiczne głazy' } },
-    { id: 'mars', n: 'Obca planeta', ground: ['#9c5f4a', '#a46651'], road: '#59606e', edge: '#39d5e8', dk: 0.66, obst: { spr: 'o2_mars', n: 'Rozbity lądownik' } },
+    { id: 'meadow', n: 'Królewska łąka', ground: ['#79a843', '#81b04a'], road: '#c39b66', edge: '#8a6a3c', dk: 0.66, obst: { spr: 'o2_meadow', n: 'Kupa głazów' } },
+    { id: 'dungeon', n: 'Lochy', ground: ['#4a5166', '#515870'], road: '#8a7358', edge: '#d9a45a', dk: 0.66, obst: { spr: 'o2_dungeon', n: 'Obsydianowe jajo' } },
+    { id: 'mars', n: 'Obca planeta', ground: ['#9c5f4a', '#a46651'], road: '#59606e', edge: '#39d5e8', dk: 0.66, obst: { spr: 'o2_mars', n: 'Obca roślina' } },
     { id: 'night', n: 'Noc grozy', ground: ['#2f3a44', '#35414b'], road: '#8a735a', edge: '#c9a06a', dark: true, dk: 0.66, obst: { spr: 'o2_night', n: 'Krzywy nagrobek' } },
-    { id: 'winter', n: 'Zimowa kraina', ground: ['#bccde0', '#c7d7e7'], road: '#8398ae', edge: '#eef6ff', dk: 0.66, obst: { spr: 'o2_winter', n: 'Bałwan przy zaspie' } },
-    { id: 'city', n: 'Metropolia', ground: ['#959ca4', '#9da4ac'], road: '#454b56', edge: '#d9dde2', dashes: true, dk: 0.66, obst: { spr: 'o2_city', n: 'Kontenery z nadajnikiem' } },
+    { id: 'winter', n: 'Zimowa kraina', ground: ['#bccde0', '#c7d7e7'], road: '#8398ae', edge: '#eef6ff', dk: 0.66, obst: { spr: 'o2_winter', n: 'Lodowy łuk' } },
+    { id: 'city', n: 'Metropolia', ground: ['#959ca4', '#9da4ac'], road: '#454b56', edge: '#d9dde2', dashes: true, dk: 0.66, obst: { spr: 'o2_city', n: 'Zardzewiałe zębatki' } },
     { id: 'pumpkin', n: 'Dyniowe pola', ground: ['#6e4f2c', '#775634'], road: '#cfa868', edge: '#4a3017', dk: 1, obst: { spr: 'o2_pumpkin', n: 'Strach w dyniach' } },
-    { id: 'kitchen', n: 'Wielka kuchnia', ground: ['#e8dcc4', '#dfd2b8'], road: '#a87844', edge: '#7a5530', dk: 1, obst: { spr: 'o2_kitchen', n: 'Skrzynki z jedzeniem' } },
-    { id: 'wildwood', n: 'Stary bór', ground: ['#3f6b2e', '#466f33'], road: '#7a5f3e', edge: '#2f2718', dk: 1, obst: { spr: 'o2_wildwood', n: 'Prastary pień' } },
-    { id: 'screens', n: 'Serwerownia', ground: ['#232b3d', '#283144'], road: '#4d5a73', edge: '#6fe8ff', dk: 1, obst: { spr: 'o2_screens', n: 'Kontenery z nadajnikiem' } },
+    { id: 'kitchen', n: 'Wielka kuchnia', ground: ['#e8dcc4', '#dfd2b8'], road: '#a87844', edge: '#7a5530', dk: 1, obst: { spr: 'o2_kitchen', n: 'Beczki' } },
+    { id: 'wildwood', n: 'Stary bór', ground: ['#3f6b2e', '#466f33'], road: '#7a5f3e', edge: '#2f2718', dk: 1, obst: { spr: 'o2_wildwood', n: 'Stary pień' } },
+    { id: 'screens', n: 'Serwerownia', ground: ['#232b3d', '#283144'], road: '#4d5a73', edge: '#6fe8ff', dk: 1, obst: { spr: 'o2_screens', n: 'Stos monitorów' } },
     { id: 'furniture', n: 'Salon olbrzyma', ground: ['#6e4a32', '#76513a'], road: '#b8695a', edge: '#e8c070', dk: 1, obst: { spr: 'o_barricade', n: 'Barykada z mebli' } },
     { id: 'haunted', n: 'Opuszczony dwór', ground: ['#35303f', '#3b3646'], road: '#6b5f74', edge: '#9d8ac0', dk: 1, obst: { spr: 'o_grave', n: 'Krzywy nagrobek' } },
     { id: 'coven', n: 'Mokradła', ground: ['#33354d', '#393b55'], road: '#6f5e77', edge: '#8dff6a', dk: 1, obst: { spr: 'o2_coven', n: 'Kocioł sabatu' } },
-    { id: 'crusade', n: 'Katedralne wzgórze', ground: ['#8aa055', '#92a85c'], road: '#ddd3b8', edge: '#8a7a56', dk: 1, obst: { spr: 'o2_crusade', n: 'Miecz w kamieniu' } },
-    { id: 'circus', n: 'Wesołe miasteczko', ground: ['#2e2a4a', '#343052'], road: '#a8497a', edge: '#ffd23f', dk: 1, obst: { spr: 'o2_circus', n: 'Podest cyrkowy' } }
+    { id: 'crusade', n: 'Katedralne wzgórze', ground: ['#8aa055', '#92a85c'], road: '#ddd3b8', edge: '#8a7a56', dk: 1, obst: { spr: 'o2_crusade', n: 'Stary dąb' } },
+    { id: 'circus', n: 'Wesołe miasteczko', ground: ['#2e2a4a', '#343052'], road: '#a8497a', edge: '#ffd23f', dk: 1, obst: { spr: 'o2_circus', n: 'Działo cyrkowe' } }
   ];
 
   var FIELDS = {
-    hill: { n: 'Wzgórze', d: '+20% zasięgu', mult: 1.2, col: '#ff9fd6', ico: '▲', long: 'Wieża postawiona na wzgórzu ma o 20% większy zasięg.' },
-    power: { n: 'Pole mocy', d: '+15% tempa', mult: 1.15, col: '#fff27a', ico: '✦', long: 'Wieża na polu mocy strzela o 15% szybciej.' },
-    gold: { n: 'Złoże', d: '+8 zł po każdej fali', col: '#7ffcff', ico: '◆', long: 'Wieża na złożu daje +8 zł po każdej fali.' },
+    hill: { n: 'Wzgórze', d: '+20% zasięgu', mult: 1.2, col: '#4fa8ff', ico: '▲', long: 'Wieża postawiona na wzgórzu ma o 20% większy zasięg.' },
+    power: { n: 'Pole mocy', d: '+15% tempa', mult: 1.15, col: '#ff4a3d', ico: '✦', long: 'Wieża na polu mocy strzela o 15% szybciej.' },
+    gold: { n: 'Złoże', d: '+8 zł po każdej fali', col: '#ffc21a', ico: '◆', long: 'Wieża na złożu daje +8 zł po każdej fali.' },
     /* obstacle: pole przeszkody (nie można na nim budować). Nazwa i grafika zależą od mapy (obst w THEMES); id „rock” zostaje,
        bo jest w zapisach gry. Inny rodzaj przeszkody dodaje się tutaj z tym samym znacznikiem, potem trzeba go narysować
        (ui.js: buildGround i draw) i dopisać do losowania (genFields w game.js). */
     rock: { n: 'Przeszkoda', d: 'nie można tu budować', obstacle: true, col: '#8c9ba7', ico: '', long: 'Na przeszkodzie nie można budować.' }
+  };
+
+  /* Premie za połączenie ścieżki wieży z polem specjalnym (zatwierdzone 2026-12-01, liczby = pełna siła przy poziomie 4;
+     każdy poziom wieży = jeden kryształ = 1/4 siły). Klucze pól: r = wzgórze (zasięg), t = pole mocy (tempo), g = złoże (złoto).
+     Dochodzą do zwykłej premii pola. Brama ich nie ma. Opis w grze: n + txt, gdzie {a} i {b} to a i b pomnożone przez siłę. */
+  var COMBO = {
+    steel: {
+      r: { n: 'Snajper', max: 0.30, txt: 'do +{a}% obrażeń im dalej cel', a: 30 },
+      t: { n: 'Rozpęd', step: 0.04, max: 0.20, txt: '+{a}% za kolejny cios w ten sam cel, najwyżej +{b}%', a: 4, b: 20 },
+      g: { n: 'Łupy', gold: 2, cap: 12, txt: '+{a} zł za dobitego wroga, najwyżej {b} zł na falę', a: 2, b: 12 }
+    },
+    fire: {
+      r: { n: 'Ogień z góry', first: 0.6, txt: 'pierwsze podpalenie wroga pali o {a}% mocniej', a: 60 },
+      t: { n: 'Miech', step: 0.10, max: 0.40, txt: '+{a}% palenia za kolejne trafienie, najwyżej +{b}%', a: 10, b: 40 },
+      g: { n: 'Wytop', gold: 6, cap: 18, txt: '+{a} zł za płonącego opancerzonego lub tarczownika, najwyżej {b} zł na falę', a: 6, b: 18 }
+    },
+    frost: {
+      r: { n: 'Długa zima', dur: 0.5, txt: 'spowolnienie trwa o {a}% dłużej', a: 50 },
+      t: { n: 'Zamieć', step: 0.05, max: 0.20, cap: 0.55, txt: '+{a} pkt spowolnienia za kolejne trafienie, najwyżej +{b} pkt (łącznie do 55%)', a: 5, b: 20 },
+      g: { n: 'Lodowy skarbiec', gold: 10, txt: '+{a} zł po fali bez utraty HP', a: 10 }
+    },
+    bolt: {
+      r: { n: 'Długi łuk', jump: 0.5, txt: 'przeskok sięga o {a}% dalej', a: 50 },
+      t: { n: 'Podwójny błysk', chance: 0.20, part: 0.6, txt: '{a}% szans na drugi błysk za 60% obrażeń', a: 20 },
+      g: { n: 'Złota iskra', gold: 30, txt: '+{a} zł za bossa trafionego tą wieżą, gdy zginie', a: 30 }
+    },
+    poison: {
+      r: { n: 'Opary', share: 0.4, range: 1, txt: 'zatruwa też najbliższego wroga na {a}% siły', a: 40 },
+      t: { n: 'Dawka', step: 0.05, max: 0.25, txt: '+{a}% trucizny za kolejne trafienie, najwyżej +{b}%', a: 5, b: 25 },
+      g: { n: 'Alchemia', every: 5, gold: 4, cap: 12, txt: 'co 5. pokonany zatruty wróg +{a} zł, najwyżej {b} zł na falę', a: 4, b: 12 }
+    }
   };
 
   var DIFF = {
@@ -324,6 +355,6 @@ var DATA = (function () {
   function slotsAt(w) { return w >= 15 ? 7 : w >= 10 ? 6 : w >= 6 ? 5 : w >= 3 ? 4 : 3; } /* zwykłe wieże; od fali 15 dochodzi osobne miejsce legendy */
 
   return { TOWERS: TOWERS, FACTIONS: FACTIONS, SKILL_TYPES: SKILL_TYPES, ABILITIES: ABILITIES, ABILITY_SLOTS: ABILITY_SLOTS, CASTLE_CARDS: CASTLE_CARDS, CARD_REROLL: CARD_REROLL, TEST_BUILD: TEST_BUILD, VERSION: VERSION, LEGEND_COST: LEGEND_COST, PATHS: PATHS, PATH_IDS: PATH_IDS, LEVEL_DMG: LEVEL_DMG, UNITS: UNITS, BOSSES: BOSSES,
-    ENEMY_FACTIONS: ENEMY_FACTIONS, HARDCORE: HARDCORE, SCORE: SCORE, THEMES: THEMES, UNLOCK: UNLOCK, FIELDS: FIELDS, DIFF: DIFF, WAVES: WAVES, typesAt: typesAt, slotsAt: slotsAt };
+    ENEMY_FACTIONS: ENEMY_FACTIONS, HARDCORE: HARDCORE, SCORE: SCORE, THEMES: THEMES, UNLOCK: UNLOCK, FIELDS: FIELDS, COMBO: COMBO, DIFF: DIFF, WAVES: WAVES, typesAt: typesAt, slotsAt: slotsAt };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;
