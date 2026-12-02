@@ -24,6 +24,12 @@ if (ENEMY && process.env.EHP) ENEMY.hp = +process.env.EHP;
 if (ENEMY && process.env.EHC) ENEMY.hcHp = +process.env.EHC;
 if (ENEMY && process.env.NOTRAIT) ENEMY.mech = '';
 if (ENEMY && process.env.TSET) for (const part of process.env.TSET.split(',')) { const [key, v] = part.split('='); ENEMY.t[key] = +v; }
+// premie ścieżka × pole: NOCOMBO=1 zeruje ich liczby (punkt odniesienia), SMART=1 to bot, który zna premie:
+// stawia wieże na polach specjalnych (także na złożu) i ulepsza je najpierw. CSET="steel.r.max=0.2" podmienia liczbę premii.
+if (process.env.NOCOMBO) for (const p in DATA.COMBO) for (const k in DATA.COMBO[p]) for (const f of ['max', 'step', 'gold', 'cap', 'first', 'dur', 'jump', 'chance', 'share', 'add']) if (f in DATA.COMBO[p][k]) DATA.COMBO[p][k][f] = 0;
+if (process.env.CSET) for (const part of process.env.CSET.split(',')) { const [key, v] = part.split('='); const [p, k, f] = key.split('.'); if (!(f in DATA.COMBO[p][k])) throw new Error('nie ma premii ' + key); DATA.COMBO[p][k][f] = +v; }
+const SMART = !!process.env.SMART;
+const onField = t => t.type !== 'legend' && ['hill', 'power', 'gold'].includes(GAME.S.fields[t.c + ',' + t.r]);
 let seed = 1;
 Math.random = function () { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -33,7 +39,8 @@ function value(type, c, r) {
   const near = S.towers.filter(t => GAME.footprint(t).some(q => Math.abs(q[0] - c) <= 1 && Math.abs(q[1] - r) <= 1)).length;
   let v = cov + near * 0.4;
   const f = S.fields[c + ',' + r];
-  if (f === 'hill' || f === 'power') v += 1;
+  if (SMART && (f === 'hill' || f === 'power' || f === 'gold')) v += 3;
+  else if (f === 'hill' || f === 'power') v += 1;
   return v;
 }
 function bestCell(type) {
@@ -130,10 +137,10 @@ function think(stat) {
   while (S.points > 0 && guard++ < 40) {
     const list = S.towers.filter(t => GAME.canUpgrade(t));
     if (!list.length) break;
-    list.sort((a, b) => (b.type === 'legend') - (a.type === 'legend') || b.level - a.level);
+    list.sort((a, b) => (b.type === 'legend') - (a.type === 'legend') || (SMART ? onField(b) - onField(a) : 0) || b.level - a.level);
     const half = S.towers.filter(t => t.level > 0).length;
     let t = list[0];
-    if (half < Math.min(4, S.towers.length)) t = list.find(x => x.level === 0) || t;
+    if (half < Math.min(4, S.towers.length)) t = (SMART && list.find(x => x.level === 0 && onField(x))) || list.find(x => x.level === 0) || t;
     const o = GAME.offer(t);
     let bi = 0, bs = -1;
     o.forEach((c, i) => { const s = (c.kind === 'path' ? PREF.path[c.id] : 3) + Math.random(); if (s > bs) { bs = s; bi = i; } });
@@ -142,7 +149,7 @@ function think(stat) {
   }
 }
 function run(fid, diff, k) {
-  GAME.newGame({ faction: fid, diff, seed: 1000 + k * 17, enemy: ENEMY ? ENEMY.id : DATA.ENEMY_FACTIONS[(k >> 2) % DATA.ENEMY_FACTIONS.length].id, theme: DATA.THEMES[(k >> 2) % 6].id });
+  GAME.newGame({ faction: fid, diff, seed: 1000 + k * 17, enemy: ENEMY ? ENEMY.id : DATA.ENEMY_FACTIONS[(k >> 2) % DATA.ENEMY_FACTIONS.length].id });          // mapa należy do frakcji wrogów (newGame bierze ją sam)
   const S = () => GAME.S, stat = { paths: {}, abil: {}, dur: [], lost: [] };
   let steps = 0;
   while (!S().result) {
@@ -161,6 +168,7 @@ function run(fid, diff, k) {
     const saved = GAME.save();
     if (saved && S().wave === 7) { GAME.load(saved); if (GAME.save() !== saved) throw new Error('zapis i odczyt dają różne stany'); }
   }
+  stat.combo = S().towers.filter(t => t.path && t.level && onField(t)).length;
   return { score: S().score, scoreHp: S().scoreHp, scoreTime: S().scoreTime, scoreGold: S().scoreGold, gate: S().towers.some(t => t.type === 'legend'), res: S().result, wave: S().wave, towers: S().towers.length, enemy: S().ef.id, fid, proc: S().proc || 0, ...stat };
 }
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
@@ -182,6 +190,7 @@ for (const d of diffs) {
   console.log('   umiejętności (gry z nią, % wygranych):', Object.keys(took).sort().map(id => id + ' ' + took[id].n + '/' + Math.round(100 * took[id].w / took[id].n) + '%').join(' | '));
   if (wins.length) console.log('   punkty w wygranych (średnio): za pokonanych', Math.round(avg(wins.map(r => r.score - r.scoreHp - r.scoreTime - r.scoreGold))), '| za złoto', Math.round(avg(wins.map(r => r.scoreGold))), '| za HP', Math.round(avg(wins.map(r => r.scoreHp))), '| za czas', Math.round(avg(wins.map(r => r.scoreTime))), '| razem', Math.round(avg(wins.map(r => r.score))));
   console.log('   wrogowie:', grp('enemy'));
+  console.log('   wieże z premią ścieżka × pole na końcu gry (średnio):', avg(all.map(r => r.combo)).toFixed(1));
   console.log('   bramy postawione:', all.filter(r => r.gate).length, '| bez wolnego miejsca (przestawianie):', all.filter(r => r.blocked).length, '| porażki w falach 1-3:', all.filter(r => r.res === 'lose' && r.wave <= 3).length);
   console.log('   strata HP na falę:', Array.from({ length: 20 }, (_, w) => avg(all.map(r => r.lost[w]).filter(x => x !== undefined)).toFixed(1)).join(' '));
   const col = key => Array.from({ length: 20 }, (_, w) => Math.round(avg(all.map(r => r[key][w]).filter(x => x !== undefined)))).join(' ');
