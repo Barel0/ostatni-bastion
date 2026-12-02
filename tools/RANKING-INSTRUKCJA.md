@@ -1,5 +1,13 @@
 # Publiczny ranking i zgłoszenia błędów: wdrożenie (około 5 minut, na komputerze)
 
+## Zasady rankingu 3 (wydanie z premiami za łączenie ścieżki z polem): wymiana skryptu i nowa lista (około 3 minut)
+Gra ma nowe zasady (`rules: 3`), więc stare wyniki nie są porównywalne. Telefony same kasują swój ranking, kopię listy publicznej i niewysłane wyniki przy pierwszym uruchomieniu nowej wersji. Zostaje numer gracza, nick, zgoda na wysyłanie i odblokowane Bastiony. Po stronie arkusza zrób to **przed** rozdaniem nowego APK:
+1. **Rozszerzenia → Apps Script**, zaznacz cały kod (Ctrl+A), wklej zawartość `tools/ranking-apps-script.js` (ma `RULES = 3`), Zapisz.
+2. **Wdróż → Zarządzaj wdrożeniami → ołówek → Wersja: Nowa wersja → Wdróż** (adres `/exec` zostaje ten sam).
+3. Kliknij prawym przyciskiem zakładkę **wyniki**, **Zmień nazwę** na **stare-zasady-2**. Skrypt sam utworzy pustą zakładkę **wyniki**.
+4. Sprawdzenie: adres `/exec` otwarty w przeglądarce pokazuje `"rules":3` i puste listy.
+Skrypt odrzuca wyniki z gry w zasadach 2, więc stare wersje aplikacji nie wpiszą się już na nową listę.
+
 ## Masz już wdrożony ranking? Dodanie zgłoszeń błędów (około 2 minut)
 Adres `/exec` się nie zmieni, a ranking zostanie taki sam.
 

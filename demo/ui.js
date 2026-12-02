@@ -2112,7 +2112,7 @@
   }
   function shownNick() { return cfg.nick.trim() || 'Anonim'; }
   function authorsScreen() {
-    subScreen('authors', 'Autorzy', '<div class="credits"><b class="studio">m<i>AI</i>n<i>IA</i>c dev</b><b>Claudiusz Sonnet V Wielki</b><span>Grafiki: KayKit, Kay Lousberg (licencja CC0)<br>Wybuchy i dym: Kenney, kenney.nl (licencja CC0)</span></div>');
+    subScreen('authors', 'Autorzy', '<div class="credits"><b class="studio">m<i>AI</i>n<i>IA</i>c dev</b><b>Claudiusz Sonnet V Wielki</b><span>Grafiki: KayKit, Kay Lousberg (licencja CC0)<br>Wybuchy i dym: Kenney, kenney.nl (licencja CC0)<br>Modele: Quaternius (CC0) i społeczność Meshy (CC0)</span></div>');
   }
   /* Ranking: szkic R6 „Złoto, srebro, brąz” z kapsułą H5 (fala, serce z HP, czas). Lista publiczna z online.js. */
   var HEART = 'M12 21.4C12 21.4 1.8 15.2 1.8 8.4 1.8 5.3 4.2 3 7.2 3 9.2 3 11 4.1 12 5.9 13 4.1 14.8 3 16.8 3 19.8 3 22.2 5.3 22.2 8.4 22.2 15.2 12 21.4 12 21.4Z';
@@ -2235,6 +2235,15 @@
 
   /* ---------- wyniki w telefonie: osobne top 10 dla każdej trudności ---------- */
   var RANK = 'bib-demo2-rank';
+  /* zasady rankingu: od wersji z premiami za łączenie ścieżki z polem (balans się zmienił) wyniki ze starszych zasad nie mają sensu.
+     Przy zmianie numeru telefon kasuje swój ranking, kopię listy publicznej i wyniki czekające na wysłanie (numer gracza, nick, zgoda i odblokowania zostają).
+     Ten sam numer musi mieć RULES w tools/ranking-apps-script.js. */
+  var RULES = 3, RULES_KEY = 'bib-demo2-rules';
+  function migrateRules() {
+    if (fetchStore(RULES_KEY) === String(RULES)) return;
+    store(RANK, null); store(SEEN, null); store('bib-demo2-public', null); ONLINE.clear();
+    store(RULES_KEY, String(RULES));
+  }
   function ranking() {
     try { var r = JSON.parse(fetchStore(RANK) || '{}'); return r && typeof r === 'object' ? r : {}; } catch (e) { return {}; }
   }
@@ -2261,7 +2270,7 @@
   var consentWait = null;
   function sendResult(w) {
     var e = w.entry;
-    ONLINE.add({ game: 'ostatni-bastion-demo', rules: 2, player: ONLINE.playerId(), id: e.id, nick: e.nick, diff: w.diff, castle: e.castle, wave: e.wave, hp: e.hp, time: e.time, score: e.score });
+    ONLINE.add({ game: 'ostatni-bastion-demo', rules: RULES, player: ONLINE.playerId(), id: e.id, nick: e.nick, diff: w.diff, castle: e.castle, wave: e.wave, hp: e.hp, time: e.time, score: e.score });
     netAt = 0;                          // przy następnym otwarciu rankingu pobierz listę od nowa
     ONLINE.flush();
   }
@@ -2481,6 +2490,7 @@
     if (u >= 1) rollEnd(); else drawReel(dt > 0 ? (roll.pos - before) / dt : 0);
   }
   function startInfo() {
+    POLA.pomin(); fallEnd();                    // meteory poprzedniej gry nie mogą przejść do nowej (blokowałyby zegar Hardcore)
     var s = S(), n = DATA.ENEMY_FACTIONS.length, mine = 0, i;
     DATA.ENEMY_FACTIONS.forEach(function (f, j) { if (f.id === s.ef.id) mine = j; });
     var order = [];
@@ -3698,6 +3708,7 @@
   loadAssets(function () {
     try { var c0 = JSON.parse(fetchStore(SET) || 'null'); if (c0) { cfg.sound = c0.sound !== false; cfg.vib = c0.vib !== false; cfg.fx = c0.fx !== false; cfg.draw = c0.draw !== false; cfg.all = c0.all === true; cfg.nick = cleanNick(c0.nick); cfg.shareV = c0.shareV === 2 ? 2 : 0; cfg.share = c0.share === false ? false : c0.share === true && cfg.shareV === 2 ? true : null; if (c0.share === true && cfg.share === null) ONLINE.clear(); } } catch (e) { }
     SFX.set(cfg.sound, cfg.vib);
+    migrateRules();
     loadTut();
     if (APP) document.body.classList.add('app');
     try { var p = JSON.parse(fetchStore(PICK) || 'null'); if (p && p.diff && DATA.DIFF[p.diff]) { pick.diff = p.diff; pick.faction = p.faction; } } catch (e) { }

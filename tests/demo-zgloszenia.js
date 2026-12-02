@@ -53,7 +53,7 @@ for (const [name, body] of [['dwa słowa', bug('r-dddddddd4', { text: 'nie dzia�
 ok(S.post(bug('r-hhhhhhhh8', { text: 'słowo '.repeat(166), play: play })).ok === true, 'maksymalna długość mieści się w limicie');
 
 /* ranking działa jak dawniej */
-const score = { game: 'ostatni-bastion-demo', rules: 2, player: 'p-abcdefgh12', id: 'r-score00001', nick: 'Ala', diff: 'normal', castle: 'crown', wave: 20, hp: 5, time: 900, score: 12000 };
+const score = { game: 'ostatni-bastion-demo', rules: 3, player: 'p-abcdefgh12', id: 'r-score00001', nick: 'Ala', diff: 'normal', castle: 'crown', wave: 20, hp: 5, time: 900, score: 12000 };
 let s = S.post(score);
 ok(s.ok === true && s.bug === undefined && S.sheets['wyniki'].rows.length === 2, 'wynik przyjęty, bez pola bug: ' + JSON.stringify(s));
 ok(S.post(Object.assign({}, score, { id: 'r-score00002', nick: 'x'.repeat(1500) })).why === 'zly rozmiar', 'za duży wynik nadal odrzucany');

@@ -2,7 +2,7 @@
 
 ## Czego potrzebujesz
 - telefonu z **Androidem 7.0 lub nowszym** (na iPhonie ta wersja nie działa),
-- pliku **`OstatniBastion-0.8.apk`** (około 3,5 MB) od autora gry.
+- pliku **`OstatniBastion-0.19.apk`** (około 13 MB) od autora gry.
 
 Gra działa **bez internetu**. Aplikacja korzysta z sieci tylko dla publicznego rankingu (patrz [Ranking i prywatność](#ranking-i-prywatność)) i może wibrować.
 
@@ -24,7 +24,7 @@ Nie wysyłaj pliku mailem przez Gmail, bo blokuje załączniki APK. Niektóre ko
 
 ## 2. Zainstaluj
 1. Otwórz aplikację **Pliki** (na Samsungu: **Moje pliki**) i wejdź do folderu **Pobrane**.
-2. Stuknij `OstatniBastion-0.8.apk`.
+2. Stuknij `OstatniBastion-0.19.apk`.
 3. Telefon powie, że z tego źródła nie można instalować aplikacji. Stuknij **Ustawienia**.
 4. Włącz **Zezwalaj z tego źródła** (może się nazywać „Instaluj nieznane aplikacje”). Dotyczy to tylko aplikacji, z której otwierasz plik.
 5. Wróć i stuknij **Zainstaluj**, a potem **Otwórz**.
@@ -51,6 +51,7 @@ Pracodawca może całkowicie zablokować instalowanie takich aplikacji. Użyj pr
 1. Pobierz nowszy plik APK.
 2. Zainstaluj go **na starej wersji**. **Nie odinstalowuj gry**, bo odinstalowanie kasuje zapisy.
 3. Jeśli aktualizujesz z wersji starszej niż 0.7, gra po skończonej rozgrywce jeszcze raz zapyta o zgodę na wysyłanie wyników.
+4. Wersja 0.19 zmienia zasady rankingu (premie za łączenie ścieżki wieży z polem specjalnym), więc przy pierwszym uruchomieniu gra **czyści ranking zapisany w telefonie** i zaczyna nowy. Zapisy rozgrywek, nick i odblokowane Bastiony zostają.
 
 ## Jak się gra (w skrócie)
 - Trzymaj telefon **poziomo**.
@@ -60,6 +61,7 @@ Pracodawca może całkowicie zablokować instalowanie takich aplikacji. Użyj pr
 - **Ulepszanie:** stuknij postawioną wieżę.
 - **Opisy:** przytrzymaj chwilę umiejętność, wieżę, bramę albo Bastion. Opis zamkniesz stuknięciem. Gra wtedy stoi, a w Hardcore toczy się dalej. Pole specjalne i przeszkodę wystarczy stuknąć.
 - **Przycisk „Wstecz” w telefonie** tylko włącza pauzę.
+- **Minimalizowanie:** gra jest na całym ekranie bez pasków systemu. Przytrzymaj dolną krawędź ekranu przez 0,3 s, a pojawi się pasek nawigacji. Potem przesuń palcem w górę (albo użyj przycisku ekranu głównego), żeby zminimalizować grę.
 - **Wyjście z gry:** czerwony przycisk ze strzałką w drzwiach, w menu głównym albo po przytrzymaniu przycisku fali. Gra zawsze zapyta, czy na pewno.
 - **Nick:** po stuknięciu **Nowa gra** wpiszesz go w prawym górnym rogu, nad Bastionami. Gra pamięta ostatnio użyty. Zmienisz go też w **Ustawieniach**.
 - **Zgłoś błąd:** przycisk po prawej u góry w menu głównym, w menu po przytrzymaniu przycisku fali i na ekranie po grze. Opisz problem (co najmniej 3 słowa) i naciśnij **Wyślij**. Zgłoszenie trafia do autora gry, w jego Arkuszu Google (serwery Google), razem z wersją gry, rozmiarem ekranu i danymi o telefonie, a z gry także: Bastion, trudność, fala, wieże, umiejętności i numer mapy. Bez nicku i zrzutu ekranu. Nie wpisuj w opisie danych o sobie. Bez internetu zgłoszenie poczeka w telefonie.
@@ -69,7 +71,7 @@ Pracodawca może całkowicie zablokować instalowanie takich aplikacji. Użyj pr
 ## Ranking i prywatność
 - Pod przyciskiem **Ranking** jest lista wszystkich graczy (**Wszyscy**) i Twoje wyniki zapisane w telefonie (**Mój telefon**). Przełącza je zielony przycisk obok tytułu.
 - Punkty dostajesz za pokonanych wrogów, HP Bastionu, czas fal i niewydane złoto. Strzałki przy nickach pokazują, kto awansował i kto spadł od Twojego ostatniego otwarcia rankingu.
-- Na publiczną listę trafiają wyniki z gry w wersji **0.7 lub nowszej**.
+- Na publiczną listę trafiają wyniki z gry w wersji **0.19 lub nowszej** (nowe zasady punktacji; starsze wyniki zostały usunięte z listy).
 - Po pierwszej skończonej grze aplikacja zapyta, czy wysyłać wyniki. **Bez Twojej zgody nic nie jest wysyłane.**
 - Gdy się zgodzisz, po każdej grze na publiczną listę trafiają: nick, trudność, Bastion, fala, HP Bastionu, czas i punkty, z losowym numerem wpisu i losowym numerem gracza (dzięki niemu na liście zostaje tylko Twój najlepszy wynik; gracz to ten telefon i ten sam nick). O miejscu decydują punkty. Lista działa na serwerach Google (w arkuszu autora gry). Jak przy każdym połączeniu internetowym, serwer widzi adres IP; autor nie dostaje go w arkuszu.
 - Nie wpisuj jako nicku imienia i nazwiska ani innych danych o sobie.
