@@ -22,7 +22,9 @@
   var APP = !!window.BibApp;      // w aplikacji na Androida działa mostek do systemu
   /* tryb PC: komputer z myszą (nie aplikacja); window.__pc wymusza albo wyłącza (testy) */
   var PC = window.__pc !== undefined ? !!window.__pc : (!APP && !!window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
-  var PC_W = 300, pcShown = false;
+  /* gęstość obrazu na komputerze (px na jednostkę planszy): płótno do PC_RES (telefon 1,5), podłoże liczone do PC_GROUND (telefon 1).
+     Malowanie podłoża trwa ok. 0,4 s przy 1, 0,6 s przy 1,27 (monitor 1080p) i 0,85 s przy 1,5; przy 2 byłoby 1,5 s. */
+  var PC_W = 300, pcShown = false, PC_RES = 2, PC_GROUND = 1.5;
   ONLINE.setPc(PC);               // komputer ma osobną listę publiczną
   var DEV = PC ? 'komputer' : 'telefon', DEV_IN = PC ? 'w komputerze' : 'w telefonie';
   var DOOR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3H4v18h7 M10 12h11 M17 8l4 4-4 4"/></svg>';
@@ -198,7 +200,7 @@
     ext = ext || { x0: 0, y0: 0, x1: W, y1: H };
     /* nowy wygląd map (mapy2.js): kafle i drogę liczy gra, a kamyki i kępy tylko w grze (full); gdy kafle się jeszcze wczytują, jest stara mapa */
     if (!simple && window.MAPY2 && MAPY2.has(th.id)) {      // simple: miniatury cudzych frakcji na taśmie losowania, tania mapa bez ładowania kafli
-      if (MAPY2.paint(g, th.id, cells, seed, ext, full ? { spr: sprite } : { sprites: false })) return;
+      if (MAPY2.paint(g, th.id, cells, seed, ext, full ? { spr: sprite, max: PC ? PC_GROUND : 1 } : { sprites: false })) return;       // na komputerze podłoże liczone w pełnej gęstości płótna
       MAPY2.want(th.id, mapReady);
     }
     function rnd() { seed = (seed * 16807 + 7) % 2147483647; return (seed & 0xffff) / 0x10000; }
@@ -344,6 +346,7 @@
     var s = S(), th = s.theme;
     ground = document.createElement('canvas'); ground.width = cv.width; ground.height = cv.height;
     var g = ground.getContext('2d'); g.setTransform(K, 0, 0, K, L.ox * K, L.oy * K);
+    if (PC) g.imageSmoothingQuality = 'high';
     var ext = { x0: -L.ox, y0: -L.oy, x1: L.ew - L.ox, y1: L.eh - L.oy };
     paintGround(g, th, s.road.cells, s.seed, ext, true);
     decor = placeDecor(s);
@@ -374,14 +377,15 @@
     L.k = L.bw / W; L.ox = L.bx / L.k; L.oy = L.by / L.k; L.ew = L.w / L.k; L.eh = L.h / L.k;
     world.style.width = L.w + 'px'; world.style.height = L.h + 'px';
     /* rozdzielczość płótna dobrana do ekranu */
-    var nk = clamp(L.k * s * (window.devicePixelRatio || 1), 0.5, 1.5);
+    var nk = clamp(L.k * s * (window.devicePixelRatio || 1), 0.5, PC ? PC_RES : 1.5);
     var cw = Math.round(L.ew * nk), ch = Math.round(L.eh * nk);
     if (Math.abs(nk - K) > 0.01 || cv.width !== cw || cv.height !== ch) {
       K = nk;
       cv.width = topCv.width = cw; cv.height = topCv.height = ch;
+      if (PC) ctx.imageSmoothingQuality = tctx.imageSmoothingQuality = 'high';        // sprite'y są zmniejszane: lepszy filtr daje ostrzejszy obraz
       outlineCache = {};
       baseDirty = true;
-      if (S()) buildGround();
+      if (S()) { if (PC && inMenu()) ground = null; else buildGround(); }      // w menu mapy gry nie widać: na komputerze maluje się dopiero po powrocie (pętla gry)
     }
     paintGlow();
     drawCorners();
@@ -3694,6 +3698,7 @@
     /* gra stoi, gdy otwarte jest okno, menu przycisku fali albo panel wieży */
     if (tip && (modal || !s || s.result || sel)) closeTip();
     if (PC && pcWanted(window.innerWidth, window.innerHeight) !== pcShown) layout();          // panel PC pojawia się z grą i znika w menu oraz po grze
+    if (PC && s && !ground && !inMenu()) { buildGround(); baseDirty = true; }
     if (s && !modal && !s.result && !isOpen() && !sel && !tour && !(tip && !tip.hover && !s.hc)) {      // opis wieży zatrzymuje grę, ale nie w Hardcore
       var left = dt * speed;
       while (left > 1e-6) { var step = Math.min(1 / 30, left); GAME.update(step); left -= step; if (s.result) break; }

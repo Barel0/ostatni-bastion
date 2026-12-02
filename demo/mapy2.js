@@ -94,7 +94,7 @@ var MAPY2 = (function () {
     o = o || {};
     var tr = g.getTransform ? g.getTransform() : null;
     var S = o.res || (tr ? sqrt(tr.a * tr.a + tr.b * tr.b) : 1);
-    S = max(0.2, min(1.0, S));
+    S = max(0.2, min(o.max || 1.0, S));           // o.max: największa gęstość malowania (px na jednostkę); telefon 1, tryb PC więcej
     var x0 = ext.x0, y0 = ext.y0, x1 = ext.x1, y1 = ext.y1, W = ceil((x1 - x0) * S), H = ceil((y1 - y0) * S), N = W * H;
     var L = sp.L, R = sp.R, DR = sp.dr, sprites = o.sprites !== false && !!o.spr;
     var hasRiver = L.typ === 'rzeka' && x0 < -170, lava2 = R.typ === 'rzeka_prawa';
