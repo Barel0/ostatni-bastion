@@ -5,7 +5,8 @@ var ONLINE = (function () {
   var URL = 'https://script.google.com/macros/s/AKfycbzngbD_XGzJPH02Abr0oJIbzsRdmFxOeiraFAy1B6Hgz3efx4j2BBa5AEvdJ1vWgWzuzw/exec';
   var OUTBOX = 'bib-demo2-outbox', CACHE = 'bib-demo2-public', PLAYER = 'bib-demo2-player', MAX_QUEUE = 30, WAIT = 15000, NICK_MAX = 12;
   var DIFFS = ['easy', 'normal', 'hard', 'hardcore'], CASTLES = ['crown', 'forest', 'guild', 'order', 'citadel', 'academy', 'pirates', 'forge'];
-  var sending = null;
+  var sending = null, pcList = false;          // pcList: komputer ma osobną listę publiczną (ui.js ustawia przez setPc)
+  function setPc(v) { pcList = !!v; }
 
   function read(key, fallback) { try { var v = JSON.parse(localStorage.getItem(key)); return v || fallback; } catch (e) { return fallback; } }
   function write(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { } }
@@ -33,7 +34,7 @@ var ONLINE = (function () {
     var timer, stop = window.AbortController ? new AbortController() : null;
     if (stop) options.signal = stop.signal;
     var late = new Promise(function (ok, fail) { timer = setTimeout(function () { if (stop) stop.abort(); fail(new Error('za długo')); }, WAIT); });
-    var call = window.fetch(URL, options).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    var call = window.fetch(pcList && options.method === 'GET' ? URL + '?pc=1' : URL, options).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
     return Promise.race([call, late]).then(function (d) { clearTimeout(timer); return d; }, function (e) { clearTimeout(timer); throw e; });
   }
 
@@ -112,5 +113,5 @@ var ONLINE = (function () {
     });
   }
 
-  return { addBug: addBug, flushBugs: flushBugs, bugs: bugs, cleanNick: cleanNick, newId: newId, playerId: playerId, add: add, flush: flush, clear: clear, queue: queue, cached: cached, load: load, clean: clean, NICK_MAX: NICK_MAX };
+  return { addBug: addBug, flushBugs: flushBugs, bugs: bugs, cleanNick: cleanNick, newId: newId, playerId: playerId, add: add, flush: flush, clear: clear, setPc: setPc, queue: queue, cached: cached, load: load, clean: clean, NICK_MAX: NICK_MAX };
 })();

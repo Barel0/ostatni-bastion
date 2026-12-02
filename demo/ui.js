@@ -20,6 +20,11 @@
   /* wersja testowa nowych zasad nie wysyła wyników i nie pyta o zgodę: publiczny ranking ma jeszcze stare zasady */
   function net() { return !DATA.TEST_BUILD; }
   var APP = !!window.BibApp;      // w aplikacji na Androida działa mostek do systemu
+  /* tryb PC: komputer z myszą (nie aplikacja); window.__pc wymusza albo wyłącza (testy) */
+  var PC = window.__pc !== undefined ? !!window.__pc : (!APP && !!window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  var PC_W = 300, pcShown = false;
+  ONLINE.setPc(PC);               // komputer ma osobną listę publiczną
+  var DEV = PC ? 'komputer' : 'telefon', DEV_IN = PC ? 'w komputerze' : 'w telefonie';
   var DOOR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3H4v18h7 M10 12h11 M17 8l4 4-4 4"/></svg>';
   function say(id, buzz) { SFX.play(id); if (buzz) SFX.buzz(buzz === true ? id : buzz); }
   var awake = null;
@@ -357,6 +362,7 @@
     var il = parseFloat(p.paddingLeft) || 0, ir = parseFloat(p.paddingRight) || 0, it = parseFloat(p.paddingTop) || 0, ib = parseFloat(p.paddingBottom) || 0;
     var vw = window.innerWidth - il - ir, vh = window.innerHeight - it - ib;
     if (!(vw > 0 && vh > 0)) return;
+    if (PC) { pcShown = pcWanted(vw, vh); if (pcShown) vw -= Math.round(vh * PC_W / 1080); pcLayout(vh, ir, it); }
     if (bug && document.activeElement && document.activeElement.id === 'bugtext' && Math.abs(vw - L.vw) < 2 && vh < L.vh * 0.85) return;
     L.vw = vw; L.vh = vh;
     var s = Math.min(vw / 915, vh / 412);
@@ -1327,6 +1333,7 @@
       b.addEventListener('click', function () { slotClick(i); });
       sk.appendChild(b);
     });
+    if (PC) pcBuild();
   }
   /* Umiejętności w kolumnie przy lewej krawędzi (wybór użytkownika: szkic U1, na każdej mapie). Lewy margines ma zawsze co
      najmniej 60 jednostek, więc kolumna nie wchodzi na pola; przecina go tylko droga wchodząca na mapę. Stoi na dole, a gdy
@@ -1436,6 +1443,7 @@
     updateGo();
     revealTowers();
     updateGlow();
+    if (pcShown) pcUpdate(s);
   }
 
   var COVERS = ['stats', 'ladder', 'boss', 'sk-0', 'sk-1', 'sk-2', 'twbtn', 'go'];
@@ -1808,7 +1816,7 @@
     clearTimeout(sort.timer);
     sort.button.classList.remove('lift');
     sort.button.style.transform = '';
-    for (var i = 0; i < DATA.ABILITY_SLOTS; i++) { var b = $('sk-' + i); if (b) b.classList.remove('swapto'); }
+    for (var i = 0; i < DATA.ABILITY_SLOTS; i++) { var b = skEl(i); if (b) b.classList.remove('swapto'); }
     sort = null;
   }
   /* inna zajęta kratka paska pod palcem (z zapasem na gruby palec) albo -1 */
@@ -1816,8 +1824,8 @@
     var best = -1, bd = 1e9;
     for (var i = 0; i < DATA.ABILITY_SLOTS; i++) {
       if (i === sort.from || !S().abil[i]) continue;
-      var r = $('sk-' + i).getBoundingClientRect(), d = Math.hypot(clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2));
-      if (d < r.width * 0.75 && d < bd) { bd = d; best = i; }
+      var r = skEl(i).getBoundingClientRect(), d = Math.hypot(clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2));
+      if ((pcShown ? clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom : d < r.width * 0.75) && d < bd) { bd = d; best = i; }
     }
     return best;
   }
@@ -1831,9 +1839,9 @@
     sort.button.style.transform = 'translate(' + (b.x - a.x).toFixed(1) + 'px,' + (b.y - a.y - 10).toFixed(1) + 'px) scale(1.15)';     // przycisk idzie za palcem, trochę nad nim
     var under = slotUnder(ev.clientX, ev.clientY);
     if (under !== sort.target) {
-      if (sort.target >= 0) $('sk-' + sort.target).classList.remove('swapto');
+      if (sort.target >= 0) skEl(sort.target).classList.remove('swapto');
       sort.target = under;
-      if (under >= 0) { $('sk-' + under).classList.add('swapto'); SFX.buzz('corner'); }
+      if (under >= 0) { skEl(under).classList.add('swapto'); SFX.buzz('corner'); }
     }
   }
   function sortUp(ev) {
@@ -2168,12 +2176,12 @@
     if (!list.length) {
       var text = !all ? 'Brak wyników na tym poziomie.<br>Dokończ grę, a wynik pojawi się tutaj.'
         : !pub && netState === 'loading' ? 'Pobieram listę…'
-          : !pub ? 'Nie udało się pobrać listy.<br>Sprawdź internet albo przełącz na „Mój telefon”.'
+          : !pub ? 'Nie udało się pobrać listy.<br>Sprawdź internet albo przełącz na „Mój ' + DEV + '”.'
             : 'Nikt jeszcze nie ma wyniku na tym poziomie.' + (cfg.share === true ? '' : '<br>Wysyłanie swoich wyników włączysz w Ustawieniach.');
       html = '<div class="rempty">' + text + '</div>';
     }
     var waiting = all && netState !== 'loading' ? ONLINE.queue().length : 0;
-    $('rstat').textContent = !all ? (net() ? 'zapisane w telefonie' : 'test: tylko ten telefon') : waiting ? 'czeka na wysłanie: ' + waiting : netState === 'loading' ? 'pobieram…'
+    $('rstat').textContent = !all ? (net() ? 'zapisane ' + DEV_IN : 'test: tylko ten ' + DEV) : waiting ? 'czeka na wysłanie: ' + waiting : netState === 'loading' ? 'pobieram…'
       : netState === 'fail' ? (pub ? 'brak sieci, z ' + when(pub.at, true) : 'brak połączenia') : pub ? 'stan z ' + when(pub.at, false) : '';
     $('rlist').innerHTML = html;
     Array.prototype.forEach.call($('rlist').querySelectorAll('canvas[data-th]'), function (c) { thumb(c, c.getAttribute('data-th')); });
@@ -2193,7 +2201,7 @@
     if (!net()) rankSrc = 'mine';
     var hot = !!DATA.DIFF[rankTab].hc;
     var html = HEART_FIRE + '<button class="rback" data-a="tomenu">‹ Wstecz</button><div class="rtitle">Ranking</div>' +
-      (net() ? '<button class="rsrc" data-a="rsrc" aria-label="Zmień listę: wszyscy gracze albo ten telefon">' + (rankSrc === 'all' ? '🌍 Wszyscy' : '📱 Mój telefon') + ' ⇄</button>' : '') + '<div class="rsub" id="rstat"></div>';
+      (net() ? '<button class="rsrc" data-a="rsrc" aria-label="Zmień listę: wszyscy gracze albo ten telefon">' + (rankSrc === 'all' ? (PC ? '🌍 Wszyscy (PC)' : '🌍 Wszyscy') : PC ? '🖥 Mój komputer' : '📱 Mój telefon') + ' ⇄</button>' : '') + '<div class="rsub" id="rstat"></div>';
     ids.forEach(function (k, i) {
       html += '<button class="rtab' + (k === rankTab ? ' on' : '') + (DATA.DIFF[k].hc ? ' rhc' : '') + '" data-rt="' + k + '" aria-pressed="' + (k === rankTab) + '" style="left:' + (430 + i * 119) + 'px">' + (DATA.DIFF[k].hc ? '☠ <b class="fire">' + DATA.DIFF[k].n + '</b>' : DATA.DIFF[k].n) + '</button>';
     });
@@ -2270,7 +2278,9 @@
   var consentWait = null;
   function sendResult(w) {
     var e = w.entry;
-    ONLINE.add({ game: 'ostatni-bastion-demo', rules: RULES, player: ONLINE.playerId(), id: e.id, nick: e.nick, diff: w.diff, castle: e.castle, wave: e.wave, hp: e.hp, time: e.time, score: e.score });
+    var rec = { game: 'ostatni-bastion-demo', rules: RULES, player: ONLINE.playerId(), id: e.id, nick: e.nick, diff: w.diff, castle: e.castle, wave: e.wave, hp: e.hp, time: e.time, score: e.score };
+    if (PC) rec.pc = true;                     // wynik z komputera trafia na osobną listę
+    ONLINE.add(rec);
     netAt = 0;                          // przy następnym otwarciu rankingu pobierz listę od nowa
     ONLINE.flush();
   }
@@ -2636,7 +2646,7 @@
     else {
       var gap = rank.mine > 0 ? 'do ' + rank.mine + '. miejsca: <b>' + fmt(done.list[rank.mine - 1].score - done.score) + ' pkt</b>'
         : rank.mine < 0 ? 'do pierwszej dziesiątki: <b>' + fmt(done.list[done.list.length - 1].score - done.score) + ' pkt</b>'
-          : best === null ? 'pierwszy wynik na tym poziomie' : '<b>1. miejsce</b> w telefonie';
+          : best === null ? 'pierwszy wynik na tym poziomie' : '<b>1. miejsce</b> ' + DEV_IN;
       card = '<div class="etag">twój wynik</div>' + big(48) + '<div class="epill">' + UPS + ' ' + gap + '</div>';
     }
     card += '<div style="font-size:11.5px;color:#93a6b8;margin-top:10px;line-height:1.45">' + info + '</div><div id="epublic" style="font-size:11.5px;font-weight:800;margin-top:5px">' + done.publicLine + '</div>';
@@ -2810,10 +2820,11 @@
       openTip(data, p.id);
     }, wait || TIP_HOLD);
   }
-  function openTip(o, heldId) {
-    tip = { held: heldId, down: null, kind: o.kind, data: o };
+  function openTip(o, heldId, hovering) {
+    tip = { held: heldId, down: null, kind: o.kind, data: o, hover: !!hovering };       // hover: opis po najechaniu kursorem (tryb PC), gra idzie dalej
     $('hint').className = '';
     renderTip();
+    if (hovering) return;
     SFX.buzz('pick');
     say('tap');
   }
@@ -2836,7 +2847,7 @@
       html += '<i class="tspark" style="left:' + ((i * 167) % Math.round(L.w - 10)) + 'px;top:' + (L.h - 112 + (i * 53) % 105) + 'px;width:' + z + 'px;height:' + z + 'px;--dx:' + ((i * 29) % 40 - 20) + 'px;animation-delay:-' + (i * 0.13).toFixed(2) + 's"></i>';
     }
     el.innerHTML = html;
-    el.className = 'on' + (s.hc ? ' hc' : '');
+    el.className = 'on' + (s.hc ? ' hc' : '') + (tip.hover ? ' hover' : '');
     if (o.sprite) thumb(el.getElementsByTagName('canvas')[0], o.sprite);
     /* okienko na środku wysokości; gdyby się nie zmieściło, zmniejsza się; pod nim podpis o stanie gry */
     var card = el.querySelector('.tcard'), tag = el.querySelector('.tstate'), room = L.h - 34, h = card.offsetHeight, k = Math.min(1, room / h);
@@ -3020,9 +3031,9 @@
   }
   function updateField() {
     var s = S();
-    if (fieldPop && (!s || modal || s.result || sel || isOpen() || tip || tour || isPlacing() || now() - fieldPop.at > FIELD_TIME)) fieldPop = null;
+    if (fieldPop && (!s || modal || s.result || sel || isOpen() || tip || tour || isPlacing() || (!fieldPop.hover && now() - fieldPop.at > FIELD_TIME))) fieldPop = null;
     var f = s && !modal && !s.result && !tour ? heldBuilding() : null;
-    if (!f && fieldPop) { var kind = s.fields[fieldPop.c + ',' + fieldPop.r]; if (kind) f = { c: fieldPop.c, r: fieldPop.r, kind: kind, line: DATA.FIELDS[kind].d, tap: true, at: fieldPop.at }; }
+    if (!f && fieldPop) { var kind = s.fields[fieldPop.c + ',' + fieldPop.r]; if (kind) f = { c: fieldPop.c, r: fieldPop.r, kind: kind, line: DATA.FIELDS[kind].d, tap: !fieldPop.hover, at: fieldPop.at }; }
     var key = f ? [f.tap ? f.at : 'drag', f.c, f.r, f.line, s.hc ? 1 : 0, Math.round(L.w), Math.round(L.h)].join('|') : '';
     if (key === fieldKey) return;
     fieldKey = key;
@@ -3148,6 +3159,7 @@
   }
   function pendingTour(s) {
     if (s.hc) return tut.hc ? null : 'hcwarn';
+    if (pcShown) return null;                    // mapa opisów pokazuje przyciski z telefonu; w trybie PC podpowiadają skróty na panelu i opisy po najechaniu
     if (!tut.on) return null;
     if (!tut.basic) return tourGame ? 'basic' : null;
     if (!tut.tower && s.towers.length) return 'tower';
@@ -3489,7 +3501,7 @@
 
   /* ---------- sterowanie planszą ---------- */
   function setFinger(ev) { var p = toStage(ev.clientX, ev.clientY); finger = { x: p.x, y: p.y, cx: ev.clientX, cy: ev.clientY }; }
-  function canControl() { return !modal && S() && w2.state !== 'open' && !sel && !tip && !tour && !bug; }
+  function canControl() { return !modal && S() && w2.state !== 'open' && !sel && !(tip && !tip.hover) && !tour && !bug; }
   function tryBuild(type, cell) {
     var lack = GAME.buildState(type), why = lack || GAME.placeState(type, cell.c, cell.r);
     if (why) {
@@ -3633,7 +3645,10 @@
     }
     if (!S()) return;
     if (tour) { if (ev.key === 'Escape' || ev.key === 'Enter') { ev.preventDefault(); closeTour(true); } return; }
+    if (tip && tip.hover) closeTip();
     if (tip) { if (ev.key === 'Escape') closeTip(); return; }
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (pcShown && ev.key !== 'Escape' && pcKey(ev)) { updatePanel(); return; }
     if (ev.key === 'Escape') {
       if (sel) closeU5(); else if (drawerOpen) setDrawer(false); else if (buildType) { buildType = null; hover = null; } else if (isOpen()) setW2('idle'); else openMenu();
     } else if (!canControl()) return;
@@ -3678,7 +3693,8 @@
     var s = S();
     /* gra stoi, gdy otwarte jest okno, menu przycisku fali albo panel wieży */
     if (tip && (modal || !s || s.result || sel)) closeTip();
-    if (s && !modal && !s.result && !isOpen() && !sel && !tour && !(tip && !s.hc)) {      // opis wieży zatrzymuje grę, ale nie w Hardcore
+    if (PC && pcWanted(window.innerWidth, window.innerHeight) !== pcShown) layout();          // panel PC pojawia się z grą i znika w menu oraz po grze
+    if (s && !modal && !s.result && !isOpen() && !sel && !tour && !(tip && !tip.hover && !s.hc)) {      // opis wieży zatrzymuje grę, ale nie w Hardcore
       var left = dt * speed;
       while (left > 1e-6) { var step = Math.min(1 / 30, left); GAME.update(step); left -= step; if (s.result) break; }
     }
@@ -3718,6 +3734,179 @@
     ONLINE.flushBugs();
     requestAnimationFrame(frame);
   });
+  /* ---------- tryb PC (wybór użytkownika 2026-12-02: układ 2 „Prawy panel”) ----------
+     Ten sam kod co na telefonie. Na komputerze (mysz) scena gry jest węższa o panel po prawej, a kolumna umiejętności,
+     kółko „Wieże”, pasek wież, ★ i okrągły przycisk fali są ukryte: zastępuje je panel (#pcp, rysowany w jednostkach
+     300 × 1080 i skalowany do wysokości okna). Panel widać tylko w czasie gry; menu i ekrany po grze mają całe okno.
+     Opisy pokazują się po najechaniu kursorem (gra idzie dalej), prawy przycisk i Esc anulują, skróty: Spacja, 1–5, Q/W/E, Tab, U, S, F. */
+  function pcWanted(vw, vh) { return PC && !!S() && !S().result && !inMenu() && modal !== 'start' && vw / vh >= 1.5; }
+  function pcLayout(vh, ir, it) {
+    var el = $('pcp');
+    document.body.classList.toggle('pc', pcShown);
+    el.style.display = pcShown ? 'block' : 'none';
+    el.style.transform = 'scale(' + (vh / 1080) + ')';
+    el.style.right = ir + 'px'; el.style.top = it + 'px';
+  }
+  function skEl(i) { return $((pcShown ? 'pcs-' : 'sk-') + i); }
+  var PC_KEYS = ['Q', 'W', 'E'];
+  function pcBuild() {
+    var h = '<div class="pch">Wieże</div><div id="pct">';
+    types().forEach(function (type, i) {
+      var leg = type === 'legend';
+      h += '<button class="pcc' + (leg ? ' leg' : '') + '" id="pct-' + type + '" data-type="' + type + '" aria-label="' + tName(type) + '"><canvas width="' + (leg ? 184 : 124) + '" height="124"></canvas>' +
+        '<b>' + tName(type) + '</b><span id="pcz-' + type + '"></span><small id="pcn-' + type + '"></small><kbd>' + (i + 1) + '</kbd></button>';
+    });
+    h += '</div><div class="pch">Umiejętności</div><div id="pcs">';
+    for (var i = 0; i < DATA.ABILITY_SLOTS; i++) h += '<button class="pcr empty" id="pcs-' + i + '"></button>';
+    h += '</div><button id="pcstar" aria-label="Nagroda za awans Bastionu"><b>★</b><span>Awans Bastionu</span><em id="pcstarn"></em></button>' +
+      '<div id="pcspd"><button data-v="1">×1</button><button data-v="2">×2</button><button data-v="3">×3</button><kbd>Tab</kbd></div>' +
+      '<button id="pcgo"></button>' +
+      '<div id="pcrow"><button id="pcmenu">☰ Menu</button><button id="pcfs">⛶ Pełny ekran <kbd>F</kbd></button></div>';
+    var el = $('pcp');
+    el.innerHTML = h;
+    types().forEach(function (type) {
+      var b = $('pct-' + type);
+      thumb(b.getElementsByTagName('canvas')[0], type === 'legend' ? 'gate_' + S().f.id + '_v' : 't_' + S().f.id + '_' + type);
+      b.addEventListener('pointerdown', buttonDown);
+      b.addEventListener('mouseenter', function () { hoverSet('shop-' + type, function () { return shopTip(type, b); }); });
+      b.addEventListener('mouseleave', function () { hoverSet(null); });
+    });
+    [0, 1, 2].forEach(function (i) {
+      var b = $('pcs-' + i);
+      b.addEventListener('pointerdown', function (ev) { slotDown(ev, i, b); });
+      b.addEventListener('click', function () { slotClick(i); });
+      b.addEventListener('mouseenter', function () { hoverSet('skill-' + i, function () { return slotAbility(i) ? skillTip(i, b) : null; }); });
+      b.addEventListener('mouseleave', function () { hoverSet(null); });
+    });
+    $('pcstar').addEventListener('click', function () { if (canControl()) castleScreen(); });
+    $('pcspd').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b) { speed = +b.getAttribute('data-v'); say('tap'); updateGo(); updatePanel(); } });
+    $('pcgo').addEventListener('click', pcGo);
+    $('pcmenu').addEventListener('click', function () { if (S() && !modal && !tour) { say('tap'); $('orb-menu').click(); } });
+    $('pcfs').addEventListener('click', pcFull);
+    pcCache = {};
+  }
+  var pcCache = {};
+  function pcSet(id, html) { if (pcCache[id] !== html) { pcCache[id] = html; $(id).innerHTML = html; } }
+  function pcClass(el, cls) { if (el.className !== cls) el.className = cls; }
+  /* przycisk fali w panelu: start fali, w czasie fali pauza, w pauzie wznowienie (to samo robi Spacja) */
+  function pcGo() {
+    if (modal || !S() || tour || S().result) return;
+    if (isOpen()) { setW2('idle'); say('resume'); }
+    else if (S().phase === 'build') { if (!sel) { buildType = null; hover = null; startWave(); } }
+    else openMenu();
+    updatePlacing(); updatePanel();
+  }
+  function pcFull() {
+    try {
+      if (document.fullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else { var el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
+    } catch (e) { }
+  }
+  function pcUpdate(s) {
+    types().forEach(function (type) {
+      var b = $('pct-' + type);
+      if (!b) return;
+      var why = GAME.buildState(type), locked = !GAME.unlocked(type);
+      pcSet('pcz-' + type, locked ? '🔒 od fali ' + GAME.unlockWave(type) : GAME.cost(type) + ' zł');
+      pcSet('pcn-' + type, locked ? '' : 'postawione ' + GAME.count(type) + '/' + (type === 'legend' ? 1 : 3));
+      pcClass(b, 'pcc' + (type === 'legend' ? ' leg' : '') + (locked ? ' lock off' : why ? ' off' : '') + (buildType === type ? ' on' : ''));
+    });
+    for (var i = 0; i < DATA.ABILITY_SLOTS; i++) {
+      var r = $('pcs-' + i), a = slotAbility(i);
+      if (!r) continue;
+      var cd = a && a.cd ? s.castle.cd[a.id] || 0 : 0;
+      var foot = !a ? '' : isAura(a) ? 'działa cały czas' : (a.aim ? 'celowana' : 'przycisk') + (a.price ? ' · ' + a.price + ' zł' : '') + ' · ' + secs(Math.round(GAME.skillCd(a.id) * 10) / 10);
+      pcSet('pcs-' + i, a ? neon(typeCol(a), a.ico) + badgeOf(a) + '<b>' + a.n + '</b><small>' + foot + '</small><kbd>' + PC_KEYS[i] + '</kbd><i></i>'
+        : '<b class="none">Puste miejsce</b><small>umiejętność za awans Bastionu (★)</small>');
+      pcClass(r, 'pcr' + (a ? isAura(a) ? ' aura' : ' act' + (s.phase !== 'wave' || cd > 0 || a.price > s.gold ? ' off' : '') : ' empty') +
+        (sort && sort.armed && sort.from === i ? ' lift' : '') + (sort && sort.target === i ? ' swapto' : ''));
+      if (a && a.cd) {
+        var c = r.querySelector('i'), part = Math.round(100 * Math.min(1, cd / GAME.skillCd(a.id))), key = part + '|' + Math.ceil(cd);
+        if (c && c.getAttribute('data-k') !== key) { c.setAttribute('data-k', key); c.style.width = part + '%'; c.textContent = cd > 0 ? Math.ceil(cd) + ' s' : ''; }
+      }
+    }
+    var star = $('pcstar');
+    star.style.visibility = s.castle.pending && !modal ? 'visible' : 'hidden';
+    pcSet('pcstarn', '' + s.castle.pending);
+    [].forEach.call($('pcspd').getElementsByTagName('button'), function (b) { pcClass(b, +b.getAttribute('data-v') === speed ? 'on' : ''); });
+    var build = s.phase === 'build';
+    pcSet('pcgo', isOpen() ? '<b>▶</b><span>Wznów</span><small>gra wstrzymana</small><kbd>Spacja</kbd>'
+      : build ? '<b>▶</b><span>Fala ' + GAME.nextWave() + '</span><small>start fali</small><kbd>Spacja</kbd>'
+        : '<b>⏸</b><span>Fala ' + s.wave + '</span><small>pauza</small><kbd>Spacja</kbd>');
+    pcClass($('pcgo'), isOpen() ? 'open' : build ? 'build' : 'wave');
+  }
+  /* opisy po najechaniu kursorem: po 0,4 s, bez zatrzymywania gry; znikają po zjechaniu albo kliknięciu */
+  var mouse = null, hov = { key: null, timer: null }, HOVER_WAIT = 400;
+  function hoverSet(key, make) {
+    if (hov.key === key) return;
+    clearTimeout(hov.timer); hov.timer = null;
+    if (tip && tip.hover) closeTip();
+    hov.key = key;
+    if (!key || !pcShown) return;
+    hov.timer = setTimeout(function () {
+      hov.timer = null;
+      if (hov.key !== key || !pcShown || !canControl() || buildType || drag || aim || press || sort) return;
+      var data = make();
+      if (data) openTip(data, null, true);
+    }, HOVER_WAIT);
+  }
+  function hoverField(cell) {
+    if (cell) { if (!fieldPop || !fieldPop.hover || fieldPop.c !== cell.c || fieldPop.r !== cell.r) { fieldPop = { c: cell.c, r: cell.r, at: now(), hover: true }; fieldKey = ''; } }
+    else if (fieldPop && fieldPop.hover) fieldPop = null;
+  }
+  function towerUnder(cell) {
+    if (!cell) return null;
+    var own = GAME.towerAt(cell.c, cell.r);
+    return own || (S().fields[cell.c + ',' + cell.r] ? null : GAME.towerAt(cell.c, cell.r + 1));
+  }
+  function pcBoardHover(ev) {
+    if (!pcShown || ev.pointerType !== 'mouse') return;
+    if (ev.buttons || !canControl() || buildType || drag || aim) { hoverSet(null); hoverField(null); return; }
+    var cell = cellAt(ev.clientX, ev.clientY);
+    if (!cell) { hoverSet(null); hoverField(null); return; }
+    var t = towerUnder(cell);
+    if (t) { hoverField(null); hoverSet('t-' + t.id, boardTip(cell, t)); }
+    else if (isCastleCell(cell.c, cell.r) || isCastleCell(cell.c, cell.r + 1)) { hoverField(null); hoverSet('castle', castleTip); }
+    else { hoverSet(null); hoverField(S().fields[cell.c + ',' + cell.r] ? cell : null); }
+  }
+  cv.addEventListener('pointermove', pcBoardHover);
+  cv.addEventListener('pointerleave', function () { hoverSet(null); hoverField(null); });
+  document.addEventListener('pointermove', function (ev) { if (ev.pointerType === 'mouse') mouse = { x: ev.clientX, y: ev.clientY }; });
+  document.addEventListener('pointerdown', function () { if (tip && tip.hover) closeTip(); }, true);
+  /* umiejętność z klawiatury: celowana trafia tam, gdzie stoi kursor (poza planszą gra celuje sama) */
+  function pcCast(i) {
+    var a = slotAbility(i);
+    if (!a) { hint('Umiejętność dostaniesz za awans Bastionu (★).'); return; }
+    if (isAura(a)) { hint(a.n + ': aura, działa cały czas.'); return; }
+    if (!a.aim) { if (!GAME.skill(a.id)) hint(a.n + ': ' + whyNot(a)); return; }
+    if (!GAME.skillReady(a.id)) { hint(a.n + ': ' + whyNot(a)); return; }
+    var at = null, cell = mouse && cellAt(mouse.x, mouse.y);
+    if (cell) { var p = toStage(mouse.x, mouse.y); at = { x: clamp(((p.x - L.bx) / L.k - CW / 2) / CW, -0.4, 15.4), y: clamp(((p.y - L.by) / L.k - TOP - CW / 2) / CW, -0.4, 8.4) }; }
+    else at = GAME.autoAim(a.id);
+    if (at && GAME.skill(a.id, at)) aimFlash = { x: at.x, y: at.y, r: a.aim.r, at: now() };
+    else hint(a.n + ': ' + whyNot(a));
+  }
+  /* klawisze trybu PC, których nie ma w zwykłej obsłudze; true = klawisz obsłużony */
+  function pcKey(ev) {
+    var k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+    if (k === 'f') { pcFull(); return true; }
+    if (k === 'Tab') { ev.preventDefault(); speed = speed >= 3 ? 1 : speed + 1; say('tap'); updateGo(); return true; }
+    if (k === ' ') { ev.preventDefault(); pcGo(); return true; }
+    if (!canControl()) return false;
+    var qi = 'qwe'.indexOf(k);
+    if (qi >= 0) { pcCast(qi); return true; }
+    if (k === 'u' || k === 's') {
+      var t = towerUnder(mouse && cellAt(mouse.x, mouse.y));
+      if (!t) { hint(k === 'u' ? 'Najedź kursorem na wieżę, żeby ją ulepszyć.' : 'Najedź kursorem na wieżę, żeby ją sprzedać.'); return true; }
+      select(t);
+      if (sel === t) {
+        if (k === 'u' && GAME.canUpgrade(t)) { u5.view = 'cards'; u5.info = false; renderU5(); }
+        if (k === 's') { u5.sure = true; renderU5(); setTimeout(function () { if (sel === t && u5.sure) { u5.sure = false; renderU5(); } }, 2500); }
+      }
+      return true;
+    }
+    return false;
+  }
   window.__back = back;
   window.__appPause = appPause;
   window.__demo = {
@@ -3725,7 +3914,7 @@
     tutorial: function () { return JSON.parse(JSON.stringify(tut)); },
     select: select, upgrade: function (t) { select(t); u5.view = 'cards'; renderU5(); }, refresh: function () { updatePanel(); updatePlacing(); draw(); },
     menu: menuScreen, main: mainMenu, ranking: ranking, placing: function (type, cell) { buildType = type; hover = cell; }, resize: layout, openMenu: openMenu, waveText: waveText, waveDone: waveDone,
-    state: function () { return { bug: bug ? bug.from : null, aim: aim ? { id: aim.id, moved: aim.moved, cell: aim.cell, inCorner: aim.inCorner } : null, tip: tip ? tip.kind : null, tour: tour ? tour.kind : null, ring: ringDrawn,modal: modal, sel: sel, w2: w2.state, speed: speed, buildType: buildType, placing: isPlacing(), drawer: drawerOpen, layout: L }; },
+    state: function () { return { pc: pcShown, tipHover: !!(tip && tip.hover), speed: speed, bug: bug ? bug.from : null, aim: aim ? { id: aim.id, moved: aim.moved, cell: aim.cell, inCorner: aim.inCorner } : null, tip: tip ? tip.kind : null, tour: tour ? tour.kind : null, ring: ringDrawn,modal: modal, sel: sel, w2: w2.state, speed: speed, buildType: buildType, placing: isPlacing(), drawer: drawerOpen, layout: L }; },
     drawer: setDrawer, marks: marks, castle: castleScreen,
     tick: function (ts) { frame(ts); }, fall: fallBegin,
     drawInfo: function () { return roll ? { done: roll.done, pos: roll.pos, to: roll.to, shown: DATA.ENEMY_FACTIONS[roll.order[((Math.round(roll.pos) % roll.order.length) + roll.order.length) % roll.order.length]].id } : null; },

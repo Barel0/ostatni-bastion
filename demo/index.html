@@ -241,6 +241,56 @@ button:disabled{opacity:.45;cursor:default}
 #tip.hc .tup{background:#2a1006}
 #tip.hc .tstate{background:#2a0e04;border-color:#ff8a1e;color:#ffcf8a;box-shadow:0 0 10px #ff6a00aa}
 
+/* ---------- tryb PC: panel po prawej (układ 2, jednostki 300 x 1080 skalowane do wysokości okna) ---------- */
+#pcp{position:absolute;right:0;top:0;width:300px;height:1080px;transform-origin:100% 0;display:none;z-index:3;padding:10px 14px 0;background:linear-gradient(#162338,#0f1826);border-left:2px solid #2f5a86;box-shadow:0 0 18px #2f7bd055,inset 0 0 22px #0008;font-size:15px;user-select:none;-webkit-user-select:none;overflow:hidden}
+#pcp kbd{display:inline-block;min-width:26px;height:26px;padding:0 7px;border-radius:6px;background:#f4f1e6;color:#1b2433;font:800 15px/24px system-ui,sans-serif;text-align:center;border-bottom:3px solid #b9b3a0;box-shadow:0 2px 3px #0009;white-space:nowrap}
+#pcp button{font-family:inherit;color:#fff;cursor:pointer}
+.pch{font:800 13px system-ui,sans-serif;letter-spacing:2px;color:#7fb2e6;text-transform:uppercase;margin:6px 4px 8px}
+#pct,#pcs{display:flex;flex-direction:column;gap:8px}
+.pcc{position:relative;height:88px;border-radius:12px;background:#0c1422ee;border:2px solid #2c4a6e;padding:0;text-align:left;touch-action:none}
+.pcc:hover{border-color:#6fa8e0}.pcc.on{border-color:#6fe08a;box-shadow:0 0 12px #6fe08a88}
+.pcc canvas{position:absolute;left:8px;top:5px;width:66px;height:76px;object-fit:contain;pointer-events:none}
+.pcc.leg canvas{width:104px}
+.pcc b{position:absolute;left:90px;top:8px;right:8px;font:800 15px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcc span{position:absolute;left:90px;top:33px;font:800 17px system-ui,sans-serif;color:#ffd53d;white-space:nowrap}
+.pcc small{position:absolute;left:90px;top:60px;font:700 13px system-ui,sans-serif;color:#9fb4c9}
+.pcc kbd{position:absolute;right:8px;bottom:8px}
+.pcc.leg b,.pcc.leg span,.pcc.leg small{left:122px}.pcc.leg b{font-size:13.5px}
+.pcc.off canvas{filter:grayscale(.7) brightness(.6)}.pcc.off span{color:#b9895a}.pcc.lock{opacity:.66}.pcc.lock span{font-size:13px;color:#9fb4c9}
+.pcr{position:relative;height:70px;border-radius:12px;background:#0c1422ee;border:2px solid #2c4a6e;padding:0;text-align:left;overflow:hidden;touch-action:none}
+.pcr:hover{border-color:#6fa8e0}
+.pcr .neon{position:absolute;left:10px;top:8px;width:50px;height:50px}
+.pcr u{position:absolute;left:48px;top:3px;min-width:22px;height:22px;border-radius:11px;background:#0b111a;border:1.5px solid #fff;color:#fff;font:800 13px/19px system-ui,sans-serif;text-align:center;text-decoration:none;z-index:1}
+.pcr b{position:absolute;left:78px;top:12px;right:8px;font:800 15px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcr small{position:absolute;left:78px;top:37px;right:44px;font:700 12.5px system-ui,sans-serif;color:#9fb4c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcr kbd{position:absolute;right:8px;bottom:8px}
+.pcr i{position:absolute;left:0;top:0;bottom:0;width:0;background:#000a;font:800 20px/66px system-ui,sans-serif;font-style:normal;text-align:center;color:#fff;overflow:hidden;white-space:nowrap;pointer-events:none}
+.pcr.off .neon{filter:grayscale(.6) brightness(.7)}.pcr.aura{border-color:#5a5320}
+.pcr.empty{border-style:dashed;opacity:.7;cursor:default}.pcr.empty b.none{left:14px;top:14px;color:#9fb4c9}.pcr.empty small{left:14px;right:8px}
+.pcr.lift{border-color:#fff;transform:scale(1.03)}.pcr.swapto{border-color:#6fe08a;box-shadow:0 0 12px #6fe08a88}
+#pcstar{display:flex;align-items:center;gap:10px;width:100%;height:50px;margin-top:10px;border-radius:12px;background:linear-gradient(#f7cf5a,#a87812);border:2px solid #fff3c0;color:#2a1802!important;font:800 16px system-ui,sans-serif;padding:0 12px;visibility:hidden;animation:pul 1.4s ease-out infinite}
+#pcstar b{font-size:26px;line-height:1}#pcstar em{margin-left:auto;font-style:normal;min-width:26px;height:26px;border-radius:13px;background:#d8322a;color:#fff;font:800 15px/26px system-ui,sans-serif;text-align:center}
+#pcspd{display:flex;gap:6px;align-items:center;margin-top:10px}
+#pcspd button{flex:1;height:36px;border-radius:9px;background:#0c1422;border:2px solid #2c4a6e;color:#9fb4c9;font:800 16px system-ui,sans-serif;padding:0}
+#pcspd button.on{background:#1f6f3a;border-color:#6fe08a;color:#fff}
+#pcgo{position:relative;display:block;width:100%;height:96px;margin-top:10px;border-radius:14px;background:#1d2d45;border:2px solid #3d6ea3;text-align:left;padding:0}
+#pcgo:hover{border-color:#8ec5ff}
+#pcgo.build{background:linear-gradient(#2a8a4a,#1b5c31);border-color:#8ef0a6}#pcgo.open{background:linear-gradient(#8a6a1a,#5c4410);border-color:#ffd53d}
+#pcgo b{position:absolute;left:16px;top:14px;width:66px;height:66px;border-radius:50%;background:#0006;border:2px solid #fff6;font-size:30px;line-height:62px;text-align:center}
+#pcgo span{position:absolute;left:98px;top:10px;font:800 22px system-ui,sans-serif}
+#pcgo small{position:absolute;left:98px;top:38px;font:700 13px system-ui,sans-serif;color:#d6e2ee}
+#pcgo kbd{position:absolute;left:98px;bottom:8px;min-width:72px}
+#pcrow{display:flex;gap:6px;margin-top:10px}
+#pcrow button{flex:1;height:38px;border-radius:9px;background:#0c1422;border:2px solid #2c4a6e;color:#c9d7e6;font:700 13.5px system-ui,sans-serif;padding:0 4px;white-space:nowrap}
+#pcrow button:hover,#pcspd button:hover{border-color:#6fa8e0}
+#pcrow kbd{min-width:22px;height:22px;font-size:13px;line-height:20px;padding:0 5px}
+body.pc #skills,body.pc #twbtn,body.pc #w2,body.pc #corners{display:none!important}
+body.pc #towers,body.pc #star{display:none!important}
+#tip.hover{pointer-events:none}
+#tip.hover .tring{box-shadow:0 0 14px #fff,inset 0 0 10px #fff8}
+#tip.hover .tstate{display:none}
+#tip.hover.hc .tring{box-shadow:0 0 16px #ff6a00,inset 0 0 12px #ff6a00}
+
 /* dymek pola specjalnego (szkic 20; w Hardcore H1 „Żar na krawędziach”) */
 #fbub{left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:6;overflow:hidden}
 .fbox{position:absolute;white-space:nowrap;text-align:center;background:#101a28f5;border:1.5px solid var(--c);border-radius:12px;padding:7px 15px 8px;font-size:18px;line-height:1.25;font-variant-numeric:tabular-nums}
@@ -713,6 +763,7 @@ button:disabled{opacity:.45;cursor:default}
   <div id="bugform"></div>
   <div id="bugtoast"></div>
 </div>
+<div id="pcp"></div>
 <div id="rot" class="show"><h2>Obróć telefon poziomo</h2><p>Demo jest zaprojektowane do gry w poziomie.</p><button id="rotok" style="padding:10px 22px">Graj w pionie</button></div>
 <script src="assets.js"></script>
 <script src="assets-enemies.js"></script>
