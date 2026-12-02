@@ -1,5 +1,9 @@
 # Publiczny ranking i zgłoszenia błędów: wdrożenie (około 5 minut, na komputerze)
 
+## Zasady rankingu 4 (fale 2 razy liczniejsze, osobna lista dla komputerów): wymiana skryptu i nowa lista (około 3 minut)
+Zmienił się balans (więcej wrogów, Trudny i Hardcore trudniejsze), a wyniki z komputera mają osobną listę. Kroki są te same co niżej przy zasadach 3: wklej nowy `tools/ranking-apps-script.js` (ma `RULES = 4`), wdróż **Nową wersję**, zmień nazwę zakładki **wyniki** na **stare-zasady-3**. Skrypt sam dopisze kolumnę **platforma** (`tel` albo `pc`).
+Sprawdzenie: adres `/exec` pokazuje `"rules":4,"pc":false`, a adres `/exec?pc=1` pokazuje `"pc":true`. Obie listy są puste.
+
 ## Zasady rankingu 3 (wydanie z premiami za łączenie ścieżki z polem): wymiana skryptu i nowa lista (około 3 minut)
 Gra ma nowe zasady (`rules: 3`), więc stare wyniki nie są porównywalne. Telefony same kasują swój ranking, kopię listy publicznej i niewysłane wyniki przy pierwszym uruchomieniu nowej wersji. Zostaje numer gracza, nick, zgoda na wysyłanie i odblokowane Bastiony. Po stronie arkusza zrób to **przed** rozdaniem nowego APK:
 1. **Rozszerzenia → Apps Script**, zaznacz cały kod (Ctrl+A), wklej zawartość `tools/ranking-apps-script.js` (ma `RULES = 3`), Zapisz.
@@ -38,7 +42,7 @@ Potrzebujesz tylko konta Google. Lista wyników będzie w Twoim arkuszu.
 9. Wyślij adres autorowi kodu. Po podłączeniu w grze pojawi się lista publiczna.
 
 ## Co trafia do arkusza
-Data, losowy numer wpisu, nick, trudność, zamek, fala, HP zamku, czas, punkty i losowy numer gracza (kolumna **gracz**). Bez adresu e-mail i danych o telefonie.
+Data, losowy numer wpisu, nick, trudność, zamek, fala, HP zamku, czas, punkty, losowy numer gracza (kolumna **gracz**) i platforma (`tel` albo `pc`; komputer ma osobną listę w grze). Bez adresu e-mail i danych o telefonie.
 
 ## Zasady listy
 O miejscu decydują punkty, przy remisie fala, HP Bastionu i czas. Gracz (numer z telefonu i nick) ma na liście jeden, najlepszy wynik; w arkuszu zostają wszystkie jego gry. Skrypt przyjmuje tylko wyniki z gry z punktami za złoto, więc starsze wersje gry (np. APK 0.6) nie dopisują się do listy.

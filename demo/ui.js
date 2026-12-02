@@ -2238,7 +2238,7 @@
   /* zasady rankingu: od wersji z premiami za łączenie ścieżki z polem (balans się zmienił) wyniki ze starszych zasad nie mają sensu.
      Przy zmianie numeru telefon kasuje swój ranking, kopię listy publicznej i wyniki czekające na wysłanie (numer gracza, nick, zgoda i odblokowania zostają).
      Ten sam numer musi mieć RULES w tools/ranking-apps-script.js. */
-  var RULES = 3, RULES_KEY = 'bib-demo2-rules';
+  var RULES = 4, RULES_KEY = 'bib-demo2-rules';
   function migrateRules() {
     if (fetchStore(RULES_KEY) === String(RULES)) return;
     store(RANK, null); store(SEEN, null); store('bib-demo2-public', null); ONLINE.clear();

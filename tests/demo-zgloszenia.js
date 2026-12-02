@@ -11,7 +11,8 @@ function load() {
     rows: [],
     appendRow(r) { this.rows.push(r.slice()); },
     getLastRow() { return this.rows.length; },
-    getRange(row, col, n, w) { const rows = this.rows; return { getValues: () => rows.slice(row - 1, row - 1 + n).map(r => r.slice(col - 1, col - 1 + w)) }; }
+    getRange(row, col, n, w) { const rows = this.rows; return { getValues: () => rows.slice(row - 1, row - 1 + n).map(r => { const out = r.slice(col - 1, col - 1 + w); while (out.length < w) out.push(''); return out; }),
+      getValue: () => { const v = (rows[row - 1] || [])[col - 1]; return v === undefined ? '' : v; }, setValue: v => { rows[row - 1][col - 1] = v; } }; }
   });
   const env = {
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = make(n)) }) },
@@ -22,7 +23,7 @@ function load() {
   const code = fs.readFileSync(path.join(__dirname, '..', 'tools', 'ranking-apps-script.js'), 'utf8');
   const api = new Function(...Object.keys(env), code + '\nreturn { doPost: doPost, doGet: doGet };')(...Object.values(env));
   const post = body => JSON.parse(api.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).text);
-  return { sheets, post, get: () => JSON.parse(api.doGet().text) };
+  return { sheets, post, get: (pc) => JSON.parse(api.doGet(pc ? { parameter: { pc: '1' } } : undefined).text) };
 }
 
 const play = { castle: 'crown', diff: 'hardcore', wave: 16, state: 'między falami', towers: [['archer', 5, 3, 2, 'bolt', ''], ['legend', 7, 4, 1, '', 'crew']], abil: ['chorazy', 'bastion'], seed: 48213, theme: 'meadow', enemy: 'horde' };
@@ -53,12 +54,19 @@ for (const [name, body] of [['dwa słowa', bug('r-dddddddd4', { text: 'nie dzia�
 ok(S.post(bug('r-hhhhhhhh8', { text: 'słowo '.repeat(166), play: play })).ok === true, 'maksymalna długość mieści się w limicie');
 
 /* ranking działa jak dawniej */
-const score = { game: 'ostatni-bastion-demo', rules: 3, player: 'p-abcdefgh12', id: 'r-score00001', nick: 'Ala', diff: 'normal', castle: 'crown', wave: 20, hp: 5, time: 900, score: 12000 };
+const score = { game: 'ostatni-bastion-demo', rules: 4, player: 'p-abcdefgh12', id: 'r-score00001', nick: 'Ala', diff: 'normal', castle: 'crown', wave: 20, hp: 5, time: 900, score: 12000 };
 let s = S.post(score);
 ok(s.ok === true && s.bug === undefined && S.sheets['wyniki'].rows.length === 2, 'wynik przyjęty, bez pola bug: ' + JSON.stringify(s));
 ok(S.post(Object.assign({}, score, { id: 'r-score00002', nick: 'x'.repeat(1500) })).why === 'zly rozmiar', 'za duży wynik nadal odrzucany');
 const lists = S.get();
 ok(lists.ok === true && lists.lists.normal.length === 1 && !JSON.stringify(lists).includes('Brama'), 'lista rankingu bez zgłoszeń');
+/* komputer ma osobną listę */
+ok(S.post(Object.assign({}, score, { id: 'r-score0pc01', player: 'p-pcpcpcpc0001', nick: 'Pecet', score: 15000, pc: true })).ok === true, 'wynik z komputera przyjęty');
+ok(S.post(Object.assign({}, score, { id: 'r-score0pc02', pc: 'tak' })).why === 'zly wpis', 'zły znacznik platformy odrzucony');
+const tel = S.get(), pcl = S.get(true);
+ok(tel.pc === false && tel.lists.normal.length === 1 && tel.lists.normal[0].nick === 'Ala', 'lista telefonów bez wyniku z komputera: ' + JSON.stringify(tel.lists.normal));
+ok(pcl.pc === true && pcl.lists.normal.length === 1 && pcl.lists.normal[0].nick === 'Pecet' && pcl.lists.normal[0].score === 15000, 'lista komputerów tylko z wynikami PC: ' + JSON.stringify(pcl.lists.normal));
+ok(S.post(Object.assign({}, score, { id: 'r-score00009', rules: 3 })).why === 'zly wpis', 'wynik w starych zasadach odrzucony');
 
 /* gra: warunek trzech słów liczony tak samo jak w skrypcie */
 const ui = fs.readFileSync(path.join(__dirname, '..', 'demo', 'ui.js'), 'utf8');

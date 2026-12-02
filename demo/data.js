@@ -174,7 +174,7 @@ var DATA = (function () {
   /* Wersja testowa nowych umiejętności: nie wysyła wyników do publicznego rankingu (nowe zasady = nowy ranking później). */
   var TEST_BUILD = false;
   /* numer wersji: dołączany do zgłoszeń błędów; build.py wymaga, żeby --version był taki sam */
-  var VERSION = '0.19';
+  var VERSION = '0.20';
   var LEGEND_COST = 600;
 
   /* Ścieżki: id, nazwa, kolor obramówki, rodzaj obrażeń, opis poziomu I, 6 kart (poziomy II i III), 2 mistrzostwa. */

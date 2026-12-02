@@ -5,10 +5,10 @@
    Moderacja: wpisz cokolwiek w kolumnie "ukryj" albo usuń wiersz (wtedy na listę wraca poprzedni wynik gracza).
    Zgłoszenia błędów (POST z kind: 'bug') trafiają do osobnej zakładki "Błędy"; GET ich nie oddaje. */
 var SHEET_NAME = 'wyniki';
-var HEAD = ['data', 'id', 'nick', 'trudnosc', 'zamek', 'fala', 'hp', 'czas_s', 'punkty', 'ukryj', 'gracz'];
+var HEAD = ['data', 'id', 'nick', 'trudnosc', 'zamek', 'fala', 'hp', 'czas_s', 'punkty', 'ukryj', 'gracz', 'platforma'];
 var DIFFS = ['easy', 'normal', 'hard', 'hardcore'];
 var CASTLES = ['crown', 'forest', 'guild', 'order', 'citadel', 'academy', 'pirates', 'forge'];
-var RULES = 3;                 // zasady z premiami za łączenie ścieżki z polem specjalnym; wyniki ze starszej gry nie są przyjmowane (ten sam numer w demo/ui.js)
+var RULES = 4;                 // zasady z falami 2 razy liczniejszymi i osobną listą dla komputerów; wyniki ze starszej gry nie są przyjmowane (ten sam numer w demo/ui.js)
 var MAX_SCORE = 1000000;       // w Hardcore punkty za złoto nie mają limitu
 var BUG_SHEET = 'Błędy';
 var BUG_HEAD = ['data', 'id', 'opis', 'wersja', 'aplikacja', 'ekran', 'telefon', 'bastion', 'trudnosc', 'fala', 'stan', 'wieze', 'umiejetnosci', 'mapa', 'motyw', 'wrogowie', 'zalatwione'];
@@ -18,6 +18,7 @@ function sheet() {
   var book = SpreadsheetApp.getActiveSpreadsheet();
   var sh = book.getSheetByName(SHEET_NAME) || book.insertSheet(SHEET_NAME);
   if (sh.getLastRow() === 0) sh.appendRow(HEAD);
+  else if (String(sh.getRange(1, HEAD.length).getValue()) === '') sh.getRange(1, HEAD.length).setValue(HEAD[HEAD.length - 1]);     // starszy arkusz bez kolumny platformy
   return sh;
 }
 function reply(obj) {
@@ -37,7 +38,8 @@ function valid(r) {
     typeof r.player === 'string' && /^p-[a-z0-9-]{8,40}$/.test(r.player) &&
     DIFFS.indexOf(r.diff) >= 0 && CASTLES.indexOf(r.castle) >= 0 &&
     whole(r.wave, 1, 20) && whole(r.hp, 0, 99) && whole(r.score, 0, MAX_SCORE) && whole(r.time, r.wave * 5, 864000) &&
-    (r.hp === 0 || r.wave === 20);        // przegrana to zawsze 0 HP
+    (r.hp === 0 || r.wave === 20) &&      // przegrana to zawsze 0 HP
+    (r.pc === undefined || r.pc === true);
 }
 
 /* tekst od gracza: bez znaków sterujących, przycięty; apostrof na początku sprawia, że arkusz nie wykona go jako formuły */
@@ -90,7 +92,7 @@ function doPost(e) {
       var ids = n > 0 ? sh.getRange(2, 2, n, 1).getValues() : [];
       for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === r.id) return reply({ ok: true, again: true });   // ten sam wynik wysłany drugi raz
       /* apostrof: arkusz zapisuje nick jako zwykły tekst */
-      sh.appendRow([new Date(), r.id, "'" + cleanNick(r.nick), r.diff, r.castle, r.wave, r.hp, r.time, r.score, '', r.player]);
+      sh.appendRow([new Date(), r.id, "'" + cleanNick(r.nick), r.diff, r.castle, r.wave, r.hp, r.time, r.score, '', r.player, r.pc === true ? 'pc' : 'tel']);
     } finally {
       lock.releaseLock();
     }
@@ -110,14 +112,17 @@ function playerKey(player, nick) {
   return bytes.slice(0, 8).map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('');
 }
 
-function doGet() {
+/* GET bez parametrów: lista telefonów; GET ?pc=1: lista komputerów (mysz i klawiatura grają szybciej, więc listy są osobne) */
+function doGet(e) {
   try {
+    var wantPc = !!(e && e.parameter && e.parameter.pc === '1');
     var sh = sheet(), n = sh.getLastRow() - 1;
     var rows = n > 0 ? sh.getRange(2, 1, n, HEAD.length).getValues() : [];
     var best = {};
     DIFFS.forEach(function (d) { best[d] = {}; });
     rows.forEach(function (v) {
       if (String(v[9]) !== '' || !best.hasOwnProperty(v[3])) return;        // ukryte albo uszkodzone
+      if ((String(v[11]) === 'pc') !== wantPc) return;                      // druga platforma
       var nick = cleanNick(v[2]), player = String(v[10] || '');
       var key = player ? playerKey(player, nick) : String(v[1]);
       var row = { id: String(v[1]), key: key, nick: nick, castle: String(v[4]), wave: Number(v[5]), hp: Number(v[6]), time: Number(v[7]), score: Number(v[8]) };
@@ -128,7 +133,7 @@ function doGet() {
     DIFFS.forEach(function (d) {
       lists[d] = Object.keys(best[d]).map(function (k) { return best[d][k]; }).sort(order).slice(0, 10);
     });
-    return reply({ ok: true, at: new Date().toISOString(), rules: RULES, lists: lists });
+    return reply({ ok: true, at: new Date().toISOString(), rules: RULES, pc: wantPc, lists: lists });
   } catch (err) {
     return reply({ ok: false, why: 'blad' });
   }
