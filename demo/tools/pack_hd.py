@@ -2,17 +2,19 @@
 # Sprite'y są 2 razy gęstsze od zwykłych (render z PPU=128 zamiast 64); gra rysuje je w skali 1/2 w tym samym miejscu.
 #   t-<Bastion>.js   wieże i brama frakcji gracza            (render_art.py z PPU=128)
 #   e-<frakcja>.js   klatki chodu frakcji wrogów             (render_sprites.py i render_enemies.py z PPU=128; Moro i zoo z klatek Meshy)
-#   m-<mapa>.js      kafle podłoża i drogi 960 px, kamyki, kępy i płot przy drodze (części map jak dla pack_maps2.py)
+#   m-<mapa>.js      kafle podłoża i drogi 960 px, kamyki, kępy i płot przy drodze, przeszkoda
 # Użycie: python pack_hd.py <katalog HD> <demo>
 #   <katalog HD>/art128/        wynik render_art.py                    (index.json + PNG)
 #   <katalog HD>/base128/       wynik render_sprites.py                (5 starych frakcji wrogów)
 #   <katalog HD>/en128/<id>/    wynik render_enemies.py                (8 frakcji)
 #   <katalog HD>/klatki/<id>/   klatki Moro i zoo z info.json          (jak dla pack_moro_zoo.py)
-#   <katalog HD>/czesci/<kat>/  tlo.png, droga.png, kamien_*.png, kepka_*.png, oz_plot.png (jak dla pack_maps2.py)
+#   <katalog HD>/czesci/<kat>/  tlo.png, droga.png, kamien_*.png, kepka_*.png, oz_*.png (jak dla pack_maps2.py)
+#   <katalog HD>/przeszkody/    rendery przeszkód 13 map: przeszkody-wszystkie/{kand,wlasne}/*.png i popr/*.png
+#                               (te same pliki i przepis co przeszkody_paczka.py z wątku nowej grafiki; Moro i zoo biorą oz_przeszkoda.png z części)
 # Każdy brakujący katalog jest pomijany. Skrypt porównuje też wymiary z demo/assets*.js i wypisuje odchyłki punktu zaczepienia.
-import sys, os, json, io, base64, re, glob
+import sys, os, json, io, base64, re, glob, math
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 SRC, DEMO = sys.argv[1:3]
 OUT = os.path.join(DEMO, 'hd')
@@ -190,12 +192,116 @@ def kontrola_m(name, im, ax, ay):
 
 
 def stare_mapy():
-    t = open(os.path.join(DEMO, 'assets-maps2.js'), encoding='utf-8').read()
-    s = json.JSONDecoder().raw_decode(t, t.index(',S=') + 3)[0]
-    return dict((k, v[3:7]) for k, v in s.items())
+    out = {}
+    for plik in ('assets-maps2.js', 'assets-przeszkody.js'):          # drugi plik nadpisuje przeszkody z pierwszego, jak w grze
+        t = open(os.path.join(DEMO, plik), encoding='utf-8').read()
+        s = json.JSONDecoder().raw_decode(t, t.index(',S=') + 3)[0]
+        out.update((k, v[3:7]) for k, v in s.items())
+    return out
 
 
 SD_M = stare_mapy()
+
+
+# --- przeszkody: przepisy z pack_maps2.py i przeszkody_paczka.py, wynik 2 razy gęstszy
+# (ozdoby poza planszą d_* nie wchodzą do paczki: zwykłe mają do 192 px, a gra rysuje je mniejsze nawet na ekranie o gęstości 2)
+def box(im, prog=8):
+    return im.getchannel('A').point(lambda v: 255 if v > prog else 0).getbbox()
+
+
+def bryla(im):
+    a = np.asarray(im)
+    m = (a[..., 3] > 200) & (a[..., :3].max(axis=2) > 28)
+    ys, xs = np.nonzero(m)
+    return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+
+
+def rozszerz(maska, r, n):
+    out = maska.copy()
+    for i in range(n):
+        an = i / n * math.tau
+        out = ImageChops.lighter(out, maska.transform(maska.size, Image.AFFINE, (1, 0, -math.cos(an) * r, 0, 1, -math.sin(an) * r), resample=Image.BILINEAR))
+    return out
+
+
+OBST_K = 0.7067 / 2             # jednostek gry na piksel gęstej przeszkody z części mapy (pack_maps2.py ma 0,7067)
+
+
+def przeszkoda_czesc(name, path, maxw, maxh):
+    """Przeszkoda z części mapy (Moro, zoo): ciemny obrys 0,8 jedn., dół bryły 15,4 jedn. pod punktem zerowym."""
+    im = czesc(path, 0.55)
+    bx0, by0, bx1, by1 = bryla(im)
+    k = min(maxw / OBST_K / (bx1 - bx0), maxh / OBST_K / (by1 - by0))
+    a = np.asarray(im).copy()
+    sol = (a[..., 3] > 200) & (a[..., :3].max(axis=2) > 28)
+    cienie, cialo = a.copy(), a.copy()
+    cienie[..., 3] = np.where(sol, 0, a[..., 3])
+    cialo[..., 3] = np.where(sol, a[..., 3], 0)
+    x0, y0, x1, y1 = box(im)
+
+    def skal(arr):
+        t = Image.fromarray(arr).crop((x0, y0, x1, y1))
+        return t.resize((max(1, round(t.width * k)), max(1, round(t.height * k))), Image.LANCZOS)
+    s, c = skal(cienie), skal(cialo)
+    r = 0.8 / OBST_K
+    pad = int(r) + 3
+    w = Image.new('RGBA', (c.width + 2 * pad, c.height + 2 * pad), (0, 0, 0, 0))
+    w.paste(c, (pad, pad))
+    maska = w.getchannel('A').point(lambda v: 255 if v > 150 else 0)
+    pas = Image.new('RGBA', w.size, (10, 10, 14, 0))
+    pas.putalpha(rozszerz(maska, r, max(20, int(r * 8))))
+    pas.alpha_composite(w)
+    out = Image.new('RGBA', w.size, (0, 0, 0, 0))
+    out.alpha_composite(s, (pad, pad))
+    out.alpha_composite(pas)
+    bb = box(out)
+    out = out.crop(bb)
+    return (name, out, (((bx0 + bx1) / 2 - x0) * k + pad - bb[0], (by1 - y0) * k + pad - bb[1] - 15.4 / OBST_K))
+
+
+# przeszkody 13 map: plik, szerokość i wysokość w jednostkach gry, ile sztuk, jasna nitka na ciemnej mapie (jak LISTA w przeszkody_paczka.py)
+PRZESZKODY = {
+    'meadow': ('kand/o_skala_kupa', 68, 62, 1, False), 'wildwood': ('kand/o_stary_pien', 68, 62, 1, False),
+    'mars': ('kand/o_obca_roslina', 64, 66, 1, False), 'city': ('wlasne/o_zebatki', 70, 62, 1, False),
+    'screens': ('wlasne/o_monitory', 66, 70, 1, True), 'circus': ('wlasne/o_dzialo', 70, 62, 1, True),
+    'night': ('popr:p_nagrobek', 84, 78, 1, False), 'winter': ('kand/o_lod_luk', 62, 72, 1, False),
+    'kitchen': ('kand/m311', 36, 54, 3, False), 'crusade': ('kand/m127', 68, 76, 1, False),
+    'pumpkin': ('popr:p_dynie', 84, 94, 1, False), 'coven': ('popr:p_kociol', 78, 78, 1, True),
+    'dungeon': ('kand/o_lawa_jajo', 62, 66, 1, True),
+}
+PR_R = 6                                      # piksele roboczego płótna na jednostkę gry
+PR_GEST = 2 * (120 / 80) / 1.06               # piksele gęstego sprite'a na jednostkę gry (zwykły: połowa)
+
+
+def przeszkoda_render(name, katalog, plik, sz, wy, ile, nitka):
+    R = PR_R
+    sciezka = os.path.join(katalog, 'popr', plik[5:] + '.png') if plik.startswith('popr:') else os.path.join(katalog, 'przeszkody-wszystkie', plik + '.png')
+    im = Image.open(sciezka).convert('RGBA')
+    im = im.crop(im.getchannel('A').point(lambda a: 255 if a > 24 else 0).getbbox())
+    PL = (240 * R, 200 * R)
+    ox, dol = 120 * R, 130 * R
+    warstwa, war, cienie = (Image.new('RGBA', PL, (0, 0, 0, 0)) for _ in range(3))
+    ukl = [(0, 0, sz, wy)] if ile == 1 else [(-17, -14, sz, wy), (18, -12, sz * 0.94, wy * 0.94), (1, 2, sz * 0.9, wy * 0.9)]
+    for dx, dy, s_, w_ in ukl:
+        s = min(s_ * R / im.width, w_ * R / im.height)
+        m = im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), Image.LANCZOS)
+        cx, b = ox + dx * R, dol + dy * R
+        ImageDraw.Draw(cienie).ellipse([cx - m.width * 0.46, b - 7 * R, cx + m.width * 0.56, b + 4 * R], fill=(0, 0, 0, 96))
+        war.alpha_composite(m, (int(cx - m.width / 2), int(b - m.height)))
+    warstwa.alpha_composite(cienie.filter(ImageFilter.GaussianBlur(3 * R)))
+    maska = war.getchannel('A').point(lambda a: 255 if a > 150 else 0)
+    for r, col in (([(3.0, (232, 238, 255, 165))] if nitka else []) + [(0.8, (8, 8, 12, 255))]):
+        pas = Image.new('RGBA', PL, col[:3] + (0,))
+        pas.putalpha(rozszerz(maska, r * R, max(24, int(r * R * 5))).point(lambda v, a=col[3]: v * a // 255))
+        warstwa.alpha_composite(pas)
+    warstwa.alpha_composite(war)
+    bb = warstwa.getchannel('A').point(lambda a: 255 if a > 6 else 0).getbbox()
+    pad = 6
+    x0, y0, x1, y1 = max(0, bb[0] - pad), max(0, bb[1] - pad), min(PL[0], bb[2] + pad), min(PL[1], bb[3] + pad)
+    c = warstwa.crop((x0, y0, x1, y1))
+    f = PR_GEST / R
+    c = c.resize((max(1, int(c.width * f)), max(1, int(c.height * f))), Image.LANCZOS)
+    return (name, c, ((ox - x0) * f, (dol - y0) * f - 18.4 * PR_GEST))
 cz = os.path.join(SRC, 'czesci')
 if os.path.isdir(cz):
     from spec import SPEC
@@ -230,9 +336,14 @@ if os.path.isdir(cz):
         pl = os.path.join(d, 'oz_plot.png')
         if os.path.exists(pl) and bool(s['prawy'].get('plot') or s['lewy'].get('plot')):
             items.append(punktowy('m2_%s_pl' % theme, czesc(pl, 0.5), 1.0, 320, 0.66 * 640))
+        pr = os.path.join(SRC, 'przeszkody')
+        if theme in PRZESZKODY and os.path.isdir(pr):
+            items.append(przeszkoda_render('o2_' + theme, pr, *PRZESZKODY[theme]))
+        elif theme not in PRZESZKODY and os.path.exists(os.path.join(d, 'oz_przeszkoda.png')):
+            items.append(przeszkoda_czesc('o2_' + theme, os.path.join(d, 'oz_przeszkoda.png'), 76, 72))
         for name, im, (ax, ay) in items:
             kontrola_m(name, im, ax, ay)
-        zapisz('m-' + theme, items, kafle=(theme, uris), uwaga='Kafle podłoża i drogi 960 px, kamyki, kępy i płot (Blender; Quaternius CC0, Meshy społeczność).')
+        zapisz('m-' + theme, items, kafle=(theme, uris), uwaga='Kafle podłoża i drogi 960 px, kamyki, kępy, płot i przeszkoda (Blender; KayKit i Quaternius CC0, społeczność Meshy).')
 
 odchylki.sort(reverse=True)
 print('plików %d, razem %.1f MB' % (razem[0], razem[1] / 1024))

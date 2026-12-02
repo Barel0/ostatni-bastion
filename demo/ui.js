@@ -345,6 +345,12 @@
     POLA.start(list, s.hc);
   }
   function fallEnd() { if (fallEl) fallEl.style.display = 'none'; baseDirty = true; }
+  /* klawisz albo klik w panel PC w trakcie meteorów działa jak stuknięcie w ekran: tylko je pomija; true = było co pominąć */
+  function fallSkip() {
+    if (!POLA.aktywna()) return false;
+    say('tap'); POLA.pomin(); fallEnd();
+    return true;
+  }
 
   /* ---------- ozdoby mapy: zawsze w całości poza planszą, najwyżej 5 ---------- */
   /* Miejsca ze szkiców na ekranie 915×412: bok, odstęp środka od krawędzi planszy, dół, największa szerokość i wysokość
@@ -476,12 +482,12 @@
     return Math.min(CORNER, Math.floor(Math.hypot(L.bx, Math.max(0, gap))) - 3);
   }
   function cornerAt(p) {
-    if (!p) return -1;
+    if (!p || pcShown) return -1;
     var list = corners();
     for (var i = 0; i < 4; i++) if (Math.hypot(p.x - list[i].x, p.y - list[i].y) <= cornerR(list[i])) return i;
     return -1;
   }
-  function overCancel(p) { return cornerAt(p) >= 0; }
+  function overCancel(p) { return pcShown ? !!p && p.x > L.w : cornerAt(p) >= 0; }      // tryb PC: rogów nie ma, anuluje puszczenie nad panelem
   function drawCorners() {
     var svg = $('corners');
     svg.setAttribute('width', L.w); svg.setAttribute('height', L.h); svg.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
@@ -1916,7 +1922,7 @@
     if (!canControl()) return;
     var a = slotAbility(i);
     if (!a) { hint('Umiejętność dostaniesz za awans Bastionu (★).'); return; }
-    if (isAura(a)) { hint(a.n + ': aura, działa cały czas. Przytrzymaj, żeby zobaczyć opis.'); return; }
+    if (isAura(a)) { hint(a.n + ': aura, działa cały czas. ' + (PC ? 'Najedź kursorem' : 'Przytrzymaj') + ', żeby zobaczyć opis.'); return; }
     if (a.aim && GAME.skillReady(a.id)) return;                  // celowaną obsługuje puszczenie palca
     if (!GAME.skill(a.id)) hint(a.n + ': ' + whyNot(a));
     updatePanel();
@@ -2155,7 +2161,7 @@
     rows += setRow('fx', '💥', 'Wstrząsy i błyski', y());
     rows += setRow('draw', '🎰', 'Losowanie przed grą', y());
     var at = y();
-    rows += net() ? setRow('share', '🌍', 'Wysyłaj wyniki do rankingu', at) : '<div class="setrow setnote" style="top:' + at + 'px"><i>🧪</i>Wersja testowa: wyniki zostają w telefonie</div>';
+    rows += net() ? setRow('share', '🌍', 'Wysyłaj wyniki do rankingu', at) : '<div class="setrow setnote" style="top:' + at + 'px"><i>🧪</i>Wersja testowa: wyniki zostają ' + DEV_IN + '</div>';
     rows += '<button class="setrow" data-a="help" style="top:' + y() + 'px"><i>❓</i>Jak grać<em>›</em></button>';
     if (!APP) rows += '<button class="setrow" data-a="full" style="top:' + y() + 'px"><i>⛶</i>Pełny ekran<em>›</em></button>';
     if (DATA.TEST_BUILD) rows += setRow('all', '🧪', 'Test: wszystkie Bastiony otwarte', y());
@@ -2260,7 +2266,7 @@
     if (!net()) rankSrc = 'mine';
     var hot = !!DATA.DIFF[rankTab].hc;
     var html = HEART_FIRE + '<button class="rback" data-a="tomenu">‹ Wstecz</button><div class="rtitle">Ranking</div>' +
-      (net() ? '<button class="rsrc" data-a="rsrc" aria-label="Zmień listę: wszyscy gracze albo ten telefon">' + (rankSrc === 'all' ? (PC ? '🌍 Wszyscy (PC)' : '🌍 Wszyscy') : PC ? '🖥 Mój komputer' : '📱 Mój telefon') + ' ⇄</button>' : '') + '<div class="rsub" id="rstat"></div>';
+      (net() ? '<button class="rsrc" data-a="rsrc" aria-label="Zmień listę: wszyscy gracze albo ten ' + DEV + '">' + (rankSrc === 'all' ? (PC ? '🌍 Wszyscy (PC)' : '🌍 Wszyscy') : PC ? '🖥 Mój komputer' : '📱 Mój telefon') + ' ⇄</button>' : '') + '<div class="rsub" id="rstat"></div>';
     ids.forEach(function (k, i) {
       html += '<button class="rtab' + (k === rankTab ? ' on' : '') + (DATA.DIFF[k].hc ? ' rhc' : '') + '" data-rt="' + k + '" aria-pressed="' + (k === rankTab) + '" style="left:' + (430 + i * 119) + 'px">' + (DATA.DIFF[k].hc ? '☠ <b class="fire">' + DATA.DIFF[k].n + '</b>' : DATA.DIFF[k].n) + '</button>';
     });
@@ -2443,21 +2449,29 @@
     show(html, kind);
   }
   function helpScreen() {
-    plain('<h1>Jak grać</h1><p style="text-align:left">• <b>Budowa:</b> stuknij „Wieże”, potem przeciągnij wieżę z paska na planszę (można też stuknąć wieżę, a potem pole). Na czas stawiania przyciski znikają, żeby nie zasłaniały pól; żeby anulować, puść palec w którymkolwiek rogu ekranu (w trybie „stuknij wieżę, potem pole” wystarczy stuknąć w róg).<br>' +
+    var pc = PC;
+    plain('<h1>Jak grać</h1><p style="text-align:left">' + (pc
+      ? '• <b>Budowa:</b> przeciągnij wieżę z panelu po prawej na planszę. Możesz też ją kliknąć albo wcisnąć klawisz 1–5, a potem kliknąć pole. Anulujesz prawym przyciskiem myszy, klawiszem Esc albo puszczając wieżę nad panelem.<br>' +
+      '• <b>Przestawianie:</b> między falami przeciągnij wieżę na inne pole. Za darmo.<br>• <b>Fala:</b> duży przycisk na dole panelu albo Spacja uruchamia falę. W czasie fali ten sam przycisk i Spacja zatrzymują grę i ją wznawiają. Prędkość ×1, ×2, ×3 zmienisz w panelu albo klawiszem Tab. „Menu” w panelu prowadzi do menu głównego.<br>' +
+      '• <b>Klawisze:</b> 1–5 wieże, Q, W, E umiejętności, Spacja fala i pauza, Tab prędkość, U ulepszenia i S sprzedaż wieży pod kursorem, F pełny ekran. Esc anuluje, a gdy nie ma czego anulować, zatrzymuje grę.<br>' +
+      '• <b>Okno:</b> panel po prawej pojawia się, gdy okno jest szerokie (co najmniej 3:2). W węższym oknie gra ma układ z telefonu.<br>'
+      : '• <b>Budowa:</b> stuknij „Wieże”, potem przeciągnij wieżę z paska na planszę (można też stuknąć wieżę, a potem pole). Na czas stawiania przyciski znikają, żeby nie zasłaniały pól; żeby anulować, puść palec w którymkolwiek rogu ekranu (w trybie „stuknij wieżę, potem pole” wystarczy stuknąć w róg).<br>' +
       '• <b>Przestawianie:</b> między falami przeciągnij wieżę na inne pole. Za darmo.<br>• <b>Przycisk fali:</b> krótkie stuknięcie uruchamia falę. Przytrzymanie przez 0,8 s zatrzymuje grę i pokazuje prędkość i menu.<br>' +
-      (APP ? '• <b>„Wstecz” w telefonie:</b> tylko zatrzymuje grę. Wznawiasz przyciskiem fali, do menu wchodzisz kółkiem „Menu”.<br>• <b>Wyjście:</b> grę zamyka czerwony przycisk w menu głównym albo w menu przycisku fali.<br>' : '') +
+      (APP ? '• <b>„Wstecz” w telefonie:</b> tylko zatrzymuje grę. Wznawiasz przyciskiem fali, do menu wchodzisz kółkiem „Menu”.<br>• <b>Wyjście:</b> grę zamyka czerwony przycisk w menu głównym albo w menu przycisku fali.<br>' : '')) +
       '• <b>Punkty:</b> za pokonanych wrogów z fali i bossów (przywołani przez bossa i powstali z rozpadu nie liczą się). Po każdej odpartej fali dostajesz ' + DATA.SCORE.hp + ' pkt za każde HP Bastionu i ' + DATA.SCORE.time + ' pkt za każdą sekundę przed limitem fali. Limit to czas, w którym wyjdą wszyscy wrogowie i można by przejść całą drogę wolnym marszem. W Hardcore do czasu fali liczą się też pauzy.<br>' +
       '• <b>Punkty za złoto:</b> po każdej odpartej fali dostajesz ' + Math.round(100 * DATA.SCORE.gold.rate) + '% złota, które masz po nagrodzie za falę (najwyżej ' + DATA.SCORE.gold.max + ' pkt za falę), a w Hardcore ' + Math.round(100 * DATA.SCORE.goldHc.rate) + '% bez limitu. Złoto zostaje u Ciebie. Nie liczy się złoto ze sprzedaży wież od końca poprzedniej fali.<br>' +
       '• <b>Limit:</b> miejsc przybywa z falami (3, 4, 5, 6, 7), od fali 15 dochodzi miejsce na bramę. Najwyżej 3 wieże jednego rodzaju.<br>' +
       '• <b>Brama:</b> staje na prostej drodze i zajmuje po jednym polu z obu stron. Atakuje pod łukiem i po 2 kratki drogi przed i za nim.<br>' +
-      '• <b>Umiejętności:</b> Bastion zaczyna bez nich. Za awans (★) wybierasz jedną z 3 kart; możesz mieć najwyżej ' + DATA.ABILITY_SLOTS + ' umiejętności. Aura (∞) działa cały czas, pozostałe włączasz w czasie fali. Przy umiejętności 🎯 stuknij, żeby gra celowała sama, albo od razu przeciągnij ją na planszę; puszczenie w rogu ekranu anuluje. Miejsca umiejętności zamienisz także w trakcie fali: przytrzymaj jedną przez 0,5 s i przeciągnij na drugą. Karty możesz odświeżyć: ' + DATA.CARD_REROLL.free + ' razy za darmo w grze (w Hardcore ' + DATA.CARD_REROLL.hcFree + '), potem za ' + DATA.CARD_REROLL.cost + ' zł i każde następne o ' + DATA.CARD_REROLL.step + ' zł drożej.<br>' +
-      '• <b>Opisy:</b> przytrzymaj wieżę, bramę (na pasku albo na planszy) lub Bastion przez 0,7 s, a umiejętność przez 1 s; wokół palca ładują się wtedy zielone łuki. Opis zamykasz stuknięciem; gra wtedy stoi, a w Hardcore toczy się dalej.<br>' +
-      '• <b>Pola specjalne:</b> stuknij pole, żeby zobaczyć, co daje. Gdy trzymasz budowlę nad polem, widać, jak zmienią się jej liczby.<br>' +
+      '• <b>Umiejętności:</b> Bastion zaczyna bez nich. Za awans (★) wybierasz jedną z 3 kart; możesz mieć najwyżej ' + DATA.ABILITY_SLOTS + ' umiejętności. Aura (∞) działa cały czas, pozostałe włączasz w czasie fali' + (pc ? ' kliknięciem albo klawiszem Q, W, E. Przy umiejętności 🎯 kliknięcie każe grze celować samej, klawisz celuje tam, gdzie stoi kursor, a przeciągnięcie na planszę tam, gdzie ją puścisz; puszczenie nad panelem anuluje.' : '. Przy umiejętności 🎯 stuknij, żeby gra celowała sama, albo od razu przeciągnij ją na planszę; puszczenie w rogu ekranu anuluje.') + ' Miejsca umiejętności zamienisz także w trakcie fali: przytrzymaj jedną przez 0,5 s i przeciągnij na drugą. Karty możesz odświeżyć: ' + DATA.CARD_REROLL.free + ' razy za darmo w grze (w Hardcore ' + DATA.CARD_REROLL.hcFree + '), potem za ' + DATA.CARD_REROLL.cost + ' zł i każde następne o ' + DATA.CARD_REROLL.step + ' zł drożej.<br>' +
+      (pc ? '• <b>Opisy:</b> zatrzymaj kursor na wieży, bramie, Bastionie albo umiejętności (na planszy lub w panelu). Po chwili pokaże się opis; gra idzie wtedy dalej, a opis znika, gdy zjedziesz kursorem.<br>' +
+      '• <b>Pola specjalne:</b> najedź kursorem na pole, żeby zobaczyć, co daje. Gdy trzymasz budowlę nad polem, widać, jak zmienią się jej liczby.<br>'
+        : '• <b>Opisy:</b> przytrzymaj wieżę, bramę (na pasku albo na planszy) lub Bastion przez 0,7 s, a umiejętność przez 1 s; wokół palca ładują się wtedy zielone łuki. Opis zamykasz stuknięciem; gra wtedy stoi, a w Hardcore toczy się dalej.<br>' +
+      '• <b>Pola specjalne:</b> stuknij pole, żeby zobaczyć, co daje. Gdy trzymasz budowlę nad polem, widać, jak zmienią się jej liczby.<br>') +
       '• <b>Samouczek:</b> przełącznik obok „Nowa gra” w menu głównym włącza go na następną grę. W Hardcore go nie ma.<br>' +
-      '• <b>Zgłoś błąd:</b> przycisk po prawej u góry w menu głównym, w menu przycisku fali i po grze. Wyślemy opis (co najmniej ' + BUG_WORDS + ' słowa), wersję gry, rozmiar ekranu i dane o telefonie, a z gry także Bastion, trudność, falę, wieże, umiejętności i numer mapy. Bez nicku i zrzutu ekranu. Bez internetu zgłoszenie poczeka w telefonie.<br>' +
-      '• <b>Ulepszenia:</b> stuknij wieżę. Pierwszy wybór wyznacza ścieżkę. Kolor obramówki to ścieżka: cienka to poziom I, gruba II–III, z poświatą IV.<br>' +
+      '• <b>Zgłoś błąd:</b> przycisk po prawej u góry w menu głównym, ' + (pc ? 'w czasie pauzy' : 'w menu przycisku fali') + ' i po grze. Wyślemy opis (co najmniej ' + BUG_WORDS + ' słowa), wersję gry, rozmiar ekranu i dane o ' + (pc ? 'przeglądarce' : 'telefonie') + ', a z gry także Bastion, trudność, falę, wieże, umiejętności i numer mapy. Bez nicku i zrzutu ekranu. Bez internetu zgłoszenie poczeka ' + DEV_IN + '.<br>' +
+      '• <b>Ulepszenia:</b> ' + (pc ? 'kliknij wieżę albo najedź na nią i wciśnij U' : 'stuknij wieżę') + '. Pierwszy wybór wyznacza ścieżkę. Kolor obramówki to ścieżka: cienka to poziom I, gruba II–III, z poświatą IV.<br>' +
       pathKey() + '• <b>Reakcje:</b> Mróz + Stal (+25% Stali w spowolnionych), Ogień + Trucizna (wybuch), Mróz + Piorun (dodatkowy przeskok). Ogień zdejmuje spowolnienie.<br>' +
-      '• <b>Ranking:</b> o miejscu decydują punkty, przy remisie fala, HP Bastionu i czas. Na liście „Wszyscy” każdy gracz (ten telefon i ten sam nick) ma jeden, najlepszy wynik. Strzałki przy nicku pokazują zmiany od Twojego ostatniego otwarcia rankingu. Lista wymaga internetu, a swoje wyniki wysyłasz tylko za zgodą; zmienisz to w Ustawieniach. „Mój telefon” pokazuje Twoje gry i działa bez internetu.<br>' +
+      '• <b>Ranking:</b> o miejscu decydują punkty, przy remisie fala, HP Bastionu i czas. ' + (pc ? 'Lista „Wszyscy (PC)” zbiera tylko gry z komputerów; każdy gracz (ta przeglądarka i ten sam nick) ma na niej jeden, najlepszy wynik.' : 'Na liście „Wszyscy” każdy gracz (ten telefon i ten sam nick) ma jeden, najlepszy wynik.') + ' Strzałki przy nicku pokazują zmiany od Twojego ostatniego otwarcia rankingu. Lista wymaga internetu, a swoje wyniki wysyłasz tylko za zgodą; zmienisz to w Ustawieniach. „Mój ' + DEV + '” pokazuje Twoje gry i działa bez internetu.<br>' +
       '• <b>Nowe Bastiony:</b> cztery trzeba odblokować punktami. Licznik zbiera punkty ze wszystkich skończonych gier (także przegranych) pomnożone za poziom: Łatwy ×0,5, Normalny ×1, Trudny ×2, Hardcore ×3. Trzy Bastiony wpadają po kolei za sumę, a czwarty za ' + fmt(DATA.UNLOCK.single.at) + ' punktów w jednej grze na Trudnym lub Hardcore. Ranking liczy punkty bez mnożnika.<br>' +
       '• <b>Sąsiedztwo:</b> każda inna ścieżka obok to +8% obrażeń (do +24%).<br>' +
       '• <b>Hardcore:</b> Bastion zaczyna z 1 HP i płonie, dopóki ma 30% HP lub mniej. Wrogowie są mocniejsi, bossowie mają losową odporność, a pokonany boss daje +2 HP (Królewskiej Koronie i Twierdzy-Kuźni +3). Do rankingu liczy się cały czas gry, także pauza; zegar stoi tylko w menu głównym, po wyjściu z gry i gdy przed grą kręci się taśma losowania.</p>' + pathKey() +
@@ -2712,7 +2726,7 @@
     var tall = strip ? 196 : 258;
     endShow('end', at(0, 8, 915, 0, '<h1>' + endTitle() + '</h1><div class="esub" style="margin-top:3px">' + endPlace() + '</div>') +
       at(30, 64, 300, tall + 4, card, 'ecard', 'padding-top:12px' + (record ? ';border-color:#c99a2e' : '')) +
-      at(350, 64, 535, 0, '<div class="etag" style="text-align:left;margin-bottom:4px">ranking w telefonie · ' + done.diffName + '</div>' + rank.html) +
+      at(350, 64, 535, 0, '<div class="etag" style="text-align:left;margin-bottom:4px">ranking ' + DEV_IN + ' · ' + done.diffName + '</div>' + rank.html) +
       strip + endButtons('<button class="stat" data-a="stats">📊 Statystyki</button>'));
     $('box').insertAdjacentHTML('beforeend', bugPill());        // w rogu ekranu, jak w menu głównym
     if (!done.shownAt) done.shownAt = now();
@@ -2901,7 +2915,7 @@
     if (o.desc) html += '<div class="tdesc">' + o.desc + '</div>';
     if (o.ups && o.ups.length) html += '<div class="tups' + (o.ups.length < 2 ? ' one' : '') + '">' + o.ups.map(function (u) { return '<div class="tup" style="--c:' + (u[3] || o.col || '#7a95b0') + '"><u>' + u[0] + '</u><span><b>' + u[1] + '.</b> ' + u[2] + '</span></div>'; }).join('') + '</div>';
     if (o.notes && o.notes.length) html += '<div class="tnotes">' + o.notes.join(' · ') + '</div>';
-    html += '</div><div class="tstate">' + (s.hc ? '☠ Gra trwa dalej' : '⏸ Gra wstrzymana') + ' · stuknij, aby zamknąć</div>';
+    html += '</div><div class="tstate">' + (s.hc ? '☠ Gra trwa dalej' : '⏸ Gra wstrzymana') + ' · ' + (PC ? 'kliknij' : 'stuknij') + ', aby zamknąć</div>';
     if (s.hc) for (var i = 0; i < 16; i++) {
       var z = 3 + (i * 7 % 4);
       html += '<i class="tspark" style="left:' + ((i * 167) % Math.round(L.w - 10)) + 'px;top:' + (L.h - 112 + (i * 53) % 105) + 'px;width:' + z + 'px;height:' + z + 'px;--dx:' + ((i * 29) % 40 - 20) + 'px;animation-delay:-' + (i * 0.13).toFixed(2) + 's"></i>';
@@ -2941,7 +2955,9 @@
     if (a.cd) stats.push(['Odnawia się', secs(Math.round(GAME.skillCd(a.id) * 10) / 10)]);
     if (isAura(a)) notes.push('Działa cały czas, nie trzeba jej włączać');
     else notes.push('Działa tylko w czasie fali');
-    if (a.aim) notes.push('Stuknij: gra celuje sama', 'Przeciągnij: celujesz', 'Róg ekranu: anuluj');
+    if (a.aim && pcShown) notes.push('Kliknij: gra celuje sama', 'Przeciągnij albo klawisz ' + PC_KEYS[i] + ': celujesz kursorem', 'Prawy przycisk myszy albo Esc: anuluj');
+    else if (a.aim) notes.push('Stuknij: gra celuje sama', 'Przeciągnij: celujesz', 'Róg ekranu: anuluj');
+    else if (pcShown && !isAura(a)) notes.push('Klawisz ' + PC_KEYS[i]);
     if (S().abil.length > 1) notes.push('Przytrzymaj 0,5 s i przeciągnij: zamiana miejsc');
     return { kind: 'skill', at: elementAt(el, 30), icon: neon(typeCol(a), a.ico), col: typeCol(a), title: a.n,
       sub: DATA.SKILL_TYPES[a.type].n + (isAura(a) ? ' · działa stale' : ' · na przycisk'), stats: stats, desc: a.d, ups: [], notes: notes };
@@ -3219,7 +3235,6 @@
   }
   function pendingTour(s) {
     if (s.hc) return tut.hc ? null : 'hcwarn';
-    if (pcShown) return null;                    // mapa opisów pokazuje przyciski z telefonu; w trybie PC podpowiadają skróty na panelu i opisy po najechaniu
     if (!tut.on) return null;
     if (!tut.basic) return tourGame ? 'basic' : null;
     if (!tut.tower && s.towers.length) return 'tower';
@@ -3230,7 +3245,7 @@
   function checkTour() {
     var s = S();
     if (tour) { if (!s || modal || s.result) closeTour(); return; }
-    var free = s && !modal && !s.result && !sel && !isOpen() && w2.state === 'idle' && !isPlacing() && !tip && !drag && !aim && !press && !POLA.aktywna();
+    var free = s && !modal && !s.result && !sel && !isOpen() && w2.state === 'idle' && !isPlacing() && !(tip && !tip.hover) && !drag && !aim && !press && !POLA.aktywna();
     var kind = free ? pendingTour(s) : null;
     if (!kind) { tourDue = null; return; }
     if (!tourDue || tourDue.kind !== kind) { tourDue = { kind: kind, at: now() + (kind === 'tower' ? 0.6 : 0.25) }; return; }
@@ -3238,6 +3253,7 @@
   }
   function openTour(kind) {
     tourDue = null; holdCancel(); sortEnd(); setDrawer(false); fieldPop = null; burst = null;
+    hoverSet(null); if (tip) closeTip();          // opis po najechaniu (tryb PC) nie zostaje pod samouczkiem
     $('hint').className = '';
     updatePanel();
     tour = { kind: kind, since: now() };
@@ -3251,6 +3267,20 @@
     tour = null;
     $('tour').className = '';
     $('tour').innerHTML = '';
+    pcTut(null);
+  }
+  /* Tryb PC: wieże, umiejętności i przycisk fali są w panelu poza sceną. Strzałka dochodzi wtedy do prawej krawędzi sceny
+     na ich wysokości (panelAim), a panel przygasa i zostawia jasną tylko wskazaną część (pcTut). */
+  var PC_TUT = { basic: ['pct', 'pcspd', 'pcgo'], skill: ['pcs'], tower: [] };
+  function pcTut(kind) {
+    var el = $('pcp'), on = pcShown && kind && PC_TUT[kind];
+    [].forEach.call(el.querySelectorAll('[data-tut]'), function (n) { n.removeAttribute('data-tut'); });
+    el.classList.toggle('tut', !!on);
+    if (on) on.forEach(function (id) { if ($(id)) $(id).setAttribute('data-tut', '1'); });
+  }
+  function panelAim(first, last) {
+    var a = stageBox($(first)), b = stageBox($(last || first)), y = clamp(a.y, 4, L.h - 40);
+    return { x: L.w - 15, y: y, w: 9, h: clamp(b.y + b.h, y + 32, L.h - 4) - y };
   }
   function stageBox(el) {
     var r = el.getBoundingClientRect(), a = toStage(r.left, r.top), b = toStage(r.right, r.bottom);
@@ -3270,20 +3300,28 @@
         var q = [sx(p[0]) - 42, sy(p[1]) - 68, sx(p[0]) + 42, sy(p[1]) + 38];
         box = box ? [Math.min(box[0], q[0]), Math.min(box[1], q[1]), Math.max(box[2], q[2]), Math.max(box[3], q[3])] : q;
       });
-      return [{ id: 'tower', title: 'Wieże i brama', text: 'liczby i ulepszenia', holes: [boardHole(box[0], box[1], box[2], box[3])] }];
+      return [{ id: 'tower', title: 'Wieże i brama', text: pcShown ? 'kliknij: ulepszenia<br>U ulepsz · S sprzedaj' : 'liczby i ulepszenia', holes: [boardHole(box[0], box[1], box[2], box[3])] }];
     }
+    if (kind === 'skill' && pcShown) return [{ id: 'skill', title: 'Umiejętności', text: 'kliknij albo Q, W, E<br>przeciągnij na inną: zamiana', holes: [], aim: [panelAim('pcs')] }];
     if (kind === 'skill') {
       var first = stageBox($('sk-0')), last = stageBox($('sk-' + (DATA.ABILITY_SLOTS - 1))), x = Math.max(2, first.x - 6);
       return [{ id: 'skill', title: 'Umiejętności', text: 'co robią<br>0,5 s i przeciągnij: zamiana', holes: [{ x: x, y: first.y - 6, w: first.x + first.w + 6 - x, h: last.y + last.h - first.y + 12 }] }];
     }
-    var go = stageBox($('go')), tw = stageBox($('twbtn')), m = castleMid();
+    var m = castleMid(), items;
     var fields = fieldPair().map(function (a) { return circleHole(L.bx + sx(a[0]) * L.k, L.by + sy(a[1]) * L.k, 50 * L.k); });
-    var items = [
-      { id: 'go', title: 'Przycisk fali', text: 'pauza i menu', holes: [circleHole(go.x + go.w / 2, go.y + go.h / 2, go.w / 2 + 3)] },
-      { id: 'towers', title: 'Pasek wież', text: 'po otwarciu: cena i liczby', holes: [circleHole(tw.x + tw.w / 2, tw.y + tw.h / 2, tw.w / 2 + 3)] },
-      { id: 'castle', title: 'Bastion', text: 'HP, poziom, cechy', holes: [boardHole(m.x - 86, m.y - 92, m.x + 86, m.y + 84)] }
+    if (pcShown) items = [
+      { id: 'towers', title: 'Wieże', text: 'przeciągnij na planszę<br>albo klawisze 1–5 i klik w pole', holes: [], aim: [panelAim('pct')] },
+      { id: 'go', title: 'Fala i prędkość', text: 'Spacja: start i pauza<br>Tab: prędkość', holes: [], aim: [panelAim('pcspd', 'pcgo')] }
     ];
-    if (fields.length) items.push({ id: 'field', title: 'Pole specjalne i przeszkoda', text: 'wystarczy stuknąć', holes: fields, fork: fields.length === 2 });
+    else {
+      var go = stageBox($('go')), tw = stageBox($('twbtn'));
+      items = [
+        { id: 'go', title: 'Przycisk fali', text: 'pauza i menu', holes: [circleHole(go.x + go.w / 2, go.y + go.h / 2, go.w / 2 + 3)] },
+        { id: 'towers', title: 'Pasek wież', text: 'po otwarciu: cena i liczby', holes: [circleHole(tw.x + tw.w / 2, tw.y + tw.h / 2, tw.w / 2 + 3)] }
+      ];
+    }
+    items.push({ id: 'castle', title: 'Bastion', text: 'HP, poziom, cechy', holes: [boardHole(m.x - 86, m.y - 92, m.x + 86, m.y + 84)] });
+    if (fields.length) items.push({ id: 'field', title: 'Pole specjalne i przeszkoda', text: pcShown ? 'wystarczy najechać' : 'wystarczy stuknąć', holes: fields, fork: fields.length === 2 });
     return items;
   }
   /* para do samouczka: pole z premią i przeszkoda (głaz) leżące najbliżej siebie; przy remisie ta bliżej lewej części mapy */
@@ -3406,11 +3444,12 @@
     if (tour.kind === 'hcwarn') renderWarn(el); else renderMap(el, tour.kind);
   }
   function renderMap(el, kind) {
-    var items = tourItems(kind), holes = [];
-    items.forEach(function (it) { holes = holes.concat(it.holes); });
-    el.innerHTML = '<div class="ttitle">Przytrzymaj, żeby zobaczyć</div>' + items.map(function (it) { return '<div class="ttag" data-for="' + it.id + '"><b>' + it.title + '</b>' + it.text + '</div>'; }).join('') +
+    var items = tourItems(kind), holes = [], aims = [];
+    items.forEach(function (it) { holes = holes.concat(it.holes); if (it.aim) aims = aims.concat(it.aim); });
+    pcTut(kind);
+    el.innerHTML = '<div class="ttitle">' + (pcShown ? 'Najedź kursorem, żeby zobaczyć opis' : 'Przytrzymaj, żeby zobaczyć') + '</div>' + items.map(function (it) { return '<div class="ttag" data-for="' + it.id + '"><b>' + it.title + '</b>' + it.text + '</div>'; }).join('') +
       '<button class="tok" data-t="ok">' + (kind === 'basic' ? 'Zaczynam' : 'Rozumiem') + '</button>';
-    var title = el.querySelector('.ttitle'), button = el.querySelector('.tok'), taken = holes.slice();
+    var title = el.querySelector('.ttitle'), button = el.querySelector('.tok'), taken = holes.concat(aims);
     /* tytuł u góry, przycisk u dołu; odsuwają się w bok, gdy trafiłyby w podświetloną rzecz */
     [[title, [10, 44, 78]], [button, [L.h - button.offsetHeight - 12, L.h - button.offsetHeight - 52, L.h - button.offsetHeight - 92]]].forEach(function (pair) {
       var node = pair[0], w = node.offsetWidth, h = node.offsetHeight, best = null;
@@ -3427,7 +3466,7 @@
     var arrows = '';
     items.forEach(function (it) {
       var tag = el.querySelector('.ttag[data-for="' + it.id + '"]'), w = tag.offsetWidth, h = tag.offsetHeight;
-      var fork = it.fork ? placeFork(it.holes, w, h, taken) : null, spot = fork || placeTag(it.holes, w, h, taken, taken);
+      var fork = it.fork ? placeFork(it.holes, w, h, taken) : null, spot = fork || placeTag(it.aim || it.holes, w, h, taken, taken);
       tag.style.left = spot.rect.x + 'px'; tag.style.top = spot.rect.y + 'px';
       taken.push(spot.rect);
       if (fork) arrows += forkArrows(spot.rect, fork.side, it.holes);
@@ -3476,7 +3515,7 @@
     return d;
   }
   function bugChips(d) {
-    var list = ['wersja gry', 'rozmiar ekranu', 'telefon i przeglądarka'], g = d.play, s = S();
+    var list = ['wersja gry', 'rozmiar ekranu', DEV + ' i przeglądarka'], g = d.play, s = S();
     if (g) list.push(s.f.n + ' · ' + DATA.DIFF[g.diff].n, 'fala ' + g.wave, 'wieże (' + g.towers.length + ')', 'umiejętności (' + g.abil.length + ')', 'numer mapy ' + g.seed + ' (motyw i wrogowie)');
     return list;
   }
@@ -3546,8 +3585,8 @@
     bugToast('📨', 'Wysyłam…', 'Chwila.', true, 20000);
     ONLINE.flushBugs().then(function (r) {
       if (r.sent.indexOf(record.id) >= 0) bugToast('✅', 'Wysłane. Dziękujemy!', 'Zgłoszenie dotarło do autora gry.', false);
-      else if (r.error === 'offline') bugToast('📶', 'Brak internetu', 'Zgłoszenie czeka w telefonie i wyśle się samo.', true, 4500);
-      else bugToast('⏳', 'Zgłoszenie czeka w telefonie', 'Wyśle się samo, gdy serwer będzie gotowy.', true, 4500);
+      else if (r.error === 'offline') bugToast('📶', 'Brak internetu', 'Zgłoszenie czeka ' + DEV_IN + ' i wyśle się samo.', true, 4500);
+      else bugToast('⏳', 'Zgłoszenie czeka ' + DEV_IN, 'Wyśle się samo, gdy serwer będzie gotowy.', true, 4500);
     });
   }
   $('bugform').addEventListener('click', function (ev) {
@@ -3672,7 +3711,7 @@
       } else {
         var why = GAME.buildState(d.type);
         if (why) { hint(why + ' · ' + typeInfo(d.type), 3200); buildType = null; }
-        else { setDrawer(false); buildType = d.type; hover = null; hint(typeInfo(d.type) + '. Stuknij pole albo przeciągnij.', 3000); }
+        else { setDrawer(false); buildType = d.type; hover = null; hint(typeInfo(d.type) + '. ' + (PC ? 'Kliknij' : 'Stuknij') + ' pole albo przeciągnij.', 3000); }
       }
     } else if (d.tower) {
       if (d.moved) {
@@ -3700,14 +3739,23 @@
         else if (modal === 'main') askNew(false);
         else if (modal === 'help') settingsScreen();
         else if (modal === 'menu' || modal === 'settings' || modal === 'authors' || modal === 'rank') mainMenu();
+      } else if (PC && modal === 'start' && (ev.key === 'Enter' || ev.key === ' ')) {       // okno przed grą: jak klik w „Do boju”
+        ev.preventDefault();
+        var fight = $('box').querySelector('[data-a="close"]');
+        if (fight) fight.click();
       }
       return;
     }
     if (!S()) return;
-    if (tour) { if (ev.key === 'Escape' || ev.key === 'Enter') { ev.preventDefault(); closeTour(true); } return; }
+    if (POLA.aktywna()) {              // meteory: zwykły klawisz tylko je pomija; skróty przeglądarki (F5, F11, Ctrl+…) działają dalej
+      if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && (ev.key.length === 1 || ev.key === 'Enter' || ev.key === 'Escape')) { ev.preventDefault(); fallSkip(); }
+      return;
+    }
+    if (tour) { if ((ev.key === 'Escape' || ev.key === 'Enter' || (PC && ev.key === ' ')) && now() - tour.since >= TOUR_GUARD) { ev.preventDefault(); closeTour(true); updatePanel(); } return; }
     if (tip && tip.hover) closeTip();
     if (tip) { if (ev.key === 'Escape') closeTip(); return; }
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === 'Escape' && pcCancel()) return;
     if (pcShown && ev.key !== 'Escape' && pcKey(ev)) { updatePanel(); return; }
     if (ev.key === 'Escape') {
       if (sel) closeU5(); else if (drawerOpen) setDrawer(false); else if (buildType) { buildType = null; hover = null; } else if (isOpen()) setW2('idle'); else openMenu();
@@ -3717,7 +3765,7 @@
     else { var n = parseInt(ev.key, 10); if (n >= 1 && n <= 5) { var type = types()[n - 1], why = GAME.buildState(type); if (why) hint(why); else buildType = type; } }
     updatePanel();
   });
-  document.addEventListener('contextmenu', function (ev) { if (ev.target && ev.target.id === 'bugtext') return; ev.preventDefault(); buildType = null; hover = null; });   // w polu opisu działa „wklej”
+  document.addEventListener('contextmenu', function (ev) { if (ev.target && ev.target.id === 'bugtext') return; ev.preventDefault(); if (!pcCancel()) { buildType = null; hover = null; } });   // w polu opisu działa „wklej”
   window.addEventListener('resize', layout);
   /* Aplikacja schodzi w tło: zapisz, wstrzymaj grę i dźwięk. */
   function appPause() {
@@ -3754,6 +3802,7 @@
     /* gra stoi, gdy otwarte jest okno, menu przycisku fali albo panel wieży */
     if (tip && (modal || !s || s.result || sel)) closeTip();
     if (PC && pcWanted(window.innerWidth, window.innerHeight) !== pcShown) layout();          // panel PC pojawia się z grą i znika w menu oraz po grze
+    if (PC) document.body.classList.toggle('pcm', inMenu());            // w menu na komputerze nie prześwitują przyciski z telefonu
     if (PC && s && !ground && !inMenu()) { buildGround(); baseDirty = true; }
     if (s && !modal && !s.result && !isOpen() && !sel && !tour && !(tip && !tip.hover && !s.hc)) {      // opis wieży zatrzymuje grę, ale nie w Hardcore
       var left = dt * speed;
@@ -3930,10 +3979,20 @@
     else if (isCastleCell(cell.c, cell.r) || isCastleCell(cell.c, cell.r + 1)) { hoverField(null); hoverSet('castle', castleTip); }
     else { hoverSet(null); hoverField(S().fields[cell.c + ',' + cell.r] ? cell : null); }
   }
+  $('pcp').addEventListener('pointerdown', function (ev) { if (fallSkip()) { ev.stopPropagation(); ev.preventDefault(); ghostUntil = now() + 0.45; } }, true);
   cv.addEventListener('pointermove', pcBoardHover);
   cv.addEventListener('pointerleave', function () { hoverSet(null); hoverField(null); });
   document.addEventListener('pointermove', function (ev) { if (ev.pointerType === 'mouse') mouse = { x: ev.clientX, y: ev.clientY }; });
   document.addEventListener('pointerdown', function () { if (tip && tip.hover) closeTip(); }, true);
+  /* prawy przycisk myszy i Esc w trakcie przeciągania: wieża wraca, umiejętność nie strzela; true = było co anulować */
+  function pcCancel() {
+    if (!PC || (!(aim && aim.moved) && !(drag && drag.moved) && !sort)) return false;
+    aim = null; drag = null; hover = null; buildType = null; sortEnd();
+    ghostUntil = now() + 0.3;
+    SFX.buzz('cancel');
+    updatePlacing(); updatePanel();
+    return true;
+  }
   /* umiejętność z klawiatury: celowana trafia tam, gdzie stoi kursor (poza planszą gra celuje sama) */
   function pcCast(i) {
     var a = slotAbility(i);
