@@ -158,3 +158,25 @@ SPEC['horde'] = dict(
     prawy=dict(typ='bruzdy', plot=None, zloto=True),
     ozdoby=['wiatrak', 'las', 'chata', 'drzewa', 'woz'], przeszkoda='glaz', szachownica=(0.948, 1.012),
 )
+
+# Kompania Moro: Poligon (okop z drewnianym mostem zamiast rzeki, zwir z linia po prawej; czesci w katalogu 'poligon', zrodla: mapy-nowy-styl/zrodla/teren.py)
+SPEC['moro'] = dict(
+    frakcja='moro', motyw_gry='moro', nazwa='Poligon', katalog='poligon',
+    tlo=dict(),
+    droga=dict(tint='ffffff', desat=0.95, rant='6a5434', rant_a=0.55, linie=None, krawedz_swiecenie=None),
+    kamien='kamien', kamien_skala=1.0, kepka='kepka', odstep=17.0, kepki_p=0.5, kepki_pierwsze=0,
+    lewy=dict(typ='rzeka', brzeg='4a3a28', woda=('120c08', '3a2c1e'), fala='4a3a28', piana='5e4c36', swiecenie=False, most='deski', szer=36),
+    prawy=dict(typ='kafel', kafel='droga', tint='c8b890', jas=0.92, linia='d8c24a', plot='plot'),
+    ozdoby=['wartownia', 'ognisko', 'namiot', 'maszt', 'skladzik'], przeszkoda='przeszkoda', szachownica=(0.95, 1.01),
+)
+
+# Ucieczka z zoo: Park zoo (fosa z rzesa i drewnianym mostem, piaszczysty wybieg po prawej; czesci w katalogu 'zoo')
+SPEC['zoo'] = dict(
+    frakcja='zoo', motyw_gry='zoo', nazwa='Park zoo', katalog='zoo',
+    tlo=dict(),
+    droga=dict(tint='ffffff', desat=0.95, rant='4e3820', rant_a=0.58, linie=None, krawedz_swiecenie=None),
+    kamien='kamien', kamien_skala=1.0, kepka='kepka', odstep=13.0, kepki_p=0.55, kepki_pierwsze=0,
+    lewy=dict(typ='rzeka', brzeg='b49a62', woda=('1a6f86', '4ec0c4'), fala='d4f4f4', piana='f2ffff', swiecenie=False, most='deski', szer=40),
+    prawy=dict(typ='kafel', kafel='droga', tint='ffffe6', jas=0.94, linia=None, plot='plot'),
+    ozdoby=['brama', 'palmy', 'kiosk', 'klatka', 'tablica'], przeszkoda='przeszkoda', szachownica=(0.95, 1.01),
+)

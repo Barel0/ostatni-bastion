@@ -79,8 +79,8 @@ for (const f of NEW) {
   global.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
   const MAPY2 = new Function(fs.readFileSync(path.join(__dirname, '..', 'demo', 'mapy2.js'), 'utf8') + '\nreturn MAPY2')();
   const specIds = Object.keys(M2.m2.spec);
-  ok(specIds.length === 13, 'mapy2: opis 13 map (' + specIds.length + ')');
-  ok(DATA.THEMES.filter(t => !specIds.includes(t.id)).map(t => t.id).sort().join() === 'furniture,haunted', 'mapy2: poza opisem tylko wycofane mapy');
+  ok(specIds.length === 15, 'mapy2: opis 15 map (' + specIds.length + ')');
+  ok(DATA.THEMES.filter(t => !specIds.includes(t.id)).map(t => t.id).sort().join() === '', 'mapy2: każda mapa gry ma opis');
   const synth = n => { const d = new Uint8ClampedArray(n * n * 4); for (let i = 0; i < d.length; i++) d[i] = i % 4 === 3 ? 255 : 60 + ((i * 2654435761) >>> 24) % 120; return { n, d, lv: {} }; };
   for (const id of specIds) {
     const sp = M2.m2.spec[id], th = DATA.THEMES.find(t => t.id === id);
@@ -234,12 +234,12 @@ if (has('screens')) {
   ok(e.shortT > 0 && !GAME.jammed(t), 'piorun robi zwarcie i zakłócenie znika, shortT=' + e.shortT);
 }
 
-// ---------- Meblowy bunt: barykada ----------
-if (has('furniture')) {
-  const T = info('furniture');
-  arena('furniture');
+// ---------- Kompania Moro (dawniej Meblowy bunt): osłona z wraku ----------
+if (has('moro')) {
+  const T = info('moro');
+  arena('moro');
   const w = unit(2, 8, Object.assign({ spd: 0 }, doomed)); run(0.1);
-  ok(S().wrecks.length === 1 && w.dead, 'Meble: opancerzony zostawia wrak');
+  ok(S().wrecks.length === 1 && w.dead, 'Moro: opancerzony zostawia wrak');
   const behind = unit(0, 7.3, { hp: 1e6, max: 1e6, spd: 0 }), ahead = unit(0, 8.7, { hp: 1e6, max: 1e6, spd: 0 });
   const t = tower('archer', 8, 1);
 
@@ -253,7 +253,7 @@ if (has('furniture')) {
   S().wrecks.forEach(x => { x.t = T.time; }); S().enemies = [unit(0, 3, { spd: 0, hp: 1e6, max: 1e6 })];
   run(T.time + 0.1);
   ok(!S().wrecks.length, 'wrak znika');
-  arena('furniture');
+  arena('moro');
   unit(0, 8, Object.assign({}, doomed)); run(0.1);
   ok(!S().wrecks.length, 'zwykły wróg nie zostawia wraku');
 }
@@ -303,17 +303,17 @@ if (has('wildwood')) {
   ok(anvil(0) > 0 && Math.abs(anvil(5) - anvil(0)) < 0.01, 'umiejętność omija pancerz zakorzenionego');
 }
 
-// ---------- Nawiedzone rzeczy: przeskok ducha ----------
-if (has('haunted')) {
-  const T = info('haunted');
-  arena('haunted');
+// ---------- Ucieczka z zoo (dawniej Nawiedzone rzeczy): przekazanie siły ----------
+if (has('zoo')) {
+  const T = info('zoo');
+  arena('zoo');
   const a = unit(0, 6, Object.assign({ max: 800, spd: 0 }, doomed)), b = unit(0, 6.8, { max: 1000, hp: 700, spd: 0 }), far = unit(0, 12, { spd: 0 });
   run(0.1);
   ok(a.dead && Math.abs(b.max - (1000 + 800 * T.share)) < 1 && Math.abs(b.hp - (700 + 800 * T.share)) < 1 && b.ghosts === 1, 'duch wchodzi w sąsiada: ' + b.max + ' ' + b.hp);
   ok(far.max === 1000 && !far.ghosts, 'za daleki nie dostaje ducha');
   for (let i = 0; i < 3; i++) { unit(0, 6.9, Object.assign({ spd: 0 }, doomed)); run(0.1); }
   ok(b.ghosts === T.max, 'najwyżej ' + T.max + ' duchy na jednego, jest ' + b.ghosts);
-  arena('haunted');
+  arena('zoo');
   const boss = unit(0, 6.5, { boss: 'slow', cls: 'boss', spd: 0 });
   unit(0, 6, Object.assign({}, doomed)); run(0.1);
   ok(!boss.ghosts, 'boss nie przyjmuje duchów');
