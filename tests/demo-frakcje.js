@@ -60,8 +60,8 @@ function killByCastle(n, extra) {
     ok(e.dead, 'wróg ginie od strzału zamku');
   }
 }
-start('citadel'); S().wave = 1; S().hp = 10; killByCastle(39); ok(S().hp === 10, 'dusze: po 39 jeszcze nic'); killByCastle(1); ok(S().hp === 11, 'dusze: 40. pokonany daje +1 HP, jest ' + S().hp);
-start('citadel', 'hardcore'); S().wave = 1; S().hp = 1; killByCastle(99); ok(S().hp === 1, 'Hardcore: po 99 nic'); killByCastle(1); ok(S().hp === 2, 'Hardcore: 100. daje +1 HP');
+start('citadel'); S().wave = 1; S().hp = 10; killByCastle(79); ok(S().hp === 10, 'dusze: po 79 jeszcze nic'); killByCastle(1); ok(S().hp === 11, 'dusze: 80. pokonany daje +1 HP, jest ' + S().hp);
+start('citadel', 'hardcore'); S().wave = 1; S().hp = 1; killByCastle(199); ok(S().hp === 1, 'Hardcore: po 199 nic'); killByCastle(1); ok(S().hp === 2, 'Hardcore: 200. daje +1 HP');
 for (const [id, want] of [['crown', 4], ['forge', 4], ['order', 3]]) {
   start(id, 'hardcore'); S().wave = 1; S().hp = 1; killByCastle(1, { boss: 'slow', cls: 'boss' });
   ok(S().hp === want, id + ': HP po bossie w Hardcore ma być ' + want + ', jest ' + S().hp);

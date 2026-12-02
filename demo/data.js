@@ -45,13 +45,13 @@ var DATA = (function () {
         info: 'Co 0,5 s pioruny ranią wszystkich w strefie (co najmniej 3 uderzenia). Spowolnieni dostają 2 razy więcej; ogień zdejmuje spowolnienie.',
         tick: 0.5, dmg: 88, shots: 3, all: true,
         m: [['judge', 'Sąd', 'Dobija wrogów poniżej 12% HP.'], ['thunder', 'Grom', 'Co 4. puls ogłusza na 0,4 s (bossów na 0,15 s).']] } },
-    { id: 'citadel', n: 'Czarna Cytadela', short: 'Cytadela', col: '#43c98f', tw: ['forge', 'lookout', 'windmill', 'tavern'], trait: 'co 40 pokonanych +1 HP Bastionu (w Hardcore co 100), 10% mniej złota',
+    { id: 'citadel', n: 'Czarna Cytadela', short: 'Cytadela', col: '#43c98f', tw: ['forge', 'lookout', 'windmill', 'tavern'], trait: 'co 80 pokonanych +1 HP Bastionu (w Hardcore co 200), 10% mniej złota',
       tn: { forge: 'Kowadło kości', lookout: 'Oko nekromanty', windmill: 'Wir kos', tavern: 'Kocioł zarazy' },
-      mods: { gold: 0.9 }, hp: 0, soul: { n: 40, hc: 100 },
+      mods: { gold: 0.9 }, hp: 0, soul: { n: 80, hc: 200 },
       leg: { n: 'Brama Umarłych', kind: 'poison', atk: 'necro', gate: true, range: 2.5, d: 'klątwa; polegli wstają jako kościani słudzy',
-        info: 'Co 0,5 s klątwa rani wszystkich w strefie (co najmniej 3 uderzenia). Co 4. pokonany w strefie wstaje jako kościany sługa: idzie drogą pod prąd i uderza do 3 wrogów.',
-        tick: 0.5, dmg: 140, shots: 3, all: true, every: 4, minion: 760, hits: 3, march: 5,
-        m: [['legion', 'Legion', 'Sługa wstaje z co 2. pokonanego w strefie.'], ['knight', 'Kościany rycerz', 'Sługa bije 2 razy mocniej i uderza do 6 wrogów.']] } },
+        info: 'Co 0,5 s klątwa rani wszystkich w strefie (co najmniej 3 uderzenia). Co 8. pokonany w strefie wstaje jako kościany sługa: idzie drogą pod prąd i uderza do 3 wrogów.',
+        tick: 0.5, dmg: 140, shots: 3, all: true, every: 8, legion: 4, minion: 760, hits: 3, march: 5,
+        m: [['legion', 'Legion', 'Sługa wstaje z co 4. pokonanego w strefie.'], ['knight', 'Kościany rycerz', 'Sługa bije 2 razy mocniej i uderza do 6 wrogów.']] } },
     { id: 'academy', n: 'Bastion Akademii', short: 'Akademia', col: '#a56bea', tw: ['archer', 'windmill', 'lookout', 'trebuchet'], trait: '3 punkty ulepszeń więcej, wieże 10% droższe',
       tn: { archer: 'Wieża kryształowych strzał', windmill: 'Astrolabium', lookout: 'Luneta astronoma', trebuchet: 'Katapulta meteorów' },
       mods: { cost: 1.1 }, hp: 0, extraPts: [3, 8, 13],
@@ -301,12 +301,12 @@ var DATA = (function () {
     steel: {
       r: { n: 'Snajper', max: 0.30, txt: 'do +{a}% obrażeń im dalej cel', a: 30 },
       t: { n: 'Rozpęd', step: 0.04, max: 0.20, txt: '+{a}% za kolejny cios w ten sam cel, najwyżej +{b}%', a: 4, b: 20 },
-      g: { n: 'Łupy', gold: 2, cap: 12, txt: '+{a} zł za dobitego wroga, najwyżej {b} zł na falę', a: 2, b: 12 }
+      g: { n: 'Łupy', gold: 1, cap: 12, txt: '+{a} zł za dobitego wroga, najwyżej {b} zł na falę', a: 1, b: 12 }
     },
     fire: {
       r: { n: 'Ogień z góry', first: 0.6, txt: 'pierwsze podpalenie wroga pali o {a}% mocniej', a: 60 },
       t: { n: 'Miech', step: 0.10, max: 0.40, txt: '+{a}% palenia za kolejne trafienie, najwyżej +{b}%', a: 10, b: 40 },
-      g: { n: 'Wytop', gold: 6, cap: 18, txt: '+{a} zł za płonącego opancerzonego lub tarczownika, najwyżej {b} zł na falę', a: 6, b: 18 }
+      g: { n: 'Wytop', gold: 3, cap: 18, txt: '+{a} zł za płonącego opancerzonego lub tarczownika, najwyżej {b} zł na falę', a: 3, b: 18 }
     },
     frost: {
       r: { n: 'Długa zima', dur: 0.5, txt: 'spowolnienie trwa o {a}% dłużej', a: 50 },
@@ -321,15 +321,15 @@ var DATA = (function () {
     poison: {
       r: { n: 'Opary', share: 0.4, range: 1, txt: 'zatruwa też najbliższego wroga na {a}% siły', a: 40 },
       t: { n: 'Dawka', step: 0.05, max: 0.25, txt: '+{a}% trucizny za kolejne trafienie, najwyżej +{b}%', a: 5, b: 25 },
-      g: { n: 'Alchemia', every: 5, gold: 4, cap: 12, txt: 'co 5. pokonany zatruty wróg +{a} zł, najwyżej {b} zł na falę', a: 4, b: 12 }
+      g: { n: 'Alchemia', every: 10, gold: 4, cap: 12, txt: 'co 10. pokonany zatruty wróg +{a} zł, najwyżej {b} zł na falę', a: 4, b: 12 }
     }
   };
 
   var DIFF = {
     easy: { n: 'Łatwy', hp: 1.25, gold: 360 },
     normal: { n: 'Normalny', hp: 1.75, gold: 330 },
-    hard: { n: 'Trudny', hp: 2.08, gold: 320 },
-    hardcore: { n: 'Hardcore', hp: 1.76, gold: 330, hc: true }
+    hard: { n: 'Trudny', hp: 2.32, gold: 320 },
+    hardcore: { n: 'Hardcore', hp: 1.85, gold: 330, hc: true }
   };
   /* Wzmocnienia wrogów w Hardcore (zamek zaczyna z 1 HP; +2 HP po pokonaniu bossa). */
   var HARDCORE = {
@@ -350,11 +350,16 @@ var DATA = (function () {
     single: { castle: 'order', at: 28000, diffs: ['hard', 'hardcore'] }
   };
   var WAVES = 20;
+  /* Liczebność fal (prośba użytkownika 2026-12-02: fale 2 razy liczniejsze). n = ile razy więcej zwykłych wrogów niż w podstawowym
+     przepisie fali (bossów nie dotyczy), gap = mnożnik odstępów między nimi, hp = mnożnik HP jednego wroga. Złoto, punkty i doświadczenie
+     za sztukę dzielą się przez n, więc suma za falę zostaje taka sama. Liczniki „co n pokonanych” (dusze Cytadeli 80/200, Brama Umarłych
+     co 8. i co 4. z Legionem, premie Łupy 1 zł, Wytop 3 zł, Alchemia co 10.) są już przeliczone w danych na fale 2 razy liczniejsze. */
+  var CROWD = { n: 2, gap: 0.6, hp: 0.67 };
   /* odblokowania: numer fali, przed którą budujesz */
   function typesAt(w) { return w >= 15 ? 5 : w >= 6 ? 4 : w >= 3 ? 3 : 2; }
   function slotsAt(w) { return w >= 15 ? 7 : w >= 10 ? 6 : w >= 6 ? 5 : w >= 3 ? 4 : 3; } /* zwykłe wieże; od fali 15 dochodzi osobne miejsce legendy */
 
   return { TOWERS: TOWERS, FACTIONS: FACTIONS, SKILL_TYPES: SKILL_TYPES, ABILITIES: ABILITIES, ABILITY_SLOTS: ABILITY_SLOTS, CASTLE_CARDS: CASTLE_CARDS, CARD_REROLL: CARD_REROLL, TEST_BUILD: TEST_BUILD, VERSION: VERSION, LEGEND_COST: LEGEND_COST, PATHS: PATHS, PATH_IDS: PATH_IDS, LEVEL_DMG: LEVEL_DMG, UNITS: UNITS, BOSSES: BOSSES,
-    ENEMY_FACTIONS: ENEMY_FACTIONS, HARDCORE: HARDCORE, SCORE: SCORE, THEMES: THEMES, UNLOCK: UNLOCK, FIELDS: FIELDS, COMBO: COMBO, DIFF: DIFF, WAVES: WAVES, typesAt: typesAt, slotsAt: slotsAt };
+    ENEMY_FACTIONS: ENEMY_FACTIONS, HARDCORE: HARDCORE, SCORE: SCORE, THEMES: THEMES, UNLOCK: UNLOCK, FIELDS: FIELDS, COMBO: COMBO, DIFF: DIFF, WAVES: WAVES, CROWD: CROWD, typesAt: typesAt, slotsAt: slotsAt };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;

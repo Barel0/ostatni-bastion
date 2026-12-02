@@ -28,6 +28,11 @@ if (ENEMY && process.env.TSET) for (const part of process.env.TSET.split(',')) {
 // stawia wieże na polach specjalnych (także na złożu) i ulepsza je najpierw. CSET="steel.r.max=0.2" podmienia liczbę premii.
 if (process.env.NOCOMBO) for (const p in DATA.COMBO) for (const k in DATA.COMBO[p]) for (const f of ['max', 'step', 'gold', 'cap', 'first', 'dur', 'jump', 'chance', 'share', 'add']) if (f in DATA.COMBO[p][k]) DATA.COMBO[p][k][f] = 0;
 if (process.env.CSET) for (const part of process.env.CSET.split(',')) { const [key, v] = part.split('='); const [p, k, f] = key.split('.'); if (!(f in DATA.COMBO[p][k])) throw new Error('nie ma premii ' + key); DATA.COMBO[p][k][f] = +v; }
+// liczebność fal: CHP=0.65 mnożnik HP wroga, CN=2 ile razy więcej wrogów, CGAP=0.6 odstępy; DHP="hard=2.3,hardcore=1.9" mnożniki HP poziomów
+if (process.env.CHP) DATA.CROWD.hp = +process.env.CHP;
+if (process.env.CN) DATA.CROWD.n = +process.env.CN;
+if (process.env.CGAP) DATA.CROWD.gap = +process.env.CGAP;
+if (process.env.DHP) for (const part of process.env.DHP.split(',')) { const [id, v] = part.split('='); DATA.DIFF[id].hp = +v; }
 const SMART = !!process.env.SMART;
 const onField = t => t.type !== 'legend' && ['hill', 'power', 'gold'].includes(GAME.S.fields[t.c + ',' + t.r]);
 let seed = 1;
@@ -176,10 +181,12 @@ for (const d of diffs) {
   const all = [];
   // ONLY="citadel,forge" gra tylko wybranymi frakcjami; numer gry wyznacza mapę i wrogów, więc każda frakcja ma te same
   const facs = process.env.ONLY ? DATA.FACTIONS.filter(f => process.env.ONLY.split(',').includes(f.id)) : DATA.FACTIONS.filter(f => (DATA.ABILITIES[f.id] || []).length);
-  for (let i = 0; i < N; i++) all.push(run(facs[i % facs.length].id, d, Math.floor(i / facs.length)));
+  // FROM=1600 zaczyna od dalszej gry (inne mapy): kilka procesów naraz gra wtedy różne gry, a wyniki JSON=1 można zsumować
+  const FROM = +process.env.FROM || 0;
+  for (let i = FROM; i < FROM + N; i++) all.push(run(facs[i % facs.length].id, d, Math.floor(i / facs.length)));
   const wins = all.filter(r => r.res === 'win');
   if (process.env.JSON) {
-    console.log(JSON.stringify({ d, n: N, enemy: ENEMY ? ENEMY.id : null, win: wins.length / N, wave: avg(all.map(r => r.wave)), early: all.filter(r => r.res === 'lose' && r.wave <= 3).length / N, proc: avg(all.map(r => r.proc)) }));
+    console.log(JSON.stringify({ d, n: N, enemy: ENEMY ? ENEMY.id : null, wins: wins.length, byFac: facs.map(f => [f.id, all.filter(r => r.fid === f.id).length, all.filter(r => r.fid === f.id && r.res === 'win').length]), byEnemy: [...new Set(all.map(r => r.enemy))].map(e => [e, all.filter(r => r.enemy === e).length, all.filter(r => r.enemy === e && r.res === 'win').length]), win: wins.length / N, wave: avg(all.map(r => r.wave)), early: all.filter(r => r.res === 'lose' && r.wave <= 3).length / N, proc: avg(all.map(r => r.proc)) }));
     continue;
   }
   const grp = key => [...new Set(all.map(r => r[key]))].sort().map(v => { const g = all.filter(r => r[key] === v); return v + ' ' + Math.round(100 * g.filter(r => r.res === 'win').length / g.length) + '%'; }).join(' | ');

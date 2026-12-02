@@ -36,6 +36,17 @@ var GAME = (function (DATA, Roads) {
     var P = S.road, i = Math.max(0, Math.min(P.segs.length - 1, Math.floor(d))), s = P.segs[i], k = Math.max(0, Math.min(1, d - s.s));
     return { x: s.a[0] + (s.b[0] - s.a[0]) * k, y: s.a[1] + (s.b[1] - s.a[1]) * k, dx: s.b[0] - s.a[0], dy: s.b[1] - s.a[1] };
   }
+  /* Tłum: wróg idzie swoim pasem drogi (e.lane = odsunięcie w polach, bossowie i słudzy środkiem). Na zakrętach kierunek odsunięcia
+     przechodzi płynnie z odcinka na odcinek, więc nikt nie przeskakuje. O postępie i strefach bram nadal decyduje samo e.d. */
+  function lanePos(e) {
+    var p = pathPos(e.d);
+    if (!e.lane) return p;
+    var P = S.road, i = Math.max(0, Math.min(P.segs.length - 1, Math.floor(e.d))), s = P.segs[i], k = Math.max(0, Math.min(1, e.d - s.s));
+    var o = P.segs[k < 0.5 ? Math.max(0, i - 1) : Math.min(P.segs.length - 1, i + 1)], m = Math.abs(k - 0.5);      // m: 0 w środku odcinka, 0,5 na styku
+    var nx = -(s.b[1] - s.a[1]) * (1 - m) - (o.b[1] - o.a[1]) * m, ny = (s.b[0] - s.a[0]) * (1 - m) + (o.b[0] - o.a[0]) * m;
+    p.x += nx * e.lane; p.y += ny * e.lane;
+    return p;
+  }
   function isCastle(c, r) { return S.road.castle.some(function (p) { return p[0] === c && p[1] === r; }); }
   function genFields(rnd) {
     var cand = [], c, r;
@@ -498,7 +509,7 @@ var GAME = (function (DATA, Roads) {
     if (!gate || !inZone(gate, e) || S.minions.length >= 6) return;
     var L = S.f.leg;
     gate.souls = (gate.souls || 0) + 1;
-    if (gate.souls < (gate.mastery === 'legion' ? 2 : L.every)) return;
+    if (gate.souls < (gate.mastery === 'legion' ? L.legion : L.every)) return;
     gate.souls = 0;
     var knight = gate.mastery === 'knight', p = pathPos(e.d);
     S.minions.push({ t: gate, d: e.d, x: p.x, y: p.y, left: L.march, hits: L.hits * (knight ? 2 : 1), dmg: L.minion * stats(gate).boost * (knight ? 2 : 1), hit: [], walk: 0, dir: 'r', flip: false, knight: knight });
@@ -808,7 +819,7 @@ var GAME = (function (DATA, Roads) {
     }
   }
 
-  function place(e, d) { var p = pathPos(d); e.d = d; e.x = p.x; e.y = p.y; }
+  function place(e, d) { e.d = d; var p = lanePos(e); e.x = p.x; e.y = p.y; }
   /* Brama Portali: co kilka sekund cofa wroga, który zaszedł najdalej (każdego tylko raz) */
   function portalTick(t, dt) {
     var L = S.f.leg;
@@ -943,15 +954,17 @@ var GAME = (function (DATA, Roads) {
 
   /* ---------- wrogowie i fale ---------- */
   var eidc = 1;
+  var LANES = [-0.17, 0.17, 0];             // pasy tłumu na drodze (pola od środka); kolejni wrogowie fali idą na zmianę
   function hpScale(w) { return (1 + (w - 1) * 0.3 + Math.pow(w - 1, 2) * 0.027) * (1 + Math.max(0, w - 15) * 0.07); }
   function extend(base, over) { var o = {}, k; for (k in base) o[k] = base[k]; for (k in over) o[k] = over[k]; return o; }
   function spawn(ui, d0, child) {
     var u = DATA.UNITS[ui], w = Math.max(1, S.wave), F = S.ef;
     var b = S.hc ? DATA.HARDCORE.units[u.cls] : {};
-    var hp = u.hp * hpScale(w) * S.diff.hp * F.hp * (b.hp || 1) * (S.hc && F.hcHp || 1);
+    var CR = DATA.CROWD;
+    var hp = u.hp * hpScale(w) * S.diff.hp * F.hp * (b.hp || 1) * (S.hc && F.hcHp || 1) * CR.hp;
     var p = pathPos(d0 || 0);
     var e = { eid: eidc++, si: ui, cls: u.cls, boss: null, name: F.names[ui], d: d0 || 0, x: p.x, y: p.y, dir: 'r', flip: false, hp: hp, max: hp, spd: u.spd * (b.spd || 1), r: u.r,
-      gold: u.gold * Math.max(0.3, 1.1 - w * 0.075), pts: child ? 0 : u.pts, xp: u.xp, dmg: u.dmg, res: b.res ? extend(u.res || {}, b.res) : u.res || null, splashRes: u.splashRes || 0,
+      gold: u.gold * Math.max(0.3, 1.1 - w * 0.075) / CR.n, pts: child ? 0 : u.pts / CR.n, xp: u.xp / CR.n, dmg: u.dmg, res: b.res ? extend(u.res || {}, b.res) : u.res || null, splashRes: u.splashRes || 0,
       sh: hp * ((b.shield || u.shield || 0) + (F.mech === 'shield' ? 0.2 : 0)), shMax: 0,
       heal: F.mech === 'heal' && u.cls === 'brute', rage: F.mech === 'rage', split: F.mech === 'split' && u.cls === 'brute' && !child };
     return finishEnemy(e);
@@ -978,7 +991,7 @@ var GAME = (function (DATA, Roads) {
     e.flash = 0; e.acc = 0; e.numT = 0; e.walk = Math.random() * 6; e.dead = false; e.mark = 0; e.tolled = false; e.moltenT = 0; e.warped = false; e.pulls = 0;
     e.chainT = 0; e.starT = 0; e.tossT = 0; e.fever = null; e.hitBy = null; e.crushed = false;
     e.netT = 0; e.netB = 0; e.floatT = 0; e.floatB = 0; e.spore = false; e.brand = false; e.strikeT = 0; e.mist = 0; e.craterT = 0; e.craterS = 0; e.handT = 0; e.rootsT = 0; e.ally = false; e.ported = false;
-    e.combo = 0; e.near = 0; e.shortT = 0; e.hasteT = 0; e.rootT = 0; e.blessT = 0; e.ghosts = 0; e.smoked = false;
+    e.lane = 0; e.combo = 0; e.near = 0; e.shortT = 0; e.hasteT = 0; e.rootT = 0; e.blessT = 0; e.ghosts = 0; e.smoked = false;
     e.castT = S.ef.t && S.ef.t.first ? S.ef.t.first + (e.eid % 4) * 0.35 : 0;      // rozrzut, żeby nie działali wszyscy naraz
     S.enemies.push(e);
     return e;
@@ -994,6 +1007,9 @@ var GAME = (function (DATA, Roads) {
       if (ui === 3) { for (k = 0; k < 3; k++) q.push({ ui: 3, gap: 0.28 }); q.push({ ui: 0, gap: 0.8 }); }
       else q.push({ ui: ui, gap: ui === 1 ? 0.6 : ui === 2 ? 1.2 : 0.9 });
     }
+    var CR = DATA.CROWD, crowd = [];                       // liczniejsze fale: każdy wróg z przepisu wychodzi n razy, w krótszych odstępach
+    q.forEach(function (it) { for (k = 0; k < CR.n; k++) crowd.push({ ui: it.ui, gap: it.gap * CR.gap }); });
+    q = crowd;
     if (w % 5 === 0) q.splice(Math.floor(q.length * 0.45), 0, { boss: w / 5 - 1, gap: 2 });
     return q;
   }
@@ -1562,7 +1578,7 @@ var GAME = (function (DATA, Roads) {
       S.enemies.forEach(function (o) { var d = dist(o.x, o.y, e.x, e.y); if (!o.dead && !(o.chainT > 0) && d <= bd) { bd = d; foe = o; } });
       if (!foe) {
         e.d = Math.max(0.2, e.d - Math.max(0.4, e.spd) * dt); e.walk += dt * 6;
-        var p = pathPos(e.d);
+        var p = lanePos(e);
         e.x = p.x; e.y = p.y;
         if (p.dx > 0.1) { e.dir = 'r'; e.flip = true; } else if (p.dx < -0.1) { e.dir = 'r'; e.flip = false; } else { e.dir = p.dy > 0 ? 'u' : 'd'; e.flip = false; }
       } else if (a && h.tick <= 0) {
@@ -1831,7 +1847,7 @@ var GAME = (function (DATA, Roads) {
       S.spawnT -= dt;
       if (S.spawnT <= 0) {
         var q = S.spawnQ.shift();
-        if (q.boss !== undefined) spawnBoss(q.boss); else spawn(q.ui, 0, false);
+        if (q.boss !== undefined) spawnBoss(q.boss); else spawn(q.ui, 0, false).lane = LANES[(S.laneN = (S.laneN || 0) + 1) % LANES.length];
         S.spawnT = q.gap;
       }
     }
@@ -1862,7 +1878,7 @@ var GAME = (function (DATA, Roads) {
       } else { e.plague = false; e.pgiant = 0; }
       if (e.boss === 'summon') {
         e.sumT -= dt;
-        if (e.sumT <= 0) { e.sumT = 4; spawn(3, Math.max(0, e.d - 0.3), true); spawn(3, Math.max(0, e.d - 0.7), true); }
+        if (e.sumT <= 0) { e.sumT = 4; for (var sm = 0; sm < 2 * DATA.CROWD.n; sm++) spawn(3, Math.max(0, e.d - 0.3 - sm * 0.4 / DATA.CROWD.n), true); }
       }
       for (var h = 0; h < healers.length; h++) {
         var hl = healers[h];
@@ -1902,7 +1918,7 @@ var GAME = (function (DATA, Roads) {
         if (S.hp <= 0) { S.hp = 0; S.result = 'lose'; return; }
         continue;
       }
-      var p = pathPos(e.d);
+      var p = lanePos(e);
       e.x = p.x; e.y = p.y;
       if (p.dx > 0.1) { e.dir = 'r'; e.flip = false; } else if (p.dx < -0.1) { e.dir = 'r'; e.flip = true; } else { e.dir = p.dy > 0 ? 'd' : 'u'; e.flip = false; }
     }

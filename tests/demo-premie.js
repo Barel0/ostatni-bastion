@@ -153,23 +153,23 @@ ok(!GAME.stats(t).notes.some(n => n.indexOf('Snajper') >= 0), 'Stal na polu mocy
 function goldAfter(t, make, sec) { make(t); const g0 = S().gold; run(sec); return S().gold - g0; }
 { // Łupy: 2 zł za dobitego, limit 12 na falę (poziom 1: 0,5 zł i limit 3)
   const kills = n => t => { for (let i = 0; i < n; i++) atFrac(t, 0.5, { hp: 1, max: 1 }); };
-  ok(goldAfter(rig('steel', 'g', 4), kills(1), 3) === 2, 'Łupy: +2 zł za dobitego wroga');
-  ok(goldAfter(rig('steel', 'g', 4), kills(10), 12) === 12, 'Łupy: limit 12 zł na falę');
-  ok(goldAfter(rig('steel', 'g', 1), kills(10), 12) === 3, 'Łupy: poziom 1: limit 3 zł');
+  ok(goldAfter(rig('steel', 'g', 4), kills(1), 3) === 1, 'Łupy: +1 zł za dobitego wroga');
+  ok(goldAfter(rig('steel', 'g', 4), kills(20), 22) === 12, 'Łupy: limit 12 zł na falę');
+  ok(goldAfter(rig('steel', 'g', 1), kills(20), 22) === 3, 'Łupy: poziom 1: limit 3 zł');
   ok(goldAfter(rig('steel', 'g', 4, false), kills(3), 5) === 0, 'Łupy: bez złoża nic');
 }
 { // Wytop: 6 zł za płonącego opancerzonego lub tarczownika, nie za zwykłego
   const burn = (cls, n) => t => { for (let i = 0; i < n; i++) atFrac(t, 0.5, { hp: 1, max: 1, cls, burn: [{ dps: 1, t: 5, total: 5 }] }); };
-  ok(goldAfter(rig('fire', 'g', 4), burn('brute', 1), 3) === 6, 'Wytop: +6 zł za płonącego opancerzonego');
-  ok(goldAfter(rig('fire', 'g', 4), burn('shield', 1), 3) === 6, 'Wytop: +6 zł za płonącego tarczownika');
+  ok(goldAfter(rig('fire', 'g', 4), burn('brute', 1), 3) === 3, 'Wytop: +3 zł za płonącego opancerzonego');
+  ok(goldAfter(rig('fire', 'g', 4), burn('shield', 1), 3) === 3, 'Wytop: +3 zł za płonącego tarczownika');
   ok(goldAfter(rig('fire', 'g', 4), burn('grunt', 1), 3) === 0, 'Wytop: zwykły wróg nic nie daje');
-  ok(goldAfter(rig('fire', 'g', 4), burn('brute', 5), 12) === 18, 'Wytop: limit 18 zł na falę');
+  ok(goldAfter(rig('fire', 'g', 4), burn('brute', 10), 22) === 18, 'Wytop: limit 18 zł na falę');
 }
 { // Alchemia: co 5. zatruty +4 zł, limit 12 na falę
   const poi = n => t => { for (let i = 0; i < n; i++) atFrac(t, 0.5, { hp: 1, max: 1, poisonT: 5, pdps: 1 }); };
-  ok(goldAfter(rig('poison', 'g', 4), poi(4), 8) === 0, 'Alchemia: po 4 zatrutych jeszcze nic');
-  ok(goldAfter(rig('poison', 'g', 4), poi(5), 8) === 4, 'Alchemia: 5. zatruty daje +4 zł');
-  ok(goldAfter(rig('poison', 'g', 4), poi(20), 24) === 12, 'Alchemia: limit 12 zł na falę');
+  ok(goldAfter(rig('poison', 'g', 4), poi(9), 12) === 0, 'Alchemia: po 9 zatrutych jeszcze nic');
+  ok(goldAfter(rig('poison', 'g', 4), poi(10), 12) === 4, 'Alchemia: 10. zatruty daje +4 zł');
+  ok(goldAfter(rig('poison', 'g', 4), poi(40), 44) === 12, 'Alchemia: limit 12 zł na falę');
 }
 { // Złota iskra: 30 zł za bossa trafionego tą wieżą
   const boss = t => { atFrac(t, 0.5, { hp: 1, max: 1, boss: 'slow' }); };
