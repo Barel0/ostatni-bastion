@@ -2,3 +2,5 @@ node_modules/
 tests/game.js
 .DS_Store
 .github/
+__pycache__/
+*.pyc
