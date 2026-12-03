@@ -3321,7 +3321,7 @@
       ];
     }
     items.push({ id: 'castle', title: 'Bastion', text: 'HP, poziom, cechy', holes: [boardHole(m.x - 86, m.y - 92, m.x + 86, m.y + 84)] });
-    if (fields.length) items.push({ id: 'field', title: 'Pole specjalne i przeszkoda', text: pcShown ? 'wystarczy najechać' : 'wystarczy stuknąć', holes: fields, fork: fields.length === 2 });
+    if (fields.length) items.push({ id: 'field', title: 'Pole specjalne i przeszkoda', text: 'wystarczy stuknąć', holes: fields, fork: fields.length === 2 });
     return items;
   }
   /* para do samouczka: pole z premią i przeszkoda (głaz) leżące najbliżej siebie; przy remisie ta bliżej lewej części mapy */
