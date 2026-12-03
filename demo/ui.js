@@ -3802,7 +3802,7 @@
     /* gra stoi, gdy otwarte jest okno, menu przycisku fali albo panel wieży */
     if (tip && (modal || !s || s.result || sel)) closeTip();
     if (PC && pcWanted(window.innerWidth, window.innerHeight) !== pcShown) layout();          // panel PC pojawia się z grą i znika w menu oraz po grze
-    if (PC) document.body.classList.toggle('pcm', inMenu());            // w menu na komputerze nie prześwitują przyciski z telefonu
+    if (PC) document.body.classList.toggle('pcm', inMenu() || !!(s && s.result));     // w menu i po grze na komputerze nie prześwitują przyciski z telefonu
     if (PC && s && !ground && !inMenu()) { buildGround(); baseDirty = true; }
     if (s && !modal && !s.result && !isOpen() && !sel && !tour && !(tip && !tip.hover && !s.hc)) {      // opis wieży zatrzymuje grę, ale nie w Hardcore
       var left = dt * speed;
