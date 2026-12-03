@@ -24,7 +24,7 @@
   var PC = window.__pc !== undefined ? !!window.__pc : (!APP && !!window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
   /* gęstość obrazu na komputerze (px na jednostkę planszy): płótno do PC_RES (telefon 1,5), podłoże liczone do PC_GROUND (telefon 1).
      Malowanie podłoża trwa ok. 0,4 s przy 1, 0,6 s przy 1,27 (monitor 1080p) i 0,85 s przy 1,5; przy 2 byłoby 1,5 s. */
-  var PC_W = 300, pcShown = false, PC_RES = 2, PC_GROUND = 1.5;
+  var PCQ = 1920 / 915, pcShown = false, PC_RES = 2, PC_GROUND = 1.5;
   ONLINE.setPc(PC);               // komputer ma osobną listę publiczną
   var DEV = PC ? 'komputer' : 'telefon', DEV_IN = PC ? 'w komputerze' : 'w telefonie';
   var DOOR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3H4v18h7 M10 12h11 M17 8l4 4-4 4"/></svg>';
@@ -98,7 +98,7 @@
     if (!uris.length) done();
   };
   function hdReady() { outlineCache = {}; baseDirty = true; if (S()) initThumbs(); }
-  /* miniatury wież na pasku i w panelu PC (po doczytaniu HD rysują się od nowa) */
+  /* miniatury wież na pasku i na przyciskach trybu PC (po doczytaniu HD rysują się od nowa) */
   function initThumbs() {
     types().forEach(function (type) {
       var name = type === 'legend' ? 'gate_' + S().f.id + '_v' : 't_' + S().f.id + '_' + type;
@@ -426,7 +426,7 @@
     var il = parseFloat(p.paddingLeft) || 0, ir = parseFloat(p.paddingRight) || 0, it = parseFloat(p.paddingTop) || 0, ib = parseFloat(p.paddingBottom) || 0;
     var vw = window.innerWidth - il - ir, vh = window.innerHeight - it - ib;
     if (!(vw > 0 && vh > 0)) return;
-    if (PC) { pcShown = pcWanted(vw, vh); if (pcShown) vw -= Math.round(vh * PC_W / 1080); pcLayout(vh, ir, it); }
+    if (PC) { pcShown = pcWanted(); document.body.classList.toggle('pc', pcShown); }
     if (bug && document.activeElement && document.activeElement.id === 'bugtext' && Math.abs(vw - L.vw) < 2 && vh < L.vh * 0.85) return;
     L.vw = vw; L.vh = vh;
     var s = Math.min(vw / 915, vh / 412);
@@ -451,6 +451,7 @@
     paintGlow();
     drawCorners();
     placeSkills();
+    if (PC) pcPlace();
     if (wasPlacing && finger) { var fp = toStage(finger.cx, finger.cy); finger.x = fp.x; finger.y = fp.y; updatePlacing(); }   // po zmianie rozmiaru palec liczy się od nowa
     if (sel) renderU5();
     if (tip) renderTip();
@@ -487,7 +488,7 @@
     for (var i = 0; i < 4; i++) if (Math.hypot(p.x - list[i].x, p.y - list[i].y) <= cornerR(list[i])) return i;
     return -1;
   }
-  function overCancel(p) { return pcShown ? !!p && p.x > L.w : cornerAt(p) >= 0; }      // tryb PC: rogów nie ma, anuluje puszczenie nad panelem
+  function overCancel(p) { return pcShown ? !!p && (p.x < L.bx || p.x > L.bx + L.bw) : cornerAt(p) >= 0; }      // tryb PC: rogów nie ma, anuluje puszczenie obok planszy (tam, gdzie leżą przyciski)
   function drawCorners() {
     var svg = $('corners');
     svg.setAttribute('width', L.w); svg.setAttribute('height', L.h); svg.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
@@ -1890,7 +1891,7 @@
     for (var i = 0; i < DATA.ABILITY_SLOTS; i++) {
       if (i === sort.from || !S().abil[i]) continue;
       var r = skEl(i).getBoundingClientRect(), d = Math.hypot(clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2));
-      if ((pcShown ? clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom : d < r.width * 0.75) && d < bd) { bd = d; best = i; }
+      if (d < r.width * 0.75 && d < bd) { bd = d; best = i; }
     }
     return best;
   }
@@ -1900,8 +1901,8 @@
     if (!sort.armed) { if (far) sortEnd(); return; }
     if (far && !sort.moved) { sort.moved = true; holdCancel(); $('hint').className = ''; }
     if (!sort.moved) return;
-    var a = toStage(sort.x, sort.y), b = toStage(ev.clientX, ev.clientY);
-    sort.button.style.transform = 'translate(' + (b.x - a.x).toFixed(1) + 'px,' + (b.y - a.y - 10).toFixed(1) + 'px) scale(1.15)';     // przycisk idzie za palcem, trochę nad nim
+    var a = toStage(sort.x, sort.y), b = toStage(ev.clientX, ev.clientY), z = pcShown ? PCQ : 1;       // przyciski trybu PC mają własne jednostki
+    sort.button.style.transform = 'translate(' + ((b.x - a.x) * z).toFixed(1) + 'px,' + ((b.y - a.y - 10) * z).toFixed(1) + 'px) scale(1.15)';     // przycisk idzie za palcem, trochę nad nim
     var under = slotUnder(ev.clientX, ev.clientY);
     if (under !== sort.target) {
       if (sort.target >= 0) skEl(sort.target).classList.remove('swapto');
@@ -2451,10 +2452,10 @@
   function helpScreen() {
     var pc = PC;
     plain('<h1>Jak grać</h1><p style="text-align:left">' + (pc
-      ? '• <b>Budowa:</b> przeciągnij wieżę z panelu po prawej na planszę. Możesz też ją kliknąć albo wcisnąć klawisz 1–5, a potem kliknąć pole. Anulujesz prawym przyciskiem myszy, klawiszem Esc albo puszczając wieżę nad panelem.<br>' +
-      '• <b>Przestawianie:</b> między falami przeciągnij wieżę na inne pole. Za darmo.<br>• <b>Fala:</b> duży przycisk na dole panelu albo Spacja uruchamia falę. W czasie fali ten sam przycisk i Spacja zatrzymują grę i ją wznawiają. Prędkość ×1, ×2, ×3 zmienisz w panelu albo klawiszem Tab. „Menu” w panelu prowadzi do menu głównego.<br>' +
+      ? '• <b>Budowa:</b> przeciągnij wieżę z okrągłych przycisków po prawej na planszę. Możesz też ją kliknąć albo wcisnąć klawisz 1–5, a potem kliknąć pole. Anulujesz prawym przyciskiem myszy, klawiszem Esc albo puszczając wieżę obok planszy.<br>' +
+      '• <b>Przestawianie:</b> między falami przeciągnij wieżę na inne pole. Za darmo.<br>• <b>Fala:</b> duży okrągły przycisk w prawym dolnym rogu albo Spacja uruchamia falę. W czasie fali ten sam przycisk i Spacja zatrzymują grę i ją wznawiają. Prędkość ×1, ×2, ×3 zmienisz przyciskami nad nim albo klawiszem Tab. Przycisk ☰ w lewym dolnym rogu prowadzi do menu głównego.<br>' +
       '• <b>Klawisze:</b> 1–5 wieże, Q, W, E umiejętności, Spacja fala i pauza, Tab prędkość, U ulepszenia i S sprzedaż wieży pod kursorem, F pełny ekran. Esc anuluje, a gdy nie ma czego anulować, zatrzymuje grę.<br>' +
-      '• <b>Okno:</b> panel po prawej pojawia się, gdy okno jest szerokie (co najmniej 3:2). W węższym oknie gra ma układ z telefonu.<br>'
+      '• <b>Awans Bastionu:</b> gdy czeka nagroda, nad Bastionem pojawia się gwiazdka (★). Kliknij ją, żeby wybrać kartę.<br>'
       : '• <b>Budowa:</b> stuknij „Wieże”, potem przeciągnij wieżę z paska na planszę (można też stuknąć wieżę, a potem pole). Na czas stawiania przyciski znikają, żeby nie zasłaniały pól; żeby anulować, puść palec w którymkolwiek rogu ekranu (w trybie „stuknij wieżę, potem pole” wystarczy stuknąć w róg).<br>' +
       '• <b>Przestawianie:</b> między falami przeciągnij wieżę na inne pole. Za darmo.<br>• <b>Przycisk fali:</b> krótkie stuknięcie uruchamia falę. Przytrzymanie przez 0,8 s zatrzymuje grę i pokazuje prędkość i menu.<br>' +
       (APP ? '• <b>„Wstecz” w telefonie:</b> tylko zatrzymuje grę. Wznawiasz przyciskiem fali, do menu wchodzisz kółkiem „Menu”.<br>• <b>Wyjście:</b> grę zamyka czerwony przycisk w menu głównym albo w menu przycisku fali.<br>' : '')) +
@@ -2462,8 +2463,8 @@
       '• <b>Punkty za złoto:</b> po każdej odpartej fali dostajesz ' + Math.round(100 * DATA.SCORE.gold.rate) + '% złota, które masz po nagrodzie za falę (najwyżej ' + DATA.SCORE.gold.max + ' pkt za falę), a w Hardcore ' + Math.round(100 * DATA.SCORE.goldHc.rate) + '% bez limitu. Złoto zostaje u Ciebie. Nie liczy się złoto ze sprzedaży wież od końca poprzedniej fali.<br>' +
       '• <b>Limit:</b> miejsc przybywa z falami (3, 4, 5, 6, 7), od fali 15 dochodzi miejsce na bramę. Najwyżej 3 wieże jednego rodzaju.<br>' +
       '• <b>Brama:</b> staje na prostej drodze i zajmuje po jednym polu z obu stron. Atakuje pod łukiem i po 2 kratki drogi przed i za nim.<br>' +
-      '• <b>Umiejętności:</b> Bastion zaczyna bez nich. Za awans (★) wybierasz jedną z 3 kart; możesz mieć najwyżej ' + DATA.ABILITY_SLOTS + ' umiejętności. Aura (∞) działa cały czas, pozostałe włączasz w czasie fali' + (pc ? ' kliknięciem albo klawiszem Q, W, E. Przy umiejętności 🎯 kliknięcie każe grze celować samej, klawisz celuje tam, gdzie stoi kursor, a przeciągnięcie na planszę tam, gdzie ją puścisz; puszczenie nad panelem anuluje.' : '. Przy umiejętności 🎯 stuknij, żeby gra celowała sama, albo od razu przeciągnij ją na planszę; puszczenie w rogu ekranu anuluje.') + ' Miejsca umiejętności zamienisz także w trakcie fali: przytrzymaj jedną przez 0,5 s i przeciągnij na drugą. Karty możesz odświeżyć: ' + DATA.CARD_REROLL.free + ' razy za darmo w grze (w Hardcore ' + DATA.CARD_REROLL.hcFree + '), potem za ' + DATA.CARD_REROLL.cost + ' zł i każde następne o ' + DATA.CARD_REROLL.step + ' zł drożej.<br>' +
-      (pc ? '• <b>Opisy:</b> zatrzymaj kursor na wieży, bramie, Bastionie albo umiejętności (na planszy lub w panelu). Po chwili pokaże się opis; gra idzie wtedy dalej, a opis znika, gdy zjedziesz kursorem.<br>' +
+      '• <b>Umiejętności:</b> Bastion zaczyna bez nich. Za awans (★) wybierasz jedną z 3 kart; możesz mieć najwyżej ' + DATA.ABILITY_SLOTS + ' umiejętności. Aura (∞) działa cały czas, pozostałe włączasz w czasie fali' + (pc ? ' kliknięciem albo klawiszem Q, W, E. Przy umiejętności 🎯 kliknięcie każe grze celować samej, klawisz celuje tam, gdzie stoi kursor, a przeciągnięcie na planszę tam, gdzie ją puścisz; puszczenie obok planszy anuluje.' : '. Przy umiejętności 🎯 stuknij, żeby gra celowała sama, albo od razu przeciągnij ją na planszę; puszczenie w rogu ekranu anuluje.') + ' Miejsca umiejętności zamienisz także w trakcie fali: przytrzymaj jedną przez 0,5 s i przeciągnij na drugą. Karty możesz odświeżyć: ' + DATA.CARD_REROLL.free + ' razy za darmo w grze (w Hardcore ' + DATA.CARD_REROLL.hcFree + '), potem za ' + DATA.CARD_REROLL.cost + ' zł i każde następne o ' + DATA.CARD_REROLL.step + ' zł drożej.<br>' +
+      (pc ? '• <b>Opisy:</b> zatrzymaj kursor na wieży, bramie, Bastionie albo umiejętności (na planszy lub na przycisku). Po chwili pokaże się opis; gra idzie wtedy dalej, a opis znika, gdy zjedziesz kursorem.<br>' +
       '• <b>Pola specjalne:</b> najedź kursorem na pole, żeby zobaczyć, co daje. Gdy trzymasz budowlę nad polem, widać, jak zmienią się jej liczby.<br>'
         : '• <b>Opisy:</b> przytrzymaj wieżę, bramę (na pasku albo na planszy) lub Bastion przez 0,7 s, a umiejętność przez 1 s; wokół palca ładują się wtedy zielone łuki. Opis zamykasz stuknięciem; gra wtedy stoi, a w Hardcore toczy się dalej.<br>' +
       '• <b>Pola specjalne:</b> stuknij pole, żeby zobaczyć, co daje. Gdy trzymasz budowlę nad polem, widać, jak zmienią się jej liczby.<br>') +
@@ -2959,7 +2960,7 @@
     else if (a.aim) notes.push('Stuknij: gra celuje sama', 'Przeciągnij: celujesz', 'Róg ekranu: anuluj');
     else if (pcShown && !isAura(a)) notes.push('Klawisz ' + PC_KEYS[i]);
     if (S().abil.length > 1) notes.push('Przytrzymaj 0,5 s i przeciągnij: zamiana miejsc');
-    return { kind: 'skill', at: elementAt(el, 30), icon: neon(typeCol(a), a.ico), col: typeCol(a), title: a.n,
+    return { kind: 'skill', at: elementAt(el, pcShown ? 23 : 30), icon: neon(typeCol(a), a.ico), col: typeCol(a), title: a.n,
       sub: DATA.SKILL_TYPES[a.type].n + (isAura(a) ? ' · działa stale' : ' · na przycisk'), stats: stats, desc: a.d, ups: [], notes: notes };
   }
   function statTiles(t) {
@@ -2989,7 +2990,7 @@
   function shopTip(type, el) {
     var s = S(), leg = type === 'legend', d = leg ? s.f.leg : DATA.TOWERS[type], max = leg ? 1 : 3, locked = !GAME.unlocked(type);
     var dmg = Math.round(d.dmg * s.mods.tdmg);
-    return { kind: 'shop', at: elementAt(el, 52), sprite: leg ? 'gate_' + s.f.id + '_v' : 't_' + s.f.id + '_' + type, col: leg ? '#f0be46' : '#c9d4df', title: tName(type),
+    return { kind: 'shop', at: elementAt(el, pcShown ? 23 : 52), sprite: leg ? 'gate_' + s.f.id + '_v' : 't_' + s.f.id + '_' + type, col: leg ? '#f0be46' : '#c9d4df', title: tName(type),
       sub: locked ? 'Odblokuje się w fali ' + GAME.unlockWave(type) : leg ? 'Brama do postawienia nad prostą drogą' : 'Wieża do postawienia',
       stats: leg ? [['Obrażenia', '' + dmg], ['Co ile', secs(d.tick)], ['Strefa', '5 pól']] : [['Obrażenia', '' + dmg], ['Tempo', num(d.rate) + '/s'], ['Zasięg', num(d.range)]],
       desc: d.info, ups: leg ? d.m.map(function (m) { return ['★', m[1], m[2]]; }) : [],
@@ -3267,24 +3268,17 @@
     tour = null;
     $('tour').className = '';
     $('tour').innerHTML = '';
-    pcTut(null);
-  }
-  /* Tryb PC: wieże, umiejętności i przycisk fali są w panelu poza sceną. Strzałka dochodzi wtedy do prawej krawędzi sceny
-     na ich wysokości (panelAim), a panel przygasa i zostawia jasną tylko wskazaną część (pcTut). */
-  var PC_TUT = { basic: ['pct', 'pcspd', 'pcgo'], skill: ['pcs'], tower: [] };
-  function pcTut(kind) {
-    var el = $('pcp'), on = pcShown && kind && PC_TUT[kind];
-    [].forEach.call(el.querySelectorAll('[data-tut]'), function (n) { n.removeAttribute('data-tut'); });
-    el.classList.toggle('tut', !!on);
-    if (on) on.forEach(function (id) { if ($(id)) $(id).setAttribute('data-tut', '1'); });
-  }
-  function panelAim(first, last) {
-    var a = stageBox($(first)), b = stageBox($(last || first)), y = clamp(a.y, 4, L.h - 40);
-    return { x: L.w - 15, y: y, w: 9, h: clamp(b.y + b.h, y + 32, L.h - 4) - y };
   }
   function stageBox(el) {
     var r = el.getBoundingClientRect(), a = toStage(r.left, r.top), b = toStage(r.right, r.bottom);
     return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+  }
+  /* jedno podświetlenie obejmujące kilka przycisków (tryb PC: kolumna wież, umiejętności, fala z prędkością) */
+  function groupHole(ids, pad, below) {
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    ids.forEach(function (id) { var q = stageBox($(id)); x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x + q.w); y1 = Math.max(y1, q.y + q.h); });
+    x0 = Math.max(2, x0 - pad); y0 = Math.max(2, y0 - pad);
+    return { x: x0, y: y0, w: Math.min(L.w - 2, x1 + pad) - x0, h: Math.min(L.h - 2, y1 + pad + (below || 0)) - y0 };
   }
   function circleHole(x, y, r) { return { x: x - r, y: y - r, w: 2 * r, h: 2 * r, round: true }; }
   /* prostokąt podany w jednostkach planszy, przycięty do ekranu */
@@ -3302,7 +3296,7 @@
       });
       return [{ id: 'tower', title: 'Wieże i brama', text: pcShown ? 'kliknij: ulepszenia<br>U ulepsz · S sprzedaj' : 'liczby i ulepszenia', holes: [boardHole(box[0], box[1], box[2], box[3])] }];
     }
-    if (kind === 'skill' && pcShown) return [{ id: 'skill', title: 'Umiejętności', text: 'kliknij albo Q, W, E<br>przeciągnij na inną: zamiana', holes: [], aim: [panelAim('pcs')] }];
+    if (kind === 'skill' && pcShown) return [{ id: 'skill', title: 'Umiejętności', text: 'kliknij albo Q, W, E<br>przeciągnij na inną: zamiana', holes: [groupHole([0, 1, 2].map(function (i) { return 'pcs-' + i; }), 5)] }];
     if (kind === 'skill') {
       var first = stageBox($('sk-0')), last = stageBox($('sk-' + (DATA.ABILITY_SLOTS - 1))), x = Math.max(2, first.x - 6);
       return [{ id: 'skill', title: 'Umiejętności', text: 'co robią<br>0,5 s i przeciągnij: zamiana', holes: [{ x: x, y: first.y - 6, w: first.x + first.w + 6 - x, h: last.y + last.h - first.y + 12 }] }];
@@ -3310,8 +3304,8 @@
     var m = castleMid(), items;
     var fields = fieldPair().map(function (a) { return circleHole(L.bx + sx(a[0]) * L.k, L.by + sy(a[1]) * L.k, 50 * L.k); });
     if (pcShown) items = [
-      { id: 'towers', title: 'Wieże', text: 'przeciągnij na planszę<br>albo klawisze 1–5 i klik w pole', holes: [], aim: [panelAim('pct')] },
-      { id: 'go', title: 'Fala i prędkość', text: 'Spacja: start i pauza<br>Tab: prędkość', holes: [], aim: [panelAim('pcspd', 'pcgo')] }
+      { id: 'towers', title: 'Wieże', text: 'przeciągnij na planszę<br>albo klawisze 1–5 i klik w pole', holes: [groupHole(types().map(function (t) { return 'pct-' + t; }), 5, 9)] },
+      { id: 'go', title: 'Fala i prędkość', text: 'Spacja: start i pauza<br>Tab: prędkość', holes: [groupHole(['pcspd', 'pcgo'], 4, 5)] }
     ];
     else {
       var go = stageBox($('go')), tw = stageBox($('twbtn'));
@@ -3444,12 +3438,11 @@
     if (tour.kind === 'hcwarn') renderWarn(el); else renderMap(el, tour.kind);
   }
   function renderMap(el, kind) {
-    var items = tourItems(kind), holes = [], aims = [];
-    items.forEach(function (it) { holes = holes.concat(it.holes); if (it.aim) aims = aims.concat(it.aim); });
-    pcTut(kind);
+    var items = tourItems(kind), holes = [];
+    items.forEach(function (it) { holes = holes.concat(it.holes); });
     el.innerHTML = '<div class="ttitle">' + (pcShown ? 'Najedź kursorem, żeby zobaczyć opis' : 'Przytrzymaj, żeby zobaczyć') + '</div>' + items.map(function (it) { return '<div class="ttag" data-for="' + it.id + '"><b>' + it.title + '</b>' + it.text + '</div>'; }).join('') +
       '<button class="tok" data-t="ok">' + (kind === 'basic' ? 'Zaczynam' : 'Rozumiem') + '</button>';
-    var title = el.querySelector('.ttitle'), button = el.querySelector('.tok'), taken = holes.concat(aims);
+    var title = el.querySelector('.ttitle'), button = el.querySelector('.tok'), taken = holes.slice();
     /* tytuł u góry, przycisk u dołu; odsuwają się w bok, gdy trafiłyby w podświetloną rzecz */
     [[title, [10, 44, 78]], [button, [L.h - button.offsetHeight - 12, L.h - button.offsetHeight - 52, L.h - button.offsetHeight - 92]]].forEach(function (pair) {
       var node = pair[0], w = node.offsetWidth, h = node.offsetHeight, best = null;
@@ -3466,7 +3459,7 @@
     var arrows = '';
     items.forEach(function (it) {
       var tag = el.querySelector('.ttag[data-for="' + it.id + '"]'), w = tag.offsetWidth, h = tag.offsetHeight;
-      var fork = it.fork ? placeFork(it.holes, w, h, taken) : null, spot = fork || placeTag(it.aim || it.holes, w, h, taken, taken);
+      var fork = it.fork ? placeFork(it.holes, w, h, taken) : null, spot = fork || placeTag(it.holes, w, h, taken, taken);
       tag.style.left = spot.rect.x + 'px'; tag.style.top = spot.rect.y + 'px';
       taken.push(spot.rect);
       if (fork) arrows += forkArrows(spot.rect, fork.side, it.holes);
@@ -3801,7 +3794,7 @@
     var s = S();
     /* gra stoi, gdy otwarte jest okno, menu przycisku fali albo panel wieży */
     if (tip && (modal || !s || s.result || sel)) closeTip();
-    if (PC && pcWanted(window.innerWidth, window.innerHeight) !== pcShown) layout();          // panel PC pojawia się z grą i znika w menu oraz po grze
+    if (PC && pcWanted() !== pcShown) layout();          // przyciski trybu PC pojawiają się z grą i znikają w menu oraz po grze
     if (PC) document.body.classList.toggle('pcm', inMenu() || !!(s && s.result));     // w menu i po grze na komputerze nie prześwitują przyciski z telefonu
     if (PC && s && !ground && !inMenu()) { buildGround(); baseDirty = true; }
     if (s && !modal && !s.result && !isOpen() && !sel && !tour && !(tip && !tip.hover && !s.hc)) {      // opis wieży zatrzymuje grę, ale nie w Hardcore
@@ -3844,36 +3837,32 @@
     ONLINE.flushBugs();
     requestAnimationFrame(frame);
   });
-  /* ---------- tryb PC (wybór użytkownika 2026-12-02: układ 2 „Prawy panel”) ----------
-     Ten sam kod co na telefonie. Na komputerze (mysz) scena gry jest węższa o panel po prawej, a kolumna umiejętności,
-     kółko „Wieże”, pasek wież, ★ i okrągły przycisk fali są ukryte: zastępuje je panel (#pcp, rysowany w jednostkach
-     300 × 1080 i skalowany do wysokości okna). Panel widać tylko w czasie gry; menu i ekrany po grze mają całe okno.
-     Opisy pokazują się po najechaniu kursorem (gra idzie dalej), prawy przycisk i Esc anulują, skróty: Spacja, 1–5, Q/W/E, Tab, U, S, F. */
-  function pcWanted(vw, vh) { return PC && !!S() && !S().result && !inMenu() && modal !== 'start' && vw / vh >= 1.5; }
-  function pcLayout(vh, ir, it) {
-    var el = $('pcp');
-    document.body.classList.toggle('pc', pcShown);
-    el.style.display = pcShown ? 'block' : 'none';
-    el.style.transform = 'scale(' + (vh / 1080) + ')';
-    el.style.right = ir + 'px'; el.style.top = it + 'px';
-  }
+  /* ---------- tryb PC: HUD 9 „Minimalny” (wybór użytkownika 2026-12-03; zastąpił prawy panel z 2026-12-02) ----------
+     Ten sam kod co na telefonie. Na komputerze (mysz) plansza ma cały ekran, a kolumnę umiejętności, kółko „Wieże”, pasek
+     wież, ★ i okrągły przycisk fali z telefonu zastępują okrągłe przyciski w marginesach planszy (warstwa #pch): wieże
+     po prawej, pod nimi prędkość i przycisk fali, umiejętności po lewej, menu w lewym dolnym rogu. Awans Bastionu to
+     gwiazdka nad Bastionem (#pcstar). Przyciski widać tylko w czasie gry. Opisy pokazują się po najechaniu kursorem (gra
+     idzie dalej), prawy przycisk i Esc anulują, skróty: Spacja, 1–5, Q/W/E, Tab, U, S, F. */
+  function pcWanted() { return PC && !!S() && !S().result && !inMenu() && modal !== 'start'; }
   function skEl(i) { return $((pcShown ? 'pcs-' : 'sk-') + i); }
   var PC_KEYS = ['Q', 'W', 'E'];
+  function starPath(R, r) {
+    var d = '';
+    for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (q * Math.cos(a)).toFixed(1) + ' ' + (q * Math.sin(a)).toFixed(1); }
+    return d + 'Z';
+  }
   function pcBuild() {
-    var h = '<div class="pch">Wieże</div><div id="pct">';
+    var h = '';
     types().forEach(function (type, i) {
       var leg = type === 'legend';
       h += '<button class="pcc' + (leg ? ' leg' : '') + '" id="pct-' + type + '" data-type="' + type + '" aria-label="' + tName(type) + '"><canvas width="' + (leg ? 184 : 124) + '" height="124"></canvas>' +
-        '<b>' + tName(type) + '</b><span id="pcz-' + type + '"></span><small id="pcn-' + type + '"></small><kbd>' + (i + 1) + '</kbd></button>';
+        '<span id="pcz-' + type + '"></span><small id="pcn-' + type + '"></small><kbd>' + (i + 1) + '</kbd></button>';
     });
-    h += '</div><div class="pch">Umiejętności</div><div id="pcs">';
     for (var i = 0; i < DATA.ABILITY_SLOTS; i++) h += '<button class="pcr empty" id="pcs-' + i + '"></button>';
-    h += '</div><button id="pcstar" aria-label="Nagroda za awans Bastionu"><b>★</b><span>Awans Bastionu</span><em id="pcstarn"></em></button>' +
-      '<div id="pcspd"><button data-v="1">×1</button><button data-v="2">×2</button><button data-v="3">×3</button><kbd>Tab</kbd></div>' +
+    h += '<div id="pcspd"><button data-v="1">×1</button><button data-v="2">×2</button><button data-v="3">×3</button></div>' +
       '<button id="pcgo"></button>' +
-      '<div id="pcrow"><button id="pcmenu">☰ Menu</button><button id="pcfs">⛶ Pełny ekran <kbd>F</kbd></button></div>';
-    var el = $('pcp');
-    el.innerHTML = h;
+      '<button id="pcmenu" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>';
+    $('pch').innerHTML = h;
     types().forEach(function (type) {
       var b = $('pct-' + type);
       thumb(b.getElementsByTagName('canvas')[0], type === 'legend' ? 'gate_' + S().f.id + '_v' : 't_' + S().f.id + '_' + type);
@@ -3888,17 +3877,51 @@
       b.addEventListener('mouseenter', function () { hoverSet('skill-' + i, function () { return slotAbility(i) ? skillTip(i, b) : null; }); });
       b.addEventListener('mouseleave', function () { hoverSet(null); });
     });
-    $('pcstar').addEventListener('click', function () { if (canControl()) castleScreen(); });
     $('pcspd').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b) { speed = +b.getAttribute('data-v'); say('tap'); updateGo(); updatePanel(); } });
     $('pcgo').addEventListener('click', pcGo);
     $('pcmenu').addEventListener('click', function () { if (S() && !modal && !tour) { say('tap'); $('orb-menu').click(); } });
-    $('pcfs').addEventListener('click', pcFull);
+    var d = starPath(44, 20);
+    $('pcstar').innerHTML = '<svg viewBox="-50 -46 100 100" aria-hidden="true"><defs><linearGradient id="pcsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7b8"/><stop offset=".5" stop-color="#ffcf2e"/><stop offset="1" stop-color="#e88a00"/></linearGradient></defs>' +
+      '<path d="' + d + '" fill="#2a1700" stroke="#2a1700" stroke-width="13" stroke-linejoin="round"/><path d="' + d + '" fill="url(#pcsg)" stroke="#fff3b0" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<path d="' + starPath(26, 12) + '" transform="translate(-3 -5)" fill="#fff" opacity=".28"/></svg><em id="pcstarn"></em>';
     pcCache = {};
+    starSeen = 0; starBig = 0;
+    pcPlace();
+  }
+  /* Miejsca przycisków (jednostki warstwy: 1920 na szerokość sceny 915). Przy 1920×1080 plansza ma z każdego boku 126 px
+     wolnego marginesu i tam stoją kolumny; w szerszym oknie trzymają się planszy, nie krawędzi ekranu. Po prawej nigdy
+     nie ma drogi. Po lewej wchodzi droga: kolumna umiejętności i przycisk menu ją omijają. */
+  function pcPlace() {
+    if (!pcShown || !$('pcgo') || !S()) return;
+    var q = PCQ, el = $('pch'), H = L.h * q;
+    el.style.width = (L.w * q).toFixed(1) + 'px'; el.style.height = H.toFixed(1) + 'px'; el.style.transform = 'scale(' + (1 / q) + ')';
+    function put(id, x, y) { var n = $(id); n.style.left = x.toFixed(1) + 'px'; n.style.top = y.toFixed(1) + 'px'; }
+    var bl = L.bx * q, br = (L.bx + L.bw) * q, bt = L.by * q, bb = (L.by + L.bh) * q;
+    var hc = !!S().hc, edge = hc ? 22 : 6, goS = hc ? 96 : 112;          // w Hardcore brzeg ekranu zajmuje żar: przyciski odsuwają się od krawędzi, a przycisk fali jest mniejszy
+    var cxR = Math.min(br + 63, L.w * q - edge - 56), cxL = Math.max(bl - 63, edge + 50);
+    var top = Math.max(76, bt + 20), goBottom = Math.min(H - 34, bb - 50), goTop = goBottom - goS, spdTop = goTop - 38;
+    put('pcgo', cxR - goS / 2, goTop); put('pcspd', cxR - (hc ? 48 : 53), spdTop);
+    var list = types(), free = spdTop - 26 - top, pitch = Math.min(128, (free - 110) / (list.length - 1)), y0 = top + (free - ((list.length - 1) * pitch + 110)) / 2;
+    list.forEach(function (type, i) { put('pct-' + type, cxR - 44, y0 + i * pitch); });
+    var row = S().road.cells[1][1], r0 = (L.by + (TOP + row * CW) * L.k) * q - 8, r1 = r0 + CW * L.k * q + 16;      // pas drogi wchodzącej z lewej, z zapasem
+    var my = Math.min(H - (hc ? 30 : 16), bb + 9) - 40;
+    if (my < r1 && my + 40 > r0) my = r0 - 40;
+    put('pcmenu', cxL - 26, my);
+    var lo = top, n = DATA.ABILITY_SLOTS, best = null;
+    [124, 108, 96].some(function (step) {
+      var h = (n - 1) * step + 88, hi = my - 16 - h, want = clamp((bt + bb) / 2 - h / 2, lo, Math.max(lo, hi)), opts = [];
+      if (hi >= lo && (want + h <= r0 || want >= r1)) opts.push(want);
+      else if (hi >= lo) { if (r0 - h >= lo) opts.push(Math.min(hi, r0 - h)); if (r1 <= hi) opts.push(r1); }
+      opts.forEach(function (y) { if (!best || Math.abs(y - want) < best.far) best = { y: y, step: step, far: Math.abs(y - want) }; });
+      if (!best && step === 96) best = { y: want, step: step, far: 0 };            // nie ma wolnego miejsca: zostaje na środku
+      return !!best;
+    });
+    for (var i = 0; i < n; i++) put('pcs-' + i, cxL - 44, best.y + i * best.step);
   }
   var pcCache = {};
   function pcSet(id, html) { if (pcCache[id] !== html) { pcCache[id] = html; $(id).innerHTML = html; } }
   function pcClass(el, cls) { if (el.className !== cls) el.className = cls; }
-  /* przycisk fali w panelu: start fali, w czasie fali pauza, w pauzie wznowienie (to samo robi Spacja) */
+  /* przycisk fali: start fali, w czasie fali pauza, w pauzie wznowienie (to samo robi Spacja) */
   function pcGo() {
     if (modal || !S() || tour || S().result) return;
     if (isOpen()) { setW2('idle'); say('resume'); }
@@ -3916,34 +3939,52 @@
     types().forEach(function (type) {
       var b = $('pct-' + type);
       if (!b) return;
-      var why = GAME.buildState(type), locked = !GAME.unlocked(type);
-      pcSet('pcz-' + type, locked ? '🔒 od fali ' + GAME.unlockWave(type) : GAME.cost(type) + ' zł');
-      pcSet('pcn-' + type, locked ? '' : 'postawione ' + GAME.count(type) + '/' + (type === 'legend' ? 1 : 3));
+      var why = GAME.buildState(type), locked = !GAME.unlocked(type), max = type === 'legend' ? 1 : 3, dots = '';
+      for (var k = 0; k < max && !locked; k++) dots += '<u' + (k < GAME.count(type) ? ' class="o"' : '') + '></u>';
+      pcSet('pcz-' + type, locked ? 'fala ' + GAME.unlockWave(type) : GAME.cost(type) + ' zł');
+      pcSet('pcn-' + type, dots);
       pcClass(b, 'pcc' + (type === 'legend' ? ' leg' : '') + (locked ? ' lock off' : why ? ' off' : '') + (buildType === type ? ' on' : ''));
     });
     for (var i = 0; i < DATA.ABILITY_SLOTS; i++) {
       var r = $('pcs-' + i), a = slotAbility(i);
       if (!r) continue;
       var cd = a && a.cd ? s.castle.cd[a.id] || 0 : 0;
-      var foot = !a ? '' : isAura(a) ? 'działa cały czas' : (a.aim ? 'celowana' : 'przycisk') + (a.price ? ' · ' + a.price + ' zł' : '') + ' · ' + secs(Math.round(GAME.skillCd(a.id) * 10) / 10);
-      pcSet('pcs-' + i, a ? neon(typeCol(a), a.ico) + badgeOf(a) + '<b>' + a.n + '</b><small>' + foot + '</small><kbd>' + PC_KEYS[i] + '</kbd><i></i>'
-        : '<b class="none">Puste miejsce</b><small>umiejętność za awans Bastionu (★)</small>');
+      if (pcCache['pcl' + i] !== (a ? a.n : '')) { pcCache['pcl' + i] = a ? a.n : ''; r.setAttribute('aria-label', a ? a.n : 'Puste miejsce na umiejętność'); }
+      pcSet('pcs-' + i, a ? '<s></s>' + neon(typeCol(a), a.ico) + '<i></i>' + badgeOf(a) + (a.price ? '<em class="price">' + a.price + ' zł</em>' : '') + '<kbd>' + PC_KEYS[i] + '</kbd>' : '<s></s>');
       pcClass(r, 'pcr' + (a ? isAura(a) ? ' aura' : ' act' + (s.phase !== 'wave' || cd > 0 || a.price > s.gold ? ' off' : '') : ' empty') +
         (sort && sort.armed && sort.from === i ? ' lift' : '') + (sort && sort.target === i ? ' swapto' : ''));
       if (a && a.cd) {
         var c = r.querySelector('i'), part = Math.round(100 * Math.min(1, cd / GAME.skillCd(a.id))), key = part + '|' + Math.ceil(cd);
-        if (c && c.getAttribute('data-k') !== key) { c.setAttribute('data-k', key); c.style.width = part + '%'; c.textContent = cd > 0 ? Math.ceil(cd) + ' s' : ''; }
+        if (c && c.getAttribute('data-k') !== key) { c.setAttribute('data-k', key); c.style.background = cd > 0 ? 'conic-gradient(#000a ' + part + '%, #0000 0)' : ''; c.textContent = cd > 0 ? Math.ceil(cd) : ''; }
       }
     }
-    var star = $('pcstar');
-    star.style.visibility = s.castle.pending && !modal ? 'visible' : 'hidden';
-    pcSet('pcstarn', '' + s.castle.pending);
     [].forEach.call($('pcspd').getElementsByTagName('button'), function (b) { pcClass(b, +b.getAttribute('data-v') === speed ? 'on' : ''); });
-    var build = s.phase === 'build';
-    pcSet('pcgo', isOpen() ? '<b>▶</b><span>Wznów</span><small>gra wstrzymana</small><kbd>Spacja</kbd>'
-      : build ? '<b>▶</b><span>Fala ' + GAME.nextWave() + '</span><small>start fali</small><kbd>Spacja</kbd>'
-        : '<b>⏸</b><span>Fala ' + s.wave + '</span><small>pauza</small><kbd>Spacja</kbd>');
-    pcClass($('pcgo'), isOpen() ? 'open' : build ? 'build' : 'wave');
+    var build = s.phase === 'build', go = $('pcgo'), label = isOpen() ? 'Wznów grę' : build ? 'Fala ' + GAME.nextWave() + ': start' : 'Fala ' + s.wave + ': pauza';
+    pcSet('pcgo', '<b>' + (isOpen() || build ? '▶' : '⏸') + '</b><kbd>Spacja</kbd>');
+    if (pcCache.golabel !== label) { pcCache.golabel = label; go.setAttribute('aria-label', label); go.title = label; }
+    pcClass(go, isOpen() ? 'open' : build ? 'build' : 'wave');
+    pcStar(s);
+  }
+  /* Gwiazdka awansu nad Bastionem (wybór użytkownika 2026-12-03): gdy przybywa nagroda, przez 2 s jest duża, z promieniami,
+     nad paskiem HP; potem zmniejsza się i staje po lewej od liczby HP, gdzie zasłania najmniej. Kliknięcie otwiera karty. */
+  var STAR_BIG = 2, starSeen = 0, starBig = 0;
+  function pcStar(s) {
+    var el = $('pcstar'), n = s.castle.pending;
+    if (n > starSeen) starBig = now() + STAR_BIG;
+    starSeen = n;
+    var big = now() < starBig, cls = n && !modal ? 'on' + (big ? ' big' : '') : '';
+    if (cls) {
+      var m = castleMid(), low = L.by + (m.y - 134) * L.k < 40, hy = low ? m.y + 82 : m.y - 112;                // pasek HP: jak w draw()
+      var text = (s.hp + ' / ' + s.hpMax).length, x = big ? m.x : m.x - (text * 3.7 + 22), y = big ? (low ? m.y - 14 : hy - 54) : hy - 11;
+      var key = [x.toFixed(1), y.toFixed(1), big, L.bx.toFixed(1), L.by.toFixed(1), L.k.toFixed(4)].join('|');
+      if (pcCache.star !== key) {
+        pcCache.star = key;
+        el.style.left = (L.bx + x * L.k).toFixed(1) + 'px'; el.style.top = (L.by + y * L.k).toFixed(1) + 'px';
+        el.style.transform = 'scale(' + ((big ? 51 : 31) * L.k / 40).toFixed(3) + ')';
+      }
+      pcSet('pcstarn', '' + n);
+    }
+    pcClass(el, cls);
   }
   /* opisy po najechaniu kursorem: po 0,4 s, bez zatrzymywania gry; znikają po zjechaniu albo kliknięciu */
   var mouse = null, hov = { key: null, timer: null }, HOVER_WAIT = 400;
@@ -3979,7 +4020,8 @@
     else if (isCastleCell(cell.c, cell.r) || isCastleCell(cell.c, cell.r + 1)) { hoverField(null); hoverSet('castle', castleTip); }
     else { hoverSet(null); hoverField(S().fields[cell.c + ',' + cell.r] ? cell : null); }
   }
-  $('pcp').addEventListener('pointerdown', function (ev) { if (fallSkip()) { ev.stopPropagation(); ev.preventDefault(); ghostUntil = now() + 0.45; } }, true);
+  $('pch').addEventListener('pointerdown', function (ev) { if (fallSkip()) { ev.stopPropagation(); ev.preventDefault(); ghostUntil = now() + 0.45; } }, true);
+  $('pcstar').addEventListener('click', function () { if (canControl()) castleScreen(); });
   cv.addEventListener('pointermove', pcBoardHover);
   cv.addEventListener('pointerleave', function () { hoverSet(null); hoverField(null); });
   document.addEventListener('pointermove', function (ev) { if (ev.pointerType === 'mouse') mouse = { x: ev.clientX, y: ev.clientY }; });
@@ -4036,7 +4078,7 @@
     menu: menuScreen, main: mainMenu, ranking: ranking, placing: function (type, cell) { buildType = type; hover = cell; }, resize: layout, openMenu: openMenu, waveText: waveText, waveDone: waveDone,
     state: function () { return { pc: pcShown, tipHover: !!(tip && tip.hover), speed: speed, bug: bug ? bug.from : null, aim: aim ? { id: aim.id, moved: aim.moved, cell: aim.cell, inCorner: aim.inCorner } : null, tip: tip ? tip.kind : null, tour: tour ? tour.kind : null, ring: ringDrawn,modal: modal, sel: sel, w2: w2.state, speed: speed, buildType: buildType, placing: isPlacing(), drawer: drawerOpen, layout: L }; },
     drawer: setDrawer, marks: marks, castle: castleScreen,
-    tick: function (ts) { frame(ts); }, fall: fallBegin,
+    tick: function (ts) { frame(ts); }, fall: fallBegin, star: function (sec) { starBig = now() + sec; updatePanel(); },
     drawInfo: function () { return roll ? { done: roll.done, pos: roll.pos, to: roll.to, shown: DATA.ENEMY_FACTIONS[roll.order[((Math.round(roll.pos) % roll.order.length) + roll.order.length) % roll.order.length]].id } : null; },
     mapInfo: function () { return { theme: S().theme.id, blocks: blocks.length, decor: decor.map(function (o) { return { name: o.name, box: o.box }; }) }; }
   };

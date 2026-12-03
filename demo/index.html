@@ -241,55 +241,77 @@ button:disabled{opacity:.45;cursor:default}
 #tip.hc .tup{background:#2a1006}
 #tip.hc .tstate{background:#2a0e04;border-color:#ff8a1e;color:#ffcf8a;box-shadow:0 0 10px #ff6a00aa}
 
-/* ---------- tryb PC: panel po prawej (układ 2, jednostki 300 x 1080 skalowane do wysokości okna) ---------- */
-#pcp{position:absolute;right:0;top:0;width:300px;height:1080px;transform-origin:100% 0;display:none;z-index:3;padding:10px 14px 0;background:linear-gradient(#162338,#0f1826);border-left:2px solid #2f5a86;box-shadow:0 0 18px #2f7bd055,inset 0 0 22px #0008;font-size:15px;user-select:none;-webkit-user-select:none;overflow:hidden}
-#pcp kbd{display:inline-block;min-width:26px;height:26px;padding:0 7px;border-radius:6px;background:#f4f1e6;color:#1b2433;font:800 15px/24px system-ui,sans-serif;text-align:center;border-bottom:3px solid #b9b3a0;box-shadow:0 2px 3px #0009;white-space:nowrap}
-#pcp button{font-family:inherit;color:#fff;cursor:pointer}
-.pch{font:800 13px system-ui,sans-serif;letter-spacing:2px;color:#7fb2e6;text-transform:uppercase;margin:6px 4px 8px}
-#pct,#pcs{display:flex;flex-direction:column;gap:8px}
-.pcc{position:relative;height:88px;border-radius:12px;background:#0c1422ee;border:2px solid #2c4a6e;padding:0;text-align:left;touch-action:none}
-.pcc:hover{border-color:#6fa8e0}.pcc.on{border-color:#6fe08a;box-shadow:0 0 12px #6fe08a88}
-.pcc canvas{position:absolute;left:8px;top:5px;width:66px;height:76px;object-fit:contain;pointer-events:none}
-.pcc.leg canvas{width:104px}
-.pcc b{position:absolute;left:90px;top:8px;right:8px;font:800 15px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pcc span{position:absolute;left:90px;top:33px;font:800 17px system-ui,sans-serif;color:#ffd53d;white-space:nowrap}
-.pcc small{position:absolute;left:90px;top:60px;font:700 13px system-ui,sans-serif;color:#9fb4c9}
-.pcc kbd{position:absolute;right:8px;bottom:8px}
-.pcc.leg b,.pcc.leg span,.pcc.leg small{left:122px}.pcc.leg b{font-size:13.5px}
-.pcc.off canvas{filter:grayscale(.7) brightness(.6)}.pcc.off span{color:#b9895a}.pcc.lock{opacity:.66}.pcc.lock span{font-size:13px;color:#9fb4c9}
-.pcr{position:relative;height:70px;border-radius:12px;background:#0c1422ee;border:2px solid #2c4a6e;padding:0;text-align:left;overflow:hidden;touch-action:none}
-.pcr:hover{border-color:#6fa8e0}
-.pcr .neon{position:absolute;left:10px;top:8px;width:50px;height:50px}
-.pcr u{position:absolute;left:48px;top:3px;min-width:22px;height:22px;border-radius:11px;background:#0b111a;border:1.5px solid #fff;color:#fff;font:800 13px/19px system-ui,sans-serif;text-align:center;text-decoration:none;z-index:1}
-.pcr b{position:absolute;left:78px;top:12px;right:8px;font:800 15px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pcr small{position:absolute;left:78px;top:37px;right:44px;font:700 12.5px system-ui,sans-serif;color:#9fb4c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pcr kbd{position:absolute;right:8px;bottom:8px}
-.pcr i{position:absolute;left:0;top:0;bottom:0;width:0;background:#000a;font:800 20px/66px system-ui,sans-serif;font-style:normal;text-align:center;color:#fff;overflow:hidden;white-space:nowrap;pointer-events:none}
-.pcr.off .neon{filter:grayscale(.6) brightness(.7)}.pcr.aura{border-color:#5a5320}
-.pcr.empty{border-style:dashed;opacity:.7;cursor:default}.pcr.empty b.none{left:14px;top:14px;color:#9fb4c9}.pcr.empty small{left:14px;right:8px}
-.pcr.lift{border-color:#fff;transform:scale(1.03)}.pcr.swapto{border-color:#6fe08a;box-shadow:0 0 12px #6fe08a88}
-#pcstar{display:flex;align-items:center;gap:10px;width:100%;height:50px;margin-top:10px;border-radius:12px;background:linear-gradient(#f7cf5a,#a87812);border:2px solid #fff3c0;color:#2a1802!important;font:800 16px system-ui,sans-serif;padding:0 12px;visibility:hidden;animation:pul 1.4s ease-out infinite}
-#pcstar b{font-size:26px;line-height:1}#pcstar em{margin-left:auto;font-style:normal;min-width:26px;height:26px;border-radius:13px;background:#d8322a;color:#fff;font:800 15px/26px system-ui,sans-serif;text-align:center}
-#pcspd{display:flex;gap:6px;align-items:center;margin-top:10px}
-#pcspd button{flex:1;height:36px;border-radius:9px;background:#0c1422;border:2px solid #2c4a6e;color:#9fb4c9;font:800 16px system-ui,sans-serif;padding:0}
-#pcspd button.on{background:#1f6f3a;border-color:#6fe08a;color:#fff}
-#pcgo{position:relative;display:block;width:100%;height:96px;margin-top:10px;border-radius:14px;background:#1d2d45;border:2px solid #3d6ea3;text-align:left;padding:0}
-#pcgo:hover{border-color:#8ec5ff}
-#pcgo.build{background:linear-gradient(#2a8a4a,#1b5c31);border-color:#8ef0a6}#pcgo.open{background:linear-gradient(#8a6a1a,#5c4410);border-color:#ffd53d}
-#pcgo b{position:absolute;left:16px;top:14px;width:66px;height:66px;border-radius:50%;background:#0006;border:2px solid #fff6;font-size:30px;line-height:62px;text-align:center}
-#pcgo span{position:absolute;left:98px;top:10px;font:800 22px system-ui,sans-serif}
-#pcgo small{position:absolute;left:98px;top:38px;font:700 13px system-ui,sans-serif;color:#d6e2ee}
-#pcgo kbd{position:absolute;left:98px;bottom:8px;min-width:72px}
-#pcrow{display:flex;gap:6px;margin-top:10px}
-#pcrow button{flex:1;height:38px;border-radius:9px;background:#0c1422;border:2px solid #2c4a6e;color:#c9d7e6;font:700 13.5px system-ui,sans-serif;padding:0 4px;white-space:nowrap}
-#pcrow button:hover,#pcspd button:hover{border-color:#6fa8e0}
-#pcrow kbd{min-width:22px;height:22px;font-size:13px;line-height:20px;padding:0 5px}
+/* ---------- tryb PC: HUD 9 „Minimalny” (wybór użytkownika 2026-12-03): bez paneli, okrągłe przyciski w marginesach planszy ----------
+   Warstwa #pch leży na scenie i ma własne jednostki: 1920 px na szerokość sceny 915 (skalę ustawia pcPlace w ui.js). */
+#pch{left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;display:none;z-index:4;pointer-events:none;user-select:none;-webkit-user-select:none}
+body.pc #pch{display:block}
+#pch>*{position:absolute;pointer-events:auto}
+#pch button{font-family:inherit;color:#fff;cursor:pointer;padding:0}
+#pch kbd{position:absolute;display:block;min-width:22px;height:22px;padding:0 5px;border-radius:6px;background:#f4f1e6;color:#1b2433;font:800 13px/20px system-ui,sans-serif;text-align:center;border-bottom:2px solid #b9b3a0;box-shadow:0 2px 3px #0009;white-space:nowrap;pointer-events:none}
+.pcc{width:88px;height:88px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#22344fd9,#0b131fd9);border:2.5px solid #8ec5ff;box-shadow:0 4px 10px #0009;touch-action:none}
+.pcc:hover{border-color:#e3f2ff}
+.pcc.on{border-color:#6fe08a;box-shadow:0 0 16px #6fe08a,0 4px 10px #0009}
+.pcc canvas{position:absolute;left:10px;top:8px;width:64px;height:64px;pointer-events:none;filter:drop-shadow(0 2px 2px #000)}
+.pcc.leg canvas{left:2px;top:14px;width:80px;height:54px}
+.pcc kbd{left:-6px;top:-6px}
+.pcc span{position:absolute;left:-30px;right:-30px;bottom:-23px;text-align:center;font:800 14px/18px system-ui,sans-serif;color:#ffd53d;white-space:nowrap;text-shadow:0 2px 4px #000,0 0 3px #000,0 0 8px #000a;pointer-events:none}
+.pcc small{position:absolute;left:-14px;top:27px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.pcc small u{display:block;width:9px;height:9px;border-radius:50%;background:#26384f;border:1.5px solid #4a6a8f;box-shadow:0 1px 2px #000a}
+.pcc small u.o{background:#6fe08a;border-color:#c8ffd6}
+.pcc.off canvas{filter:grayscale(.7) brightness(.78)}.pcc.off span{color:#dba476}
+.pcc.lock{border-color:#3a4a5c}.pcc.lock span{color:#c9a35a}
+.pcr{width:88px;height:88px;border-radius:50%;background:none;border:0;touch-action:none}
+.pcr .neon{position:absolute;left:0;top:0;width:88px;height:88px;border-width:4px}
+.pcr i{position:absolute;inset:0;border-radius:50%;pointer-events:none;display:flex;align-items:center;justify-content:center;font:900 30px/1 system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 3px #000,0 0 4px #000}
+.pcr u{position:absolute;right:-6px;top:-6px;min-width:28px;height:28px;border-radius:14px;background:#101a26;border:2px solid #fff;color:#fff;font:900 17px/24px system-ui,sans-serif;text-decoration:none;text-align:center;pointer-events:none}
+.pcr u.aimb{font-size:14px}
+.pcr em.price{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);padding:0 7px;height:21px;border-radius:11px;background:#2a1f05;border:1.5px solid #ffd23f;color:#ffe38a;font:900 13px/18px system-ui,sans-serif;font-style:normal;white-space:nowrap;pointer-events:none}
+.pcr kbd{left:-6px;top:-6px}
+.pcr s{display:none}
+.pcr.empty{cursor:default}.pcr.empty s{display:block;position:absolute;left:25px;top:25px;width:38px;height:38px;border-radius:50%;border:3px dashed #e8f2fbaa;background:#0d172488;box-sizing:border-box}
+.pcr.off .neon{filter:saturate(.35) brightness(.7)}
+.pcr.aura .neon{animation:aura 2.4s ease-in-out infinite}
+.pcr.act:hover .neon,.pcr.aura:hover .neon{filter:brightness(1.2)}
+.pcr.lift{z-index:3;transform:scale(1.15)}
+.pcr.lift .neon{animation:none!important;filter:none;box-shadow:0 0 0 4px #fff,0 0 30px 8px var(--k)!important}
+.pcr.swapto{transform:scale(1.1)}
+.pcr.swapto .neon{animation:none!important;filter:none;box-shadow:0 0 0 4px #ffd23f,0 0 28px 8px #ffd23f!important}
+.hc .pcr:not(.empty) .neon{box-shadow:0 0 14px var(--k),0 0 26px 5px #ff6a00cc}
+#pcspd{display:flex;gap:3px}
+#pcspd button{width:34px;height:26px;border-radius:9px;background:#0c1422d9;border:2px solid #2c4a6e;color:#9fb4c9;font:800 13px/22px system-ui,sans-serif}
+#pcspd button.on{background:#1f6f3ad9;border-color:#6fe08a;color:#fff}
+#pcspd button:hover,#pcmenu:hover{border-color:#8ec5ff}
+#pcgo{width:112px;height:112px;border-radius:50%;background:linear-gradient(#27405f,#152131);border:2px solid #7fa6d0;box-shadow:0 4px 12px #0009}
+#pcgo.build{background:linear-gradient(#2f9a52,#1b5c31);border-color:#8ef0a6}
+#pcgo.open{background:linear-gradient(#b38a1e,#6e5210);border-color:#ffd53d;box-shadow:0 0 18px #ffd53d99}
+#pcgo:hover{filter:brightness(1.14)}
+#pcgo b{position:absolute;left:10%;top:10%;width:80%;height:80%;box-sizing:border-box;border-radius:50%;background:#0006;border:2px solid #fff7;display:flex;align-items:center;justify-content:center;font-size:38px;line-height:1;pointer-events:none}
+#pcgo kbd{left:50%;bottom:-11px;transform:translateX(-50%);min-width:70px;height:26px;font-size:15px;line-height:24px;border-bottom-width:3px}
+.hc #pcgo.wave{background:#2a140a;border-color:#ff8a1e;box-shadow:0 0 14px #ff6a00aa}
+.hc #pcgo{width:96px;height:96px}.hc #pcgo b{font-size:32px}.hc #pcspd button{width:30px}
+#pcmenu{width:52px;height:40px;border-radius:9px;background:#0c1422d9;border:2px solid #2c4a6e;color:#c9d7e6;display:flex;align-items:center;justify-content:center}
+#pcmenu svg{width:22px;height:22px;pointer-events:none}
+#stage.paused #pch>*:not(#pcgo):not(#pcmenu){opacity:.3;pointer-events:none}
+#stage.u5 #pch{filter:blur(4px) brightness(.6)}
+#stage.u5 #pch *{pointer-events:none!important}
+body.pc #stage #bugbtn{right:auto;left:50%;margin-left:-61px;top:38px}       /* po prawej stoją przyciski wież */
+/* górny pasek na komputerze: sam tekst z cieniem, bez tła */
+body.pc #stats{background:none;box-shadow:none!important;text-shadow:0 1px 2px #000,0 0 2px #000,0 0 5px #000c}
+body.pc #stats .si{filter:drop-shadow(0 1px 1px #000)}
+body.pc #boss{background:none;border-color:#0000;box-shadow:none;color:#ffc0c6;text-shadow:0 1px 2px #000,0 0 2px #000,0 0 5px #000c}
+/* gwiazdka awansu nad Bastionem: 2 s duża z promieniami, potem mała przy liczbie HP (miejsce i skalę ustawia pcStar) */
+#pcstar{left:0;top:0;width:40px;height:40px;margin:-20px 0 0 -20px;padding:0;background:none;border:0;display:none;cursor:pointer;z-index:1;transition:left .45s cubic-bezier(.3,1.25,.5,1),top .45s cubic-bezier(.3,1.25,.5,1),transform .45s cubic-bezier(.3,1.25,.5,1)}
+body.pc #pcstar.on{display:block}
+#pcstar svg{position:relative;display:block;width:40px;height:40px;overflow:visible;filter:drop-shadow(0 0 4px #ffd23fdd) drop-shadow(0 2px 2px #000b);pointer-events:none}
+#pcstar em{position:absolute;left:-12px;top:-10px;min-width:22px;height:22px;box-sizing:border-box;padding:0 3px;border-radius:11px;background:#d8322a;border:2px solid #fff;color:#fff;font:800 13px/18px system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 2px 4px #000a;pointer-events:none;transition:left .3s,top .3s,transform .3s}
+#pcstar.big em{left:27px;top:-9px;transform:scale(.66)}
+#pcstar::before{content:"";position:absolute;left:50%;top:50%;width:118px;height:118px;margin:-59px 0 0 -59px;border-radius:50%;background:repeating-conic-gradient(from 5deg,#fff2a0e6 0 8deg,#0000 8deg 22.5deg),radial-gradient(circle,#fff7c0cc 0,#ffd23f77 34%,#ffd23f00 70%);-webkit-mask-image:radial-gradient(circle,#000 24%,#0000 70%);mask-image:radial-gradient(circle,#000 24%,#0000 70%);opacity:0;transition:opacity .4s;pointer-events:none;animation:pcrays 9s linear infinite}
+#pcstar.big::before{opacity:1}
+#pcstar:hover svg{filter:drop-shadow(0 0 7px #fff3a0) drop-shadow(0 2px 2px #000b)}
+@keyframes pcrays{to{transform:rotate(360deg)}}
 body.pc #skills,body.pc #twbtn,body.pc #w2,body.pc #corners{display:none!important}
 body.pc #towers,body.pc #star{display:none!important}
 body.pcm #hud,body.pcm #skills,body.pcm #twbtn,body.pcm #w2,body.pcm #star{visibility:hidden!important}
-#pcp.tut{pointer-events:none}
-#pcp.tut>*{opacity:.22}
-#pcp.tut>[data-tut]{opacity:1;outline:3px solid #ffd23f;outline-offset:4px;border-radius:12px;box-shadow:0 0 22px #ffd23f66}
 #tip.hover{pointer-events:none}
 #tip.hover .tring{box-shadow:0 0 14px #fff,inset 0 0 10px #fff8}
 #tip.hover .tstate{display:none}
@@ -742,7 +764,9 @@ body.pcm #hud,body.pcm #skills,body.pcm #twbtn,body.pcm #w2,body.pcm #star{visib
     <div id="towers"></div>
     <button id="boss"></button>
     <button id="star" aria-label="Nagroda za awans Bastionu">★<b id="starn">1</b></button>
+    <button id="pcstar" aria-label="Nagroda za awans Bastionu" title="Awans Bastionu: wybierz nagrodę"></button>
   </div>
+  <div id="pch"></div>
   <div id="dim"></div>
   <button id="bugbtn" class="bugpill"></button>
   <div id="w2">
@@ -767,7 +791,6 @@ body.pcm #hud,body.pcm #skills,body.pcm #twbtn,body.pcm #w2,body.pcm #star{visib
   <div id="bugform"></div>
   <div id="bugtoast"></div>
 </div>
-<div id="pcp"></div>
 <div id="rot" class="show"><h2>Obróć telefon poziomo</h2><p>Demo jest zaprojektowane do gry w poziomie.</p><button id="rotok" style="padding:10px 22px">Graj w pionie</button></div>
 <script src="assets.js"></script>
 <script src="assets-enemies.js"></script>
