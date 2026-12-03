@@ -24,6 +24,28 @@ ok(new Set(DATA.FACTIONS.map(f => f.tw.slice().sort().join())).size === 8, 'każ
 const names = DATA.FACTIONS.flatMap(f => f.tw.map(t => f.tn[t]));
 ok(new Set(names).size === 32, '32 różne nazwy wież');
 
+// ---------- Hardcore: odporność bossa nigdy nie trafia w jego słabość ----------
+{
+  const weakOf = i => Object.keys(DATA.BOSSES[i].res || {}).filter(k => DATA.BOSSES[i].res[k] > 1);
+  ok(weakOf(0).join() === 'poison', 'pierwszy boss jest słaby na truciznę: ' + weakOf(0));
+  const seen = [{}, {}, {}, {}]; let clash = 0;
+  for (let seed = 1; seed <= 400; seed++) {
+    GAME.newGame({ faction: 'crown', diff: 'hardcore', seed, enemy: 'aliens', theme: 'mars' });
+    for (let i = 0; i < 4; i++) {
+      S().wave = i * 5;                                    // następny boss to fala (i + 1) * 5
+      const b = GAME.nextBoss(), kind = Object.keys(DATA.HARDCORE.kindName).find(k => DATA.HARDCORE.kindName[k] === b.resist);
+      ok(b.wave === (i + 1) * 5 && !!kind, 'boss fali ' + (i + 1) * 5 + ' ma odporność: ' + b.wave + ' ' + b.resist);
+      seen[i][kind] = 1;
+      if (weakOf(i).includes(kind)) clash++;
+    }
+  }
+  ok(clash === 0, 'odporność nigdy na żywioł słabości: kolizji ' + clash);
+  ok(Object.keys(seen[0]).length === 4 && !seen[0].poison, 'pierwszy boss losuje z 4 pozostałych: ' + Object.keys(seen[0]));
+  ok(Object.keys(seen[1]).length === 5, 'boss bez słabości losuje z 5: ' + Object.keys(seen[1]));
+  GAME.newGame({ faction: 'crown', diff: 'normal', seed: 5, enemy: 'aliens', theme: 'mars' });
+  ok(GAME.nextBoss().resist === null, 'poza Hardcore boss nie ma odporności');
+}
+
 // ---------- cechy ----------
 start('pirates'); ok(S().gold === DATA.DIFF.normal.gold - 50, 'Zatoka: 50 zł mniej na start, jest ' + S().gold);
 start('forge'); ok(S().gold === DATA.DIFF.normal.gold + 20 && S().hpMax === 26, 'Kuźnia: +20 zł i +6 HP');

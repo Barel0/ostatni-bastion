@@ -970,9 +970,11 @@ var GAME = (function (DATA, Roads) {
     return finishEnemy(e);
   }
   /* W Hardcore każdy boss ma dodatkową losową odporność; wynika z ziarna gry, więc widać ją przed falą. */
+  /* Losowa odporność bossa w Hardcore. Nigdy na żywioł, na który ten boss jest słaby (decyzja użytkownika 2026-12-03):
+     wcześniej słabość i odporność mogły trafić na to samo i napisy sobie przeczyły („Słaby na truciznę. Odporny na: Trucizna”). */
   function bossResist(i) {
     if (!S.hc) return null;
-    var K = DATA.HARDCORE.kinds;
+    var weak = DATA.BOSSES[i].res || {}, K = DATA.HARDCORE.kinds.filter(function (k) { return !(weak[k] > 1); });
     return K[mulberry(S.seed + 977 + i * 131)() * K.length | 0];
   }
   function spawnBoss(i) {

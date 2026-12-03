@@ -1674,7 +1674,8 @@
       say('pause', true);
     }
   }
-  $('orb-speed').addEventListener('click', function () { speed = speed >= 3 ? 1 : speed + 1; say('tap'); updateGo(); });
+  function speedKeep() { cfg.speed = speed; store(SET, JSON.stringify(cfg)); }        // następna gra zaczyna z tą prędkością
+  $('orb-speed').addEventListener('click', function () { speed = speed >= 3 ? 1 : speed + 1; speedKeep(); say('tap'); updateGo(); });
   $('orb-menu').addEventListener('click', function () {
     if (S().phase === 'wave') plain('<h1>Na pewno?</h1><p>Wyjście przerwie falę ' + S().wave + '. Po wznowieniu zacznie się od początku.</p><div class="btns"><button data-a="tomenu">Wyjdź do menu</button><button class="main" data-a="close">Zostań</button></div>', 'confirm');
     else { persist(); mainMenu(); }
@@ -2457,7 +2458,7 @@
       '• <b>Klawisze:</b> 1–5 wieże, Q, W, E umiejętności, Spacja fala i pauza, Tab prędkość, U ulepszenia i S sprzedaż wieży pod kursorem, F pełny ekran. Esc anuluje, a gdy nie ma czego anulować, zatrzymuje grę.<br>' +
       '• <b>Awans Bastionu:</b> gdy czeka nagroda, nad Bastionem pojawia się gwiazdka (★). Kliknij ją, żeby wybrać kartę.<br>'
       : '• <b>Budowa:</b> stuknij „Wieże”, potem przeciągnij wieżę z paska na planszę (można też stuknąć wieżę, a potem pole). Na czas stawiania przyciski znikają, żeby nie zasłaniały pól; żeby anulować, puść palec w którymkolwiek rogu ekranu (w trybie „stuknij wieżę, potem pole” wystarczy stuknąć w róg).<br>' +
-      '• <b>Przestawianie:</b> między falami przeciągnij wieżę na inne pole. Za darmo.<br>• <b>Przycisk fali:</b> krótkie stuknięcie uruchamia falę. Przytrzymanie przez 0,8 s zatrzymuje grę i pokazuje prędkość i menu.<br>' +
+      '• <b>Przestawianie:</b> między falami przeciągnij wieżę na inne pole. Za darmo.<br>• <b>Przycisk fali:</b> krótkie stuknięcie uruchamia falę. Przytrzymanie przez 0,8 s zatrzymuje grę i pokazuje prędkość i menu. Gra pamięta wybraną prędkość na następne gry.<br>' +
       (APP ? '• <b>„Wstecz” w telefonie:</b> tylko zatrzymuje grę. Wznawiasz przyciskiem fali, do menu wchodzisz kółkiem „Menu”.<br>• <b>Wyjście:</b> grę zamyka czerwony przycisk w menu głównym albo w menu przycisku fali.<br>' : '')) +
       '• <b>Punkty:</b> za pokonanych wrogów z fali i bossów (przywołani przez bossa i powstali z rozpadu nie liczą się). Po każdej odpartej fali dostajesz ' + DATA.SCORE.hp + ' pkt za każde HP Bastionu i ' + DATA.SCORE.time + ' pkt za każdą sekundę przed limitem fali. Limit to czas, w którym wyjdą wszyscy wrogowie i można by przejść całą drogę wolnym marszem. W Hardcore do czasu fali liczą się też pauzy.<br>' +
       '• <b>Punkty za złoto:</b> po każdej odpartej fali dostajesz ' + Math.round(100 * DATA.SCORE.gold.rate) + '% złota, które masz po nagrodzie za falę (najwyżej ' + DATA.SCORE.gold.max + ' pkt za falę), a w Hardcore ' + Math.round(100 * DATA.SCORE.goldHc.rate) + '% bez limitu. Złoto zostaje u Ciebie. Nie liczy się złoto ze sprzedaży wież od końca poprzedniej fali.<br>' +
@@ -2784,7 +2785,7 @@
     if (!done.unlockAt) done.unlockAt = now();
   }
   function begin() {
-    closeTip(); closeU5(); setW2('idle'); buildType = null; drag = null; hover = null; speed = PC && cfg.speed ? cfg.speed : 1; setDrawer(false);         // komputer pamięta wybraną prędkość (prośba użytkownika 2026-12-03)
+    closeTip(); closeU5(); setW2('idle'); buildType = null; drag = null; hover = null; speed = cfg.speed || 1; setDrawer(false);         // gra pamięta wybraną prędkość, na komputerze i w telefonie (prośby użytkownika 2026-12-03)
     aim = null; aimFlash = null; closeTour(); tourDue = null; fieldPop = null; burst = null;
     $('fx').innerHTML = '';
     enemyPages(S().ef.id);
@@ -3884,7 +3885,7 @@
       b.addEventListener('mouseenter', function () { hoverSet('skill-' + i, function () { return slotAbility(i) ? skillTip(i, b) : null; }); });
       b.addEventListener('mouseleave', function () { hoverSet(null); });
     });
-    $('pcspd').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b) { speed = +b.getAttribute('data-v'); pcSpeedKeep(); say('tap'); updateGo(); updatePanel(); } });
+    $('pcspd').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b) { speed = +b.getAttribute('data-v'); speedKeep(); say('tap'); updateGo(); updatePanel(); } });
     $('pcgo').addEventListener('click', pcGo);
     $('pcmenu').addEventListener('click', function () { if (S() && !modal && !tour) { say('tap'); $('orb-menu').click(); } });
     var d = starPath(44, 20);
@@ -3925,7 +3926,6 @@
     });
     for (var i = 0; i < n; i++) put('pcs-' + i, cxL - 44, best.y + i * best.step);
   }
-  function pcSpeedKeep() { cfg.speed = speed; store(SET, JSON.stringify(cfg)); }        // następna gra na komputerze zaczyna z tą prędkością
   var pcCache = {};
   function pcSet(id, html) { if (pcCache[id] !== html) { pcCache[id] = html; $(id).innerHTML = html; } }
   function pcClass(el, cls) { if (el.className !== cls) el.className = cls; }
@@ -4060,7 +4060,7 @@
   function pcKey(ev) {
     var k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
     if (k === 'f') { pcFull(); return true; }
-    if (k === 'Tab') { ev.preventDefault(); speed = speed >= 3 ? 1 : speed + 1; pcSpeedKeep(); say('tap'); updateGo(); return true; }
+    if (k === 'Tab') { ev.preventDefault(); speed = speed >= 3 ? 1 : speed + 1; speedKeep(); say('tap'); updateGo(); return true; }
     if (k === ' ') { ev.preventDefault(); pcGo(); return true; }
     if (!canControl()) return false;
     var qi = 'qwe'.indexOf(k);
