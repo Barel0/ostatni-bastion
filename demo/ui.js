@@ -24,7 +24,7 @@
   var PC = window.__pc !== undefined ? !!window.__pc : (!APP && !!window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
   /* gęstość obrazu na komputerze (px na jednostkę planszy): płótno do PC_RES (telefon 1,5), podłoże liczone do PC_GROUND (telefon 1).
      Malowanie podłoża trwa ok. 0,4 s przy 1, 0,6 s przy 1,27 (monitor 1080p) i 0,85 s przy 1,5; przy 2 byłoby 1,5 s. */
-  var PC_BUILD = '03.12.2026 21:19';        // znacznik wydania pokazywany w menu na komputerze: zmieniać przy każdej publikacji (po nim widać, czy przeglądarka ma świeżą wersję)
+  var PC_BUILD = '03.12.2026 21:41';        // znacznik wydania pokazywany w menu głównym (komputer i telefon): zmieniać przy każdej publikacji i przed budową APK (po nim widać, czy gra jest świeża)
   var PCQ = 1920 / 915, pcShown = false, PC_RES = 2, PC_GROUND = 1.5;
   ONLINE.setPc(PC);               // komputer ma osobną listę publiczną
   var DEV = PC ? 'komputer' : 'telefon', DEV_IN = PC ? 'w komputerze' : 'w telefonie';
@@ -368,8 +368,8 @@
     return out;
   }
   /* Ozdoby, które są tym samym modelem co przeszkoda na swojej mapie (zgłoszenie użytkownika 2026-12-03: „przeszkoda wygląda
-     jak ozdoba mapy”): lodowy łuk, kula na skale, kocioł, pień, lawowy głaz. Na komputerze ich nie rysujemy, więc taki model
-     na planszy to zawsze przeszkoda. (Wątek PC zmienia tylko komputer; w telefonie ozdoby zostają.) */
+     jak ozdoba mapy”): lodowy łuk, kula na skale, kocioł, pień, lawowy głaz. Nie rysujemy ich, więc taki model na ekranie to
+     zawsze przeszkoda. Najpierw tylko na komputerze, tego samego dnia na prośbę użytkownika także w telefonie. */
   var DECOR_TWIN = { winter: 2, mars: 2, coven: 1, wildwood: 2, dungeon: 3 };
   function placeDecor(s) {
     var th = s.theme, zoom = L.k / DECOR_REF.k, hud = hudRects();
@@ -391,7 +391,7 @@
     var onLeft = spots.filter(function (p) { return p.side < 0; });
     if (onLeft.length > 2) spots = spots.filter(function (p) { return p.side > 0 || p === onLeft[0] || p === onLeft[onLeft.length - 1]; });
     var out = [];
-    var pool = [0, 1, 2, 3, 4].filter(function (i) { return !(PC && DECOR_TWIN[th.id] === i); });
+    var pool = [0, 1, 2, 3, 4].filter(function (i) { return DECOR_TWIN[th.id] !== i; });
     spots.slice(0, pool.length).forEach(function (p, k) {
       var i = pool[k], name = 'd_' + th.id + '_' + i, a = ASSETS.s[name];
       if (!a) return;
@@ -2143,7 +2143,7 @@
     /* pytanie Q9 „W miejscu”: rozwija się pod „Nowa gra”, gdy jest zapisana gra */
     if (sv) html += '<div class="ask">' + (hot ? emberHTML(16, 0, 430, 80, 34, 120) : '') + '<b>Zastąpić zapisaną grę?</b><small>' + sv.info + '</small><button class="red" data-a="replace">Zastąp</button><button data-a="askno">Anuluj</button></div>';
     /* wyjście tylko w aplikacji: X1, a w menu z żarem X10 */
-    screenBase('main', html, hot, bugPill() + (PC ? '<div class="mbuild">wersja ' + DATA.VERSION + ' · komputer · ' + PC_BUILD + '</div>' : '') + (APP ? '<button class="mexit" data-a="exit" aria-label="Wyjście z gry">' + DOOR + '<span>Wyjście</span></button>' : ''));
+    screenBase('main', html, hot, bugPill() + '<div class="mbuild' + (PC ? ' pc' : '') + '">wersja ' + DATA.VERSION + ' · ' + (PC ? 'komputer' : 'telefon') + ' · ' + PC_BUILD + '</div>' + (APP ? '<button class="mexit" data-a="exit" aria-label="Wyjście z gry">' + DOOR + '<span>Wyjście</span></button>' : ''));
     wireTutSwitch();
   }
   function askNew(open) {
