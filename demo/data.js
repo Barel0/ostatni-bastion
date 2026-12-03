@@ -233,7 +233,7 @@ var DATA = (function () {
     /* Nowe frakcje (2026-11-29): każda ma własną cechę; liczby cechy w t, logika w game.js (sekcja „cechy nowych frakcji”). */
     { id: 'pumpkin', map: 'pumpkin', n: 'Dyniogłowi', mech: 'bomb', hp: 0.965, t: { fuse: 1.2, roll: 1.3, range: 1.7, stun: 1.4, immune: 3 },
       d: 'Pokonana dynia toczy się dalej, wybucha i ogłusza wieżę. Płonący wrogowie nie zostawiają dyni.',
-      names: ['Dyniak', 'Strach na wróble', 'Dyniowy parobek', 'Dynik', 'Grabarz', 'Dyniowy pająk', 'Dyniowy upiór', 'Furmanka dyń', 'Król Dyń'] },
+      names: ['Dyniak', 'Strach na wróble', 'Dyniowy parobek', 'Dynik', 'Grabarz', 'Dyniowy Golem', 'Bezgłowy Jeździec', 'Matecznik', 'Latarnik'] },
     { id: 'screens', map: 'screens', n: 'Ekranogłowi', mech: 'jam', hp: 0.975, t: { r: 1.5, cut: 0.2, short: 4 },
       d: 'Opancerzeni i Tarczownicy skracają zasięg wież obok. Trafienie piorunem robi zwarcie.',
       names: ['Widz', 'Kurier sygnału', 'Blaszany odbiornik', 'Myszka', 'Klawiaturnik', 'Zawieszony komputer', 'Latający ekran', 'Wieża monitorów', 'Pan Automat'] },
@@ -242,10 +242,10 @@ var DATA = (function () {
       names: ['Szeregowy', 'Owczarek', 'Ciężki piechur', 'Jamnik', 'Tarczownik', 'BAMBO', 'RUDY 102', 'SEBEK', 'mefeDRON'] },
     { id: 'kitchen', map: 'kitchen', n: 'Wściekła kuchnia', mech: 'combo', hp: 0.74, hcHp: 1.05, t: { span: 1.8, hold: 1.2, every: 4, keep: 1 },
       d: 'Trzej wrogowie idący razem łączą się w duży Zestaw. Spowolnieni się nie łączą.',
-      names: ['Burger rozbójnik', 'Lodowy sprinter', 'Gar gulaszu', 'Pomidorek', 'Keczup z pizzą', 'Lodomat', 'Latająca pizza', 'Piekielna kuchenka', 'Lodówka pożeraczka'] },
+      names: ['Burger rozbójnik', 'Lodowy sprinter', 'Gar gulaszu', 'Pomidorek', 'Keczup z pizzą', 'Kleisty Pierożek', 'Kogut Rzeźnik', 'Beczka Pomidorów', 'Lodówka Pożeraczka'] },
     { id: 'winter', map: 'winter', n: 'Zimowa zemsta', mech: 'cold', hp: 1.035, t: { haste: 0.15, fire: 1.3 },
       d: 'Mróz ich przyspiesza, zamiast spowalniać. Ogień zadaje im więcej.',
-      names: ['Zły bałwan', 'Pierniczek', 'Paczka niespodzianka', 'Śnieżka', 'Elf z ciastkiem', 'Król śniegu', 'Rozpędzone sanie', 'Ekspres prezentów', 'Wściekła choinka'] },
+      names: ['Zły bałwan', 'Pierniczek', 'Paczka niespodzianka', 'Śnieżka', 'Elf z ciastkiem', 'Władca Zamieci', 'Duch Zorzy', 'Mroźny Dowódca', 'Pradawna Choinka'] },
     { id: 'wildwood', map: 'wildwood', n: 'Gniew lasu', mech: 'root', hp: 1.045, t: { first: 3, every: 8, time: 2, armor: 0.5 },
       d: 'Opancerzeni i Tarczownicy wrastają w drogę, twardnieją i ściągają strzały. Płonący nie mogą.',
       names: ['Krzakor', 'Suchodrzew', 'Kamienny strażnik', 'Kiełek', 'Pniak tarczownik', 'Bagienna wierzba', 'Leśny rogacz', 'Stara karpa', 'Pradawny dąb'] },
@@ -260,7 +260,7 @@ var DATA = (function () {
       names: ['Zakapturzony', 'Ninja', 'Dymny zbój', 'Nietoperz', 'Kolczasty strażnik', 'Pająk cienia', 'Czarny kruk', 'Maska demona', 'Mistrz klanu'] },
     { id: 'crusade', map: 'crusade', n: 'Święta krucjata', mech: 'bless', hp: 0.985, t: { first: 2, every: 6, range: 1.6, time: 1.3 },
       d: 'Kapłan daje sąsiadowi chwilę nietykalności. Ogłuszony nie błogosławi.',
-      names: ['Rycerz', 'Kapłan', 'Paladyn', 'Skrzydlata iskra', 'Pawężnik', 'Wielki dzwon', 'Skrzydlaty rycerz', 'Wóz chorążych', 'Złoty Kolos'] }
+      names: ['Rycerz', 'Kapłan', 'Paladyn', 'Skrzydlata iskra', 'Pawężnik', 'Inkwizytor', 'Orli Chorąży', 'Kapłan Słońca', 'Złoty Kolos'] }
   ];
 
   /* Mapy: każda frakcja wrogów ma swoją (pole map w ENEMY_FACTIONS, wybór użytkownika 2026-11-29). Na polach planszy są tylko

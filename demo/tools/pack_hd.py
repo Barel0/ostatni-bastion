@@ -8,6 +8,9 @@
 #   <katalog HD>/base128/       wynik render_sprites.py                (5 starych frakcji wrogów)
 #   <katalog HD>/en128/<id>/    wynik render_enemies.py                (8 frakcji)
 #   <katalog HD>/klatki/<id>/   klatki Moro i zoo z info.json          (jak dla pack_moro_zoo.py)
+#   <katalog HD>/klatki/<id>-nowe/  klatki jednostek wymienionych później (zoo: tygrys i surykatka), bez info.json
+#   <katalog HD>/klatki-nowe/<id>/  klatki 640x640 frakcji z nową grafiką (jak dla pack_frakcje.py: info.json, czasem spis.json);
+#                               frakcja stąd nie jest brana z en128
 #   <katalog HD>/czesci/<kat>/  tlo.png, droga.png, kamien_*.png, kepka_*.png, oz_*.png (jak dla pack_maps2.py)
 #   <katalog HD>/przeszkody/    rendery przeszkód 13 map: przeszkody-wszystkie/{kand,wlasne}/*.png i popr/*.png
 #                               (te same pliki i przepis co przeszkody_paczka.py z wątku nowej grafiki; Moro i zoo biorą oz_przeszkoda.png z części)
@@ -138,6 +141,8 @@ if os.path.isdir(en):
         d = os.path.join(en, fid)
         if fid not in W_GRZE or not os.path.exists(os.path.join(d, 'index.json')):
             continue                              # frakcje wycofane z gry (Meblowy bunt, Nawiedzone rzeczy) nie trafiają do paczki
+        if os.path.isdir(os.path.join(SRC, 'klatki-nowe', fid)):
+            continue                              # frakcja ma nową grafikę: bierze ją sekcja „nowe klatki” niżej
         zapisz('e-' + fid, z_indeksu(d, lambda n: n.startswith('e_%s_' % fid)), uwaga=KAYKIT)
 
 # ------------------------------------------------------------ wrogowie: Moro i zoo (klatki z modeli Meshy i Quaternius)
@@ -155,11 +160,23 @@ if os.path.isdir(kl):
             x0, y0, x1, y1 = inf['kadr_wspolny']
             f = inf['skala_do_px_mapy'] * K
             ax, ay = inf['kotwica_w_klatce']
+            nowe = os.path.join(kl, fid + '-nowe')            # jednostka wymieniona później: inne klatki, wspólny kadr z ich treści
+            wym = os.path.exists(os.path.join(nowe, 'e_%s_%d_d_0.png' % (fid, si)))
+            klatki = {}
             for dr in 'dru':
                 for k in range(6):
                     name = 'e_%s_%d_%s_%d' % (fid, si, dr, k)
-                    im = Image.open(os.path.join(d, name + '.png')).convert('RGBA')
+                    im = Image.open(os.path.join(nowe if wym else d, name + '.png')).convert('RGBA')
                     im.putalpha(im.getchannel('A').point(lambda v: 0 if v < 6 else v))
+                    klatki[name] = im
+            if wym:
+                bbs = [im.getbbox() for im in klatki.values()]
+                x0, y0 = min(b[0] for b in bbs) - 1, min(b[1] for b in bbs) - 1
+                x1, y1 = max(b[2] for b in bbs) + 1, max(b[3] for b in bbs) + 1
+            for dr in 'dru':
+                for k in range(6):
+                    name = 'e_%s_%d_%s_%d' % (fid, si, dr, k)
+                    im = klatki[name]
                     c = im.crop((x0, y0, x1, y1))
                     if name in SD:                # dokładnie 2 razy zwykły sprite, żeby punkt zaczepienia i rozmiar zgadzały się co do piksela
                         size = (SD[name][0] * 2, SD[name][1] * 2)
@@ -169,6 +186,41 @@ if os.path.isdir(kl):
                         anch = ((ax - x0) * f, (ay - y0) * f)
                     items.append((name, c.resize(size, Image.LANCZOS), anch))
         zapisz('e-' + fid, items, uwaga='Modele: Meshy (społeczność, CC0) i Quaternius (CC0).')
+
+# ------------------------------------------------------------ wrogowie: frakcje z nową grafiką (klatki jak dla pack_frakcje.py)
+# Kadr taki sam jak w pack_frakcje.py (wspólny dla jednostki albo cała klatka, gdy jest spis.json), a rozmiar to dokładnie
+# dwa razy zwykły sprite z gry, więc punkt zaczepienia i wielkość zgadzają się co do piksela.
+kn = os.path.join(SRC, 'klatki-nowe')
+if os.path.isdir(kn):
+    for fid in sorted(os.listdir(kn)):
+        d = os.path.join(kn, fid)
+        if not os.path.isdir(d) or fid not in W_GRZE:
+            continue
+        spis = os.path.exists(os.path.join(d, 'spis.json'))
+        items = []
+        for si in range(9):
+            klatki = {}
+            for dr in 'dru':
+                for k in range(6):
+                    name = 'e_%s_%d_%s_%d' % (fid, si, dr, k)
+                    im = Image.open(os.path.join(d, name + '.png')).convert('RGBA')
+                    im.putalpha(im.getchannel('A').point(lambda v: 0 if v < 6 else v))
+                    klatki[name] = im
+            caly = spis and si < 5                 # klatki przycięte osobno: kadrem jest cała klatka
+            if not caly:
+                bbs = [im.getbbox() for im in klatki.values()]
+                x0, y0 = min(b[0] for b in bbs) - 1, min(b[1] for b in bbs) - 1
+                x1, y1 = max(b[2] for b in bbs) + 1, max(b[3] for b in bbs) + 1
+            for name, im in klatki.items():
+                c = im if caly else im.crop((x0, y0, x1, y1))
+                w, h, ax, ay = SD[name]
+                ksztalt = abs(c.width / c.height - w / h) / (w / h)
+                if ksztalt > 0.03:
+                    print('UWAGA: inny kształt kadru niż w grze: %s %dx%d wobec %dx%d' % (name, c.width, c.height, w, h))
+                im2 = c.resize((w * 2, h * 2), Image.LANCZOS)
+                odchylki.append((ksztalt * max(w, h), name))
+                items.append((name, im2, (ax * 2, ay * 2)))
+        zapisz('e-' + fid, items, uwaga='Modele: Meshy (społeczność, licencja do sprawdzenia) i własne bryły.')
 
 # ------------------------------------------------------------ kafle map
 def czesc(path, cien):
