@@ -24,7 +24,7 @@
   var PC = window.__pc !== undefined ? !!window.__pc : (!APP && !!window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
   /* gęstość obrazu na komputerze (px na jednostkę planszy): płótno do PC_RES (telefon 1,5), podłoże liczone do PC_GROUND (telefon 1).
      Malowanie podłoża trwa ok. 0,4 s przy 1, 0,6 s przy 1,27 (monitor 1080p) i 0,85 s przy 1,5; przy 2 byłoby 1,5 s. */
-  var PC_BUILD = '03.12.2026 21:41';        // znacznik wydania pokazywany w menu głównym (komputer i telefon): zmieniać przy każdej publikacji i przed budową APK (po nim widać, czy gra jest świeża)
+  var PC_BUILD = '03.12.2026';        // znacznik wydania pokazywany w menu głównym (komputer i telefon): zmieniać przy każdej publikacji i przed budową APK (po nim widać, czy gra jest świeża)
   var PCQ = 1920 / 915, pcShown = false, PC_RES = 2, PC_GROUND = 1.5;
   ONLINE.setPc(PC);               // komputer ma osobną listę publiczną
   var DEV = PC ? 'komputer' : 'telefon', DEV_IN = PC ? 'w komputerze' : 'w telefonie';
@@ -2143,7 +2143,7 @@
     /* pytanie Q9 „W miejscu”: rozwija się pod „Nowa gra”, gdy jest zapisana gra */
     if (sv) html += '<div class="ask">' + (hot ? emberHTML(16, 0, 430, 80, 34, 120) : '') + '<b>Zastąpić zapisaną grę?</b><small>' + sv.info + '</small><button class="red" data-a="replace">Zastąp</button><button data-a="askno">Anuluj</button></div>';
     /* wyjście tylko w aplikacji: X1, a w menu z żarem X10 */
-    screenBase('main', html, hot, bugPill() + '<div class="mbuild' + (PC ? ' pc' : '') + '">wersja ' + DATA.VERSION + ' · ' + (PC ? 'komputer' : 'telefon') + ' · ' + PC_BUILD + '</div>' + (APP ? '<button class="mexit" data-a="exit" aria-label="Wyjście z gry">' + DOOR + '<span>Wyjście</span></button>' : ''));
+    screenBase('main', html, hot, bugPill() + '<div class="mbuild">ver. ' + DATA.VERSION + ' - ' + (PC ? 'PC' : 'telefon') + ' - ' + PC_BUILD + '</div>' + (APP ? '<button class="mexit" data-a="exit" aria-label="Wyjście z gry">' + DOOR + '<span>Wyjście</span></button>' : ''));
     wireTutSwitch();
   }
   function askNew(open) {
@@ -2490,7 +2490,7 @@
      Przeciwnik jest już wylosowany (S.ef); taśma tylko się na nim zatrzymuje. Na jego miniaturze jest prawdziwa mapa tej
      gry, na pozostałych przykładowe drogi. Taśmę przesuwa pętla gry (rollStep), a stuknięcie kończy ją od razu.
      Przełącznik „Losowanie przed grą” (cfg.draw): wyłączony = od razu wynik. */
-  var REEL_W = 385, REEL_H = 238, CARD_H = 178, CARD_STEP = 184, CARD_MID = (REEL_H - CARD_H) / 2, ROLL_TIME = 3.6;
+  var REEL_W = 385, REEL_H = 238, CARD_H = 178, CARD_STEP = 184, CARD_MID = (REEL_H - CARD_H) / 2, ROLL_TIME = 3.6, COUNT_STEP = 0.4, COUNT_FROM = 3;
   var roll = null;
   function lcg(seed) { var v = (Math.abs(seed | 0) % 2147483646) + 1; return function () { v = (v * 16807) % 2147483647; return (v - 1) / 2147483646; }; }
   function sampleMap(seed) {
@@ -2559,6 +2559,8 @@
     if (!roll) return;
     var s = S(), el = $('box').querySelector('.rscr');
     roll.pos = roll.to; roll.done = true;
+    var cn = $('box').querySelector('.rcount');
+    if (cn) cn.parentNode.removeChild(cn);
     drawReel(0);
     if (!el) return;
     el.querySelector('.rinfo b').textContent = s.ef.n + ' · ' + s.theme.n;
@@ -2573,8 +2575,15 @@
       do { reelCard(roll.prep++); } while (roll.prep < roll.order.length && performance.now() - t0 < 8);
       return;
     }
-    var before = roll.pos;
     dt = Math.min(dt, 0.05);
+    if (roll.wait > 0) {                           // odliczanie 3, 2, 1 przed ruszeniem taśmy (0,4 s na cyfrę): zamiast pustej chwili, w której nic się nie dzieje
+      roll.wait -= dt;
+      var num = Math.max(1, Math.ceil(roll.wait / COUNT_STEP)), cn = $('box').querySelector('.rcount');
+      if (cn && cn.getAttribute('data-n') !== '' + num) { cn.setAttribute('data-n', '' + num); cn.innerHTML = '<b>' + num + '</b>'; }
+      if (roll.wait > 0) return;
+      if (cn) cn.innerHTML = '';
+    }
+    var before = roll.pos;
     roll.t += dt;
     var u = Math.min(1, roll.t / ROLL_TIME);
     roll.pos = roll.from + (roll.to - roll.from) * (1 - Math.pow(1 - u, 3.4));
@@ -2591,13 +2600,13 @@
     show('<div class="rbg"></div><div class="rscr' + (s.hc ? ' hc' : '') + (spin ? ' spin' : '') + '">' + (s.hc ? emberHTML(30, 0, 905, 300, 110, 330) : '') +
       '<div class="rttl' + (s.hc ? ' fire' : '') + '">Kto zaatakuje?</div>' +
       '<div class="rwin rme"><canvas id="rcastle" width="368" height="368"></canvas><div class="rplate"><small>Twój Bastion</small><b>' + s.f.n + '</b></div></div>' +
-      '<div class="rvs"><span>VS</span></div><div class="rwin rfoe"><canvas id="reel" role="img" aria-label="Trwa losowanie przeciwnika"></canvas></div>' +
+      '<div class="rvs"><span>VS</span></div><div class="rwin rfoe"><canvas id="reel" role="img" aria-label="Trwa losowanie przeciwnika"></canvas>' + (spin ? '<div class="rcount" aria-hidden="true"></div>' : '') + '</div>' +
       '<div class="rinfo"><b></b><span></span></div>' + (s.hc ? '<div class="rhc">Hardcore: Bastion zaczyna z 1 HP i płonie.</div>' : '') +
       '<button class="rgo" data-a="close">Do boju</button></div>', 'start', true);
     $('box').className = s.hc ? 'hot' : '';
     var res = clamp(L.s * (window.devicePixelRatio || 1), 1, 2), reel = $('reel');
     reel.width = Math.round(REEL_W * res); reel.height = Math.round(REEL_H * res);
-    roll = { order: order, from: from, to: to, pos: from, t: 0, done: false, res: res, cards: {}, prep: spin ? 0 : n };
+    roll = { order: order, from: from, to: to, pos: from, t: 0, done: false, res: res, cards: {}, prep: spin ? 0 : n, wait: spin ? COUNT_FROM * COUNT_STEP : 0 };
     if (window.MAPY2 && MAPY2.has(s.theme.id)) MAPY2.want(s.theme.id, mapReady);          // kafle mapy przeciwnika wczytują się od razu
     thumb($('rcastle'), 'castle_' + s.f.id);
     if (spin) drawReel(0); else rollEnd();

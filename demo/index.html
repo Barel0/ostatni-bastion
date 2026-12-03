@@ -295,8 +295,12 @@ body.pc #pch{display:block}
 #stage.u5 #pch{filter:blur(4px) brightness(.6)}
 #stage.u5 #pch *{pointer-events:none!important}
 body.pc #stage #bugbtn{right:auto;left:50%;margin-left:-61px;top:38px}       /* po prawej stoją przyciski wież */
-.mbuild{position:absolute;right:14px;top:49px;font:700 10.5px system-ui,sans-serif;color:#b9c9d8;opacity:.85;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap}       /* znacznik wydania w menu głównym: telefon pod „Zgłoś błąd” (na dole leżą wiersze menu), komputer w lewym dolnym rogu */
-.mbuild.pc{left:12px;right:auto;top:auto;bottom:8px}
+.mbuild{position:absolute;right:14px;bottom:8px;font:700 10.5px system-ui,sans-serif;color:#b9c9d8;opacity:.85;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap}       /* znacznik wydania w menu głównym: prawy dolny róg; w aplikacji na lewo od czerwonego przycisku wyjścia */
+body.app .mbuild{right:100px}
+.rcount{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2;background:#14103099;border-radius:10px}
+.rcount b{font:700 120px/1 Georgia,'Noto Serif',serif;color:#ffd53d;text-shadow:0 0 18px #ff9a1f,0 4px 6px #000;animation:rcn .4s ease-out both}
+.rscr.hc .rcount b{color:#ffb340;text-shadow:0 0 22px #ff5a00,0 4px 6px #000}
+@keyframes rcn{from{transform:scale(1.7);opacity:0}35%{opacity:1}to{transform:scale(.9);opacity:.85}}
 /* górny pasek na komputerze: sam tekst z cieniem, bez tła */
 body.pc #stats{background:none;box-shadow:none!important;text-shadow:0 1px 2px #000,0 0 2px #000,0 0 5px #000c}
 body.pc #stats .si{filter:drop-shadow(0 1px 1px #000)}
