@@ -2453,7 +2453,7 @@
     var pc = PC;
     plain('<h1>Jak grać</h1><p style="text-align:left">' + (pc
       ? '• <b>Budowa:</b> przeciągnij wieżę z okrągłych przycisków po prawej na planszę. Możesz też ją kliknąć albo wcisnąć klawisz 1–5, a potem kliknąć pole. Anulujesz prawym przyciskiem myszy, klawiszem Esc albo puszczając wieżę obok planszy.<br>' +
-      '• <b>Przestawianie:</b> między falami przeciągnij wieżę na inne pole. Za darmo.<br>• <b>Fala:</b> duży okrągły przycisk w prawym dolnym rogu albo Spacja uruchamia falę. W czasie fali ten sam przycisk i Spacja zatrzymują grę i ją wznawiają. Prędkość ×1, ×2, ×3 zmienisz przyciskami nad nim albo klawiszem Tab. Przycisk ☰ w lewym dolnym rogu prowadzi do menu głównego.<br>' +
+      '• <b>Przestawianie:</b> między falami przeciągnij wieżę na inne pole. Za darmo.<br>• <b>Fala:</b> duży okrągły przycisk w prawym dolnym rogu albo Spacja uruchamia falę. W czasie fali ten sam przycisk i Spacja zatrzymują grę i ją wznawiają. Prędkość ×1, ×2, ×3 zmienisz przyciskami nad nim albo klawiszem Tab. Gra pamięta wybraną prędkość na następne gry. Przycisk ☰ w lewym dolnym rogu prowadzi do menu głównego.<br>' +
       '• <b>Klawisze:</b> 1–5 wieże, Q, W, E umiejętności, Spacja fala i pauza, Tab prędkość, U ulepszenia i S sprzedaż wieży pod kursorem, F pełny ekran. Esc anuluje, a gdy nie ma czego anulować, zatrzymuje grę.<br>' +
       '• <b>Awans Bastionu:</b> gdy czeka nagroda, nad Bastionem pojawia się gwiazdka (★). Kliknij ją, żeby wybrać kartę.<br>'
       : '• <b>Budowa:</b> stuknij „Wieże”, potem przeciągnij wieżę z paska na planszę (można też stuknąć wieżę, a potem pole). Na czas stawiania przyciski znikają, żeby nie zasłaniały pól; żeby anulować, puść palec w którymkolwiek rogu ekranu (w trybie „stuknij wieżę, potem pole” wystarczy stuknąć w róg).<br>' +
@@ -2784,7 +2784,7 @@
     if (!done.unlockAt) done.unlockAt = now();
   }
   function begin() {
-    closeTip(); closeU5(); setW2('idle'); buildType = null; drag = null; hover = null; speed = 1; setDrawer(false);
+    closeTip(); closeU5(); setW2('idle'); buildType = null; drag = null; hover = null; speed = PC && cfg.speed ? cfg.speed : 1; setDrawer(false);         // komputer pamięta wybraną prędkość (prośba użytkownika 2026-12-03)
     aim = null; aimFlash = null; closeTour(); tourDue = null; fieldPop = null; burst = null;
     $('fx').innerHTML = '';
     enemyPages(S().ef.id);
@@ -3607,10 +3607,14 @@
     return !!t;
   }
   function typeInfo(type) { var d = type === 'legend' ? S().f.leg : DATA.TOWERS[type]; return tName(type) + ': ' + d.d; }
+  /* Mysz: grą steruje tylko lewy przycisk. Prawy anuluje (zdarzenie contextmenu niżej), środkowy nic nie robi. Bez tego
+     prawy przycisk nad planszą stawiał wybraną wieżę zamiast anulować budowanie, a na wieży otwierał jej panel. */
+  window.addEventListener('pointerdown', function (ev) { if (ev.pointerType === 'mouse' && ev.button > 0) ev.stopPropagation(); }, true);
+  var CLICK_FAST = 0.25;
   function buttonDown(ev) {
     if (!canControl()) return;
     var type = ev.currentTarget.getAttribute('data-type');
-    drag = { type: type, x: ev.clientX, y: ev.clientY, moved: false, touch: ev.pointerType !== 'mouse', id: ev.pointerId };
+    drag = { type: type, x: ev.clientX, y: ev.clientY, moved: false, touch: ev.pointerType !== 'mouse', id: ev.pointerId, at: now() };
     var button = ev.currentTarget;
     holdStart(ev, function () { return shopTip(type, button); }, TOWER_HOLD, elementAt(button, 50));
     try { button.releasePointerCapture(ev.pointerId); } catch (e) { }
@@ -3687,6 +3691,9 @@
     setFinger(ev);
     /* Telefon wysyła po puszczeniu palca jeszcze "kliknięcie" w to, co właśnie się pojawiło (panel, HUD): ignorujemy je. */
     if (d.touch || d.routed) ghostUntil = now() + 0.45;
+    /* Mysz: wciśnięcie przycisku wieży i puszczenie w ciągu chwili to kliknięcie (wybór wieży), nawet gdy ręka drgnęła albo
+       kursor zdążył zjechać na planszę. Dopiero dłuższe przeciągnięcie stawia wieżę tam, gdzie się ją puści. */
+    if (d.moved && d.type && !d.place && !d.touch && now() - d.at < CLICK_FAST) d.moved = false;
     var cell = d.moved ? (overCancel(finger) ? null : cellAt(ev.clientX, ev.clientY, d.touch)) : cellAt(ev.clientX, ev.clientY);
     drag = null;
     if (modal || !S()) return;
@@ -3758,7 +3765,7 @@
     else { var n = parseInt(ev.key, 10); if (n >= 1 && n <= 5) { var type = types()[n - 1], why = GAME.buildState(type); if (why) hint(why); else buildType = type; } }
     updatePanel();
   });
-  document.addEventListener('contextmenu', function (ev) { if (ev.target && ev.target.id === 'bugtext') return; ev.preventDefault(); if (!pcCancel()) { buildType = null; hover = null; } });   // w polu opisu działa „wklej”
+  document.addEventListener('contextmenu', function (ev) { if (ev.target && ev.target.id === 'bugtext') return; ev.preventDefault(); if (!pcCancel()) { if (buildType) SFX.buzz('cancel'); buildType = null; hover = null; if (S()) { updatePlacing(); updatePanel(); } } });   // w polu opisu działa „wklej”
   window.addEventListener('resize', layout);
   /* Aplikacja schodzi w tło: zapisz, wstrzymaj grę i dźwięk. */
   function appPause() {
@@ -3825,7 +3832,7 @@
 
   if (document.fonts && document.fonts.load) document.fonts.load('700 38px BibMono');
   loadAssets(function () {
-    try { var c0 = JSON.parse(fetchStore(SET) || 'null'); if (c0) { cfg.sound = c0.sound !== false; cfg.vib = c0.vib !== false; cfg.fx = c0.fx !== false; cfg.draw = c0.draw !== false; cfg.all = c0.all === true; cfg.nick = cleanNick(c0.nick); cfg.shareV = c0.shareV === 2 ? 2 : 0; cfg.share = c0.share === false ? false : c0.share === true && cfg.shareV === 2 ? true : null; if (c0.share === true && cfg.share === null) ONLINE.clear(); } } catch (e) { }
+    try { var c0 = JSON.parse(fetchStore(SET) || 'null'); if (c0) { cfg.sound = c0.sound !== false; cfg.vib = c0.vib !== false; cfg.fx = c0.fx !== false; cfg.draw = c0.draw !== false; cfg.all = c0.all === true; cfg.speed = c0.speed === 2 || c0.speed === 3 ? c0.speed : 1; cfg.nick = cleanNick(c0.nick); cfg.shareV = c0.shareV === 2 ? 2 : 0; cfg.share = c0.share === false ? false : c0.share === true && cfg.shareV === 2 ? true : null; if (c0.share === true && cfg.share === null) ONLINE.clear(); } } catch (e) { }
     SFX.set(cfg.sound, cfg.vib);
     migrateRules();
     loadTut();
@@ -3877,7 +3884,7 @@
       b.addEventListener('mouseenter', function () { hoverSet('skill-' + i, function () { return slotAbility(i) ? skillTip(i, b) : null; }); });
       b.addEventListener('mouseleave', function () { hoverSet(null); });
     });
-    $('pcspd').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b) { speed = +b.getAttribute('data-v'); say('tap'); updateGo(); updatePanel(); } });
+    $('pcspd').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b) { speed = +b.getAttribute('data-v'); pcSpeedKeep(); say('tap'); updateGo(); updatePanel(); } });
     $('pcgo').addEventListener('click', pcGo);
     $('pcmenu').addEventListener('click', function () { if (S() && !modal && !tour) { say('tap'); $('orb-menu').click(); } });
     var d = starPath(44, 20);
@@ -3918,6 +3925,7 @@
     });
     for (var i = 0; i < n; i++) put('pcs-' + i, cxL - 44, best.y + i * best.step);
   }
+  function pcSpeedKeep() { cfg.speed = speed; store(SET, JSON.stringify(cfg)); }        // następna gra na komputerze zaczyna z tą prędkością
   var pcCache = {};
   function pcSet(id, html) { if (pcCache[id] !== html) { pcCache[id] = html; $(id).innerHTML = html; } }
   function pcClass(el, cls) { if (el.className !== cls) el.className = cls; }
@@ -4052,7 +4060,7 @@
   function pcKey(ev) {
     var k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
     if (k === 'f') { pcFull(); return true; }
-    if (k === 'Tab') { ev.preventDefault(); speed = speed >= 3 ? 1 : speed + 1; say('tap'); updateGo(); return true; }
+    if (k === 'Tab') { ev.preventDefault(); speed = speed >= 3 ? 1 : speed + 1; pcSpeedKeep(); say('tap'); updateGo(); return true; }
     if (k === ' ') { ev.preventDefault(); pcGo(); return true; }
     if (!canControl()) return false;
     var qi = 'qwe'.indexOf(k);
